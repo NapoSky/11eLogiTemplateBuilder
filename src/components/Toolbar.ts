@@ -1,5 +1,5 @@
 import { store, IconScale, ICON_SCALES } from '../store';
-import { bustBackgroundImageCache, inlineCrossOriginBackgrounds, neutralizeTaintingFilters } from '../services/html2canvasBgFix';
+import { captureTemplate } from '../services/templateCapture';
 
 export class Toolbar {
   private container: HTMLElement | null = null;
@@ -560,60 +560,8 @@ export class Toolbar {
     }
 
     try {
-      // Clone the canvas to avoid modifying original
-      const clone = canvas.cloneNode(true) as HTMLElement;
-      clone.style.position = 'absolute';
-      clone.style.left = '-9999px';
-      // Annuler le fit-to-screen éventuellement appliqué sur l'original :
-      // l'export doit toujours capturer le canvas à sa taille canonique 1920x1080.
-      clone.style.transform = 'none';
-      clone.style.transformOrigin = '';
-      document.body.appendChild(clone);
+      const result = await captureTemplate(canvas, 1);
 
-      // Hide section controls (edit/delete buttons) for export
-      clone.querySelectorAll('.section-controls').forEach(el => {
-        (el as HTMLElement).style.display = 'none';
-      });
-
-      // html2canvas-pro 2.2.3 corrige #214 (parseCache) et #215 (maxCacheSize).
-      // #216/#218 (filter: drop-shadow() teintait le canvas -> SecurityError au
-      // toDataURL) est corrigé nativement depuis 2.2.4 (parsing paren-balanced
-      // dans FilterEffect, vérifié empiriquement en 2.3.1 : plus de SecurityError).
-      // neutralizeTaintingFilters() est conservé en defense-in-depth (coût nul,
-      // ne change pas le rendu : la lib ne dessine de toute façon pas encore
-      // l'ombre visuellement malgré le shadowOffsetX/Blur/Color calculé).
-      await inlineCrossOriginBackgrounds(clone);
-      neutralizeTaintingFilters(clone);
-      bustBackgroundImageCache(clone);
-
-      // html2canvas-pro supports oklab/oklch natively - no color conversion needed!
-      // width/height/windowWidth/windowHeight forcés à 1920x1080 pour garantir un export
-      // déterministe indépendant de la résolution écran et de la taille de la fenêtre.
-      const { default: html2canvas } = await import('html2canvas-pro');
-      // html2canvas-pro plafonne son cache d'images à 100 entrées (LRU). Au-delà,
-      // les premières icônes parsées sont évincées et n'apparaissent pas dans l'export.
-      // On dimensionne le cache au nombre réel d'images du template (+ marge).
-      const maxCacheSize = Math.max(
-        clone.querySelectorAll('img').length +
-          clone.querySelectorAll('[style*="background-image"]').length +
-          50,
-        256
-      );
-      const result = await html2canvas(clone, {
-        backgroundColor: null,
-        useCORS: true,
-        scale: 1,
-        width: 1920,
-        height: 1080,
-        windowWidth: 1920,
-        windowHeight: 1080,
-        maxCacheSize,
-        logging: false
-      });
-      
-      // Clean up
-      document.body.removeChild(clone);
-      
       const link = document.createElement('a');
       link.download = 'template.png';
       link.href = result.toDataURL('image/png');
