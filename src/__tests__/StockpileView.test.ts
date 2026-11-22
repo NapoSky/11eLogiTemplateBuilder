@@ -923,6 +923,52 @@ describe('StockpileView – dépôts et transport', () => {
     expect(localStorageMock.getItem('stockpile_deduct_backline')).toBe('0');
   });
 
+  test('conserve la position de la Todolist pendant les recalculs et recentre à la réouverture', () => {
+    const geometry = jest.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+      const [x, y] = this.style.transform.match(/-?[\d.]+/g)?.map(Number) ?? [0, 0];
+      return new DOMRect((window.innerWidth - 896) / 2 + x, (window.innerHeight - 500) / 2 + y, 896, 500);
+    });
+    try {
+      (container.querySelector('#btn-generate-todolist') as HTMLButtonElement).click();
+      const panel = document.querySelector<HTMLElement>('#shortage-modal [role="dialog"]')!;
+      const handle = panel.querySelector<HTMLButtonElement>('[data-modal-move]')!;
+      expect(handle.disabled).toBe(false);
+      handle.focus();
+      handle.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+      expect(panel.style.transform).toBe('translate(10px, 0px)');
+      const deduct = panel.querySelector<HTMLInputElement>('#deduct-backline-toggle')!;
+      deduct.checked = !deduct.checked;
+      deduct.dispatchEvent(new Event('change'));
+      expect(document.querySelector('#shortage-modal [role="dialog"]')).toBe(panel);
+      expect(panel.style.transform).toBe('translate(10px, 0px)');
+      const backline = panel.querySelector<HTMLInputElement>('.todolist-role-toggle[value="backline"]')!;
+      backline.checked = true;
+      backline.dispatchEvent(new Event('change'));
+      expect(panel.style.transform).toBe('translate(10px, 0px)');
+      panel.querySelector<HTMLButtonElement>('#close-shortage-modal')!.click();
+      expect(document.querySelector('#shortage-modal')).toBeNull();
+      (container.querySelector('#btn-generate-todolist') as HTMLButtonElement).click();
+      expect(document.querySelector<HTMLElement>('#shortage-modal [role="dialog"]')!.style.transform).toBe('translate(0px, 0px)');
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+      expect(document.querySelector('#shortage-modal')).toBeNull();
+    } finally {
+      geometry.mockRestore();
+    }
+  });
+
+  test('nettoie les événements de déplacement à la fermeture par le fond et au démontage', () => {
+    (container.querySelector('#btn-generate-todolist') as HTMLButtonElement).click();
+    (document.querySelector('#shortage-modal') as HTMLElement).click();
+    expect(document.querySelector('#shortage-modal')).toBeNull();
+    (container.querySelector('#btn-generate-todolist') as HTMLButtonElement).click();
+    const remove = jest.spyOn(window, 'removeEventListener');
+    view.unmount();
+    expect(document.querySelector('#shortage-modal')).toBeNull();
+    expect(remove).toHaveBeenCalledWith('resize', expect.any(Function));
+    expect(remove).toHaveBeenCalledWith('keydown', expect.any(Function));
+    remove.mockRestore();
+  });
+
   test('affiche le total de ressources et de caisses nécessaires à la production', () => {
     window.dispatchEvent(new CustomEvent('stockpile:paste-csv', {
       detail: { text: 'Basin - Cinderwick - Seaport - 11e,now\nDunne Transport,1' },
@@ -949,6 +995,71 @@ describe('StockpileView – dépôts et transport', () => {
     expect((document.querySelector('#transport-preview') as HTMLTextAreaElement).value).toBe('');
     expect((document.querySelector('#transport-add-line') as HTMLButtonElement).disabled).toBe(true);
     expect(document.querySelector('#transport-modal')?.textContent).toContain('Load for this transport');
+  });
+
+  test('garde la position du préparateur pendant les changements de chargement, de véhicule et de trajet', () => {
+    jest.replaceProperty(window, 'innerWidth', 1440);
+    jest.replaceProperty(window, 'innerHeight', 900);
+    const geometry = jest.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+      const [x, y] = this.style.transform.match(/-?[\d.]+/g)?.map(Number) ?? [0, 0];
+      return new DOMRect(144 + x, 36 + y, 1152, 828);
+    });
+    try {
+      (container.querySelector('[data-stock-view="depots"]') as HTMLButtonElement).click();
+      (container.querySelector('#btn-prepare-transport') as HTMLButtonElement).click();
+      const panel = document.querySelector<HTMLElement>('#transport-modal [role="dialog"]')!;
+      const handle = panel.querySelector<HTMLButtonElement>('[data-modal-move]')!;
+      expect(handle.disabled).toBe(false);
+      handle.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+      const expectPosition = (): void => {
+        expect(document.querySelector('#transport-modal [role="dialog"]')).toBe(panel);
+        expect(panel.style.transform).toBe('translate(10px, 0px)');
+      };
+      const quantity = panel.querySelector<HTMLInputElement>('.transport-qty')!;
+      quantity.value = '1';
+      quantity.dispatchEvent(new Event('input'));
+      expectPosition();
+      panel.querySelector<HTMLButtonElement>('#transport-add-line')!.click();
+      expectPosition();
+      expect(panel.querySelector<HTMLTextAreaElement>('#transport-preview')!.value).not.toBe('');
+      selectHaulerMode('freighter');
+      expectPosition();
+      const notes = panel.querySelector<HTMLTextAreaElement>('#transport-global-notes')!;
+      notes.value = 'Keep this transport note';
+      notes.dispatchEvent(new Event('change'));
+      expectPosition();
+      expect(panel.querySelector<HTMLTextAreaElement>('#transport-preview')!.value).toContain('Keep this transport note');
+      const source = panel.querySelector<HTMLSelectElement>('#transport-source')!;
+      source.value = 'Mercy';
+      source.dispatchEvent(new Event('change'));
+      expectPosition();
+      panel.querySelector<HTMLButtonElement>('#transport-close')!.click();
+      expect(document.querySelector('#transport-slot-tooltip')).toBeNull();
+      (container.querySelector('#btn-prepare-transport') as HTMLButtonElement).click();
+      expect(document.querySelector<HTMLElement>('#transport-modal [role="dialog"]')!.style.transform).toBe('translate(0px, 0px)');
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+      expect(document.querySelector('#transport-modal')).toBeNull();
+      expect(document.querySelector('#transport-slot-tooltip')).toBeNull();
+    } finally {
+      geometry.mockRestore();
+      jest.restoreAllMocks();
+    }
+  });
+
+  test('nettoie le déplacement et les tooltips du transport à la fermeture par le fond et au démontage', () => {
+    (container.querySelector('[data-stock-view="depots"]') as HTMLButtonElement).click();
+    (container.querySelector('#btn-prepare-transport') as HTMLButtonElement).click();
+    (document.querySelector('#transport-modal') as HTMLElement).click();
+    expect(document.querySelector('#transport-modal')).toBeNull();
+    expect(document.querySelector('#transport-slot-tooltip')).toBeNull();
+    (container.querySelector('#btn-prepare-transport') as HTMLButtonElement).click();
+    const remove = jest.spyOn(window, 'removeEventListener');
+    view.unmount();
+    expect(document.querySelector('#transport-modal')).toBeNull();
+    expect(document.querySelector('#transport-slot-tooltip')).toBeNull();
+    expect(remove).toHaveBeenCalledWith('resize', expect.any(Function));
+    expect(remove).toHaveBeenCalledWith('keydown', expect.any(Function));
+    remove.mockRestore();
   });
 
   test('propose "Container/Shippable" par défaut, sans limite de capacité liée à un véhicule', () => {

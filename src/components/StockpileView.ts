@@ -9,6 +9,7 @@ import { migrateStoredStockpileNames, translateFrenchItemName } from '../service
 import { showToast } from '../services/toast';
 import { confirmDialog } from '../services/confirmDialog';
 import { withActionGate } from '../services/actionGate';
+import { attachModalMovement } from '../services/modalMovement';
 import type { ItemDataEntry, QuantityMode } from '../services/gameData';
 import { readStockQuantities, stockQuantityForTarget, calculateCrateShortage, formatCrateQuantity, formatGapQuantity } from '../services/stockQuantities';
 import type { StockQuantities } from '../services/stockQuantities';
@@ -360,6 +361,8 @@ export class StockpileView {
   // CSV state
   private csvEntries: CsvEntry[] = [];
   private importModal: StockpileImportModal | null = null;
+  private closeTodolistModal: (() => void) | null = null;
+  private closeTransportModal: (() => void) | null = null;
   private result: ComparisonResult | null = null;
 
   // UI state
@@ -432,6 +435,8 @@ export class StockpileView {
   }
 
   unmount(): void {
+    this.closeTodolistModal?.();
+    this.closeTransportModal?.();
     this.importModal?.close();
     this.importModal = null;
     this.quantityTooltipController?.destroy();
@@ -1873,6 +1878,7 @@ export class StockpileView {
 
   private showTodolistModal(): void {
     if (!this.container) return;
+    this.closeTodolistModal?.();
     const roles: DepotRole[] = ['backline', 'intermediate', 'front'];
     let includedRoles = new Set(this.calculationRoles);
     let deductBackline = (() => {
@@ -1891,8 +1897,21 @@ export class StockpileView {
     const modal = document.createElement('div');
     modal.id = 'shortage-modal';
     modal.className = 'fixed inset-0 bg-black/70 z-50 flex items-center justify-center p-4';
+    const panel = document.createElement('div');
+    panel.className = 'bg-gray-800 rounded-xl shadow-2xl flex flex-col w-full max-w-4xl';
+    panel.style.maxHeight = '85vh';
+    panel.setAttribute('role', 'dialog');
+    panel.setAttribute('aria-modal', 'true');
+    panel.setAttribute('aria-labelledby', 'shortage-modal-title');
+    modal.appendChild(panel);
     document.body.appendChild(modal);
-    const close = this.attachEscapeClose(() => modal.remove());
+    const movement = attachModalMovement(panel);
+    const close = this.attachEscapeClose(() => {
+      movement.destroy();
+      modal.remove();
+      this.closeTodolistModal = null;
+    });
+    this.closeTodolistModal = close;
 
     const renderModal = (): void => {
       const { mpfRows, nonMpfRows } = this.buildShortageData(includedRoles, deductBackline);
@@ -1909,18 +1928,25 @@ export class StockpileView {
         .join(' + ');
       const hasBacklineDepots = this.csvEntries.some(entry => entry.role === 'backline');
 
-      modal.innerHTML = `
-        <div class="bg-gray-800 rounded-xl shadow-2xl flex flex-col w-full max-w-4xl" style="max-height: 85vh;">
+      panel.innerHTML = `
           <div class="flex items-center justify-between px-5 py-3.5 border-b border-gray-700 shrink-0">
             <div>
-              <h2 class="font-semibold text-base">Generate Todolist</h2>
+              <h2 id="shortage-modal-title" class="font-semibold text-base text-gray-100">Generate Todolist</h2>
               <p class="text-xs text-gray-500 mt-0.5">${craftableRows.length} craftable item${craftableRows.length !== 1 ? 's' : ''} · ${nonMpfRows.length} non-MPF</p>
             </div>
-            <button id="close-shortage-modal" class="text-gray-400 hover:text-gray-200 transition-colors p-1 rounded hover:bg-gray-700" aria-label="Close">
-              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
-              </svg>
-            </button>
+            <div class="flex items-center gap-1 shrink-0">
+              <button type="button" data-modal-move class="text-gray-400 hover:text-gray-200 transition-colors p-1 rounded hover:bg-gray-700 cursor-grab touch-none select-none disabled:opacity-40 disabled:cursor-default focus-visible:outline-2 focus-visible:outline-blue-400" aria-label="Move window" aria-describedby="shortage-move-help">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/>
+                </svg>
+              </button>
+              <span id="shortage-move-help" class="sr-only">Drag to move, or use arrow keys. Hold Shift for larger steps. Click or press Home to center.</span>
+              <button id="close-shortage-modal" class="text-gray-400 hover:text-gray-200 transition-colors p-1 rounded hover:bg-gray-700" aria-label="Close">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                </svg>
+              </button>
+            </div>
           </div>
 
           <div class="shrink-0 border-b border-gray-700 bg-gray-900/30 px-5 py-3">
@@ -1999,8 +2025,9 @@ export class StockpileView {
               </div>
             </div>
           </div>
-        </div>
       `;
+
+      movement.refresh();
 
       modal.querySelector('#close-shortage-modal')?.addEventListener('click', () => close());
       modal.querySelectorAll<HTMLInputElement>('.todolist-role-toggle').forEach(input => {
@@ -2038,6 +2065,7 @@ export class StockpileView {
   }
 
   private showTransportModal(): void {
+    this.closeTransportModal?.();
     const depots = this.getDepots();
     if (depots.length < 2) {
       alert('Configure at least two depots first.');
@@ -2244,7 +2272,15 @@ export class StockpileView {
     const modal = document.createElement('div');
     modal.id = 'transport-modal';
     modal.className = 'fixed inset-0 bg-black/70 z-50 flex items-center justify-center p-4';
+    const panel = document.createElement('div');
+    panel.className = 'bg-gray-800 border border-gray-700 rounded-lg shadow-2xl flex flex-col w-full max-w-6xl overflow-hidden';
+    panel.style.height = '92vh';
+    panel.setAttribute('role', 'dialog');
+    panel.setAttribute('aria-modal', 'true');
+    panel.setAttribute('aria-labelledby', 'transport-modal-title');
+    modal.appendChild(panel);
     document.body.appendChild(modal);
+    const movement = attachModalMovement(panel);
 
     // Tooltip custom (thème sombre, positionné dynamiquement) pour remplacer le tooltip natif du navigateur.
     const tooltip = document.createElement('div');
@@ -2277,9 +2313,12 @@ export class StockpileView {
     });
 
     const close = this.attachEscapeClose(() => {
+      movement.destroy();
       tooltip.remove();
       modal.remove();
+      this.closeTransportModal = null;
     });
+    this.closeTransportModal = close;
 
     const renderModal = (): void => {
       const available = getRemainingCargo();
@@ -2563,14 +2602,21 @@ export class StockpileView {
         routes,
       }) : '';
 
-      modal.innerHTML = `
-        <div class="bg-gray-800 border border-gray-700 rounded-lg shadow-2xl flex flex-col w-full max-w-6xl overflow-hidden" style="height:92vh">
-          <div class="flex items-center justify-between px-5 py-3 border-b border-gray-700">
+      panel.innerHTML = `
+          <div class="flex items-center justify-between px-5 py-3 border-b border-gray-700 shrink-0">
             <div>
-              <h2 class="font-semibold text-gray-100">Prepare transport</h2>
+              <h2 id="transport-modal-title" class="font-semibold text-gray-100">Prepare transport</h2>
               <p class="text-xs text-gray-500">Build one or more loads. Enter the total to send; extra vehicles are added automatically.</p>
             </div>
-            <button id="transport-close" class="p-1 text-gray-400 hover:text-white" aria-label="Close">✕</button>
+            <div class="flex items-center gap-1 shrink-0">
+              <button type="button" data-modal-move class="text-gray-400 hover:text-gray-200 transition-colors p-1 rounded hover:bg-gray-700 cursor-grab touch-none select-none disabled:opacity-40 disabled:cursor-default focus-visible:outline-2 focus-visible:outline-blue-400" aria-label="Move window" aria-describedby="transport-move-help">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/>
+                </svg>
+              </button>
+              <span id="transport-move-help" class="sr-only">Drag to move, or use arrow keys. Hold Shift for larger steps. Click or press Home to center.</span>
+              <button id="transport-close" class="p-1 text-gray-400 hover:text-white" aria-label="Close">✕</button>
+            </div>
           </div>
           <div class="grid grid-cols-1 lg:grid-cols-[minmax(0,1.25fr)_minmax(22rem,0.75fr)] flex-1 min-h-0">
             <div class="flex min-h-0 flex-col border-r border-gray-700">
@@ -2706,8 +2752,9 @@ export class StockpileView {
               </div>
             </div>
           </div>
-        </div>
       `;
+
+      movement.refresh();
 
       const updateDraftUi = (): void => {
         const currentMission = getDraftMission();

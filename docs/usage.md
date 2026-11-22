@@ -59,6 +59,8 @@ Use a CSV exported from a **Seaport or Storage Depot**.
 3. Filter by **Missing / Partial / OK**, search for an item, or use **Sort by gap**.
 4. Click **Generate Todolist** to prepare MPF orders for eligible missing items.
 
+On larger screens, drag the four-arrow handle beside the close button in **Generate Todolist** or **Prepare transport** to move the window within the viewport. You can also focus the handle and use the arrow keys (hold **Shift** for larger steps). Click the handle or press **Home** to center the window. Reopening starts centered; movement is disabled when space is insufficient.
+
 Before clicking **Import**, select the snapshots to apply and check **Backline / Main / Front** once per depot. Known depots keep their saved role. Only one depot can be **Main**; moving an existing Main to Backline requires explicitly checking the confirmation in the import window.
 
 The basket keeps the latest dated snapshot for each stockpile. Identical loaded snapshots are not selected. Older versions, or different contents with the same recorded date as a loaded snapshot, require explicit selection to replace it. Separate stockpiles within the same depot remain separate and contribute to its total. Closing the import window or **Clear basket** leaves loaded stocks unchanged.
