@@ -48,8 +48,9 @@ Review the diff and comparison report, then run the tests and build described in
 Game assets live under `public/assets/icons/Textures/` and `public/assets/icons/Slate/`, preserving the supplied pack's folders and filenames.
 Overlay new packs onto these folders. `public/NEW` is only an import staging location; `public/assets/icons/subtypes/` is independent.
 
-Source: [Clean Icons Essential by AshdeuzoFR](https://github.com/AshdeuzoFR/Clean-Icons-Essential), imported through commit [`02bbe8f`](https://github.com/AshdeuzoFR/Clean-Icons-Essential/commit/02bbe8f2a1e776c11103dd8d64fc7f2650b11219) (2026-11-30).
-The December 4 update adds 25 wiki-identified equipment, vehicle and structure icons and refreshes 40 existing images. Some new equipment was already present in the upstream repository's initial commit, so compare the full tree as well as the latest commit.
+Source: [Clean Icons Essential by AshdeuzoFR](https://github.com/AshdeuzoFR/Clean-Icons-Essential), imported through commit [`2f24335`](https://github.com/AshdeuzoFR/Clean-Icons-Essential/commit/2f24335b58d5d48926c145a035a4f6d8a0f3d27e) (version 2.5.3, 2026-12-04).
+The December 4 U68 import added 25 wiki-identified equipment, vehicle and structure icons and refreshed 40 existing images. The subsequent 2.5.3 import refreshes 30 local images: the 29 images changed in that upstream commit, plus the 12.7mm icon that still used an older graphic. No new equipment, paths or categories are introduced by 2.5.3.
+Some new equipment was already present in the upstream repository's initial commit, so compare the full tree as well as the latest commit.
 The unused `RifleItemIcon.png` represents the lore-only Bloodied Rifle and is excluded from the equipment catalogue.
 
 For new assets, match the wiki's image filename, register the path in `scripts/data/iconMapping.legacy.json` and assign its sidebar category in `public/categoryMapping.json` before synchronizing the wiki. Regenerate the runtime data and review `data:preview`; every new equipment image should resolve to the intended entity, including its faction, crate size and available recipes.
