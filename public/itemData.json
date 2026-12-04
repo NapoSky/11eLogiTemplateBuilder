@@ -74,6 +74,46 @@
     ]
   },
   {
+    "iconFilename": "Textures/UI/ItemIcons/AARocketAmmoIcon.png",
+    "itemName": "921 Ogre Rocket",
+    "legacyItemName": "921 Ogre Rocket",
+    "kind": "item",
+    "faction": [
+      "colonial",
+      "warden"
+    ],
+    "unitsPerCrate": 1,
+    "uncratedStockUnit": "units",
+    "aliases": [
+      "921 Ogre Rocket"
+    ],
+    "production": [
+      {
+        "source": "Ammunition Factory",
+        "rank": 1,
+        "inputs": [
+          {
+            "name": "Construction Materials",
+            "amount": 10,
+            "kind": "item"
+          },
+          {
+            "name": "Heavy Explosive Powder",
+            "amount": 25,
+            "kind": "item"
+          }
+        ],
+        "category": "Rocket Battery Workshop",
+        "output": {
+          "amount": 1,
+          "crated": false,
+          "crateCapacity": 1
+        },
+        "power": 4
+      }
+    ]
+  },
+  {
     "iconFilename": "Textures/UI/ItemIcons/ATAmmoIcon.png",
     "itemName": "68mm",
     "legacyItemName": "68mm",
@@ -548,6 +588,51 @@
     }
   },
   {
+    "iconFilename": "Textures/UI/ItemIcons/ATRPGShortCIcon.png",
+    "itemName": "Bolt of Zeus",
+    "legacyItemName": "Bolt of Zeus",
+    "kind": "item",
+    "faction": [
+      "colonial"
+    ],
+    "unitsPerCrate": 5,
+    "uncratedStockUnit": "units",
+    "aliases": [
+      "Bolt of Zeus"
+    ],
+    "production": [
+      {
+        "source": "Infantry Kit Factory",
+        "rank": 1,
+        "inputs": [
+          {
+            "name": "Processed Construction Materials",
+            "amount": 10,
+            "kind": "item"
+          },
+          {
+            "name": "Assembly Materials III",
+            "amount": 5,
+            "kind": "item"
+          },
+          {
+            "name": "Ignifist 30",
+            "amount": 1,
+            "kind": "crate",
+            "crateCapacity": 10
+          }
+        ],
+        "category": "Special-Issue Firearms Assembly",
+        "output": {
+          "amount": 1,
+          "crated": true,
+          "crateCapacity": 5
+        },
+        "power": 12
+      }
+    ]
+  },
+  {
     "iconFilename": "Textures/UI/ItemIcons/ATRPGTWIcon.png",
     "itemName": "Cutler Foebreaker",
     "legacyItemName": "Cutler Foebreaker",
@@ -602,6 +687,46 @@
       "numberProduced": 5,
       "maxCrates": 9
     }
+  },
+  {
+    "iconFilename": "Textures/UI/ItemIcons/ATRPGUtilityWIcon.png",
+    "itemName": "The P-A-C \"Bastard\" Burst Launcher",
+    "legacyItemName": "The P-A-C \"Bastard\" Burst Launcher",
+    "kind": "item",
+    "faction": [
+      "warden"
+    ],
+    "unitsPerCrate": 5,
+    "uncratedStockUnit": "units",
+    "aliases": [
+      "The P-A-C \"Bastard\" Burst Launcher"
+    ],
+    "production": [
+      {
+        "source": "Infantry Kit Factory",
+        "rank": 1,
+        "inputs": [
+          {
+            "name": "Processed Construction Materials",
+            "amount": 3,
+            "kind": "item"
+          },
+          {
+            "name": "Carnyx Anti-Tank Rocket Launcher",
+            "amount": 1,
+            "kind": "crate",
+            "crateCapacity": 5
+          }
+        ],
+        "category": "Special-Issue Firearms Assembly",
+        "output": {
+          "amount": 1,
+          "crated": true,
+          "crateCapacity": 5
+        },
+        "power": 12
+      }
+    ]
   },
   {
     "iconFilename": "Textures/UI/ItemIcons/ATRifleAmmoItemIcon.png",
@@ -929,6 +1054,45 @@
       "numberProduced": 5,
       "maxCrates": 9
     }
+  },
+  {
+    "iconFilename": "Textures/UI/ItemIcons/ATRocketAmmo_Single_Icon.png",
+    "itemName": "White Arrow",
+    "legacyItemName": "White Arrow",
+    "kind": "item",
+    "faction": [
+      "warden"
+    ],
+    "unitsPerCrate": 15,
+    "uncratedStockUnit": "units",
+    "aliases": [
+      "White Arrow"
+    ],
+    "production": [
+      {
+        "source": "Infantry Kit Factory",
+        "rank": 1,
+        "inputs": [
+          {
+            "name": "Construction Materials",
+            "amount": 65,
+            "kind": "item"
+          },
+          {
+            "name": "Explosive Powder",
+            "amount": 500,
+            "kind": "item"
+          }
+        ],
+        "category": "Special-Issue Firearms Assembly",
+        "output": {
+          "amount": 10,
+          "crated": true,
+          "crateCapacity": 15
+        },
+        "power": 12
+      }
+    ]
   },
   {
     "iconFilename": "Textures/UI/ItemIcons/ATRpgAmmoItemIcon.png",
@@ -1412,6 +1576,44 @@
     ]
   },
   {
+    "iconFilename": "Textures/UI/ItemIcons/AircraftRocketAmmoItemIcon.png",
+    "itemName": "Cloud Tooth Rocket",
+    "legacyItemName": "Cloud Tooth Rocket",
+    "kind": "item",
+    "faction": [
+      "warden"
+    ],
+    "unitsPerCrate": 5,
+    "uncratedStockUnit": "units",
+    "aliases": [
+      "Cloud Tooth Rocket"
+    ],
+    "production": [
+      {
+        "source": "Ammunition Factory",
+        "rank": 1,
+        "inputs": [
+          {
+            "name": "Construction Materials",
+            "amount": 4,
+            "kind": "item"
+          },
+          {
+            "name": "Heavy Explosive Powder",
+            "amount": 10,
+            "kind": "item"
+          }
+        ],
+        "output": {
+          "amount": 4,
+          "crated": false,
+          "crateCapacity": 5
+        },
+        "power": 4
+      }
+    ]
+  },
+  {
     "iconFilename": "Textures/UI/ItemIcons/AircraftSmallEngineWIcon.png",
     "itemName": "Warden Aircraft Engine (Small)",
     "legacyItemName": "Aircraft Small Engine (W)",
@@ -1477,6 +1679,7 @@
     "legacyItemName": "Tenta Torpedo",
     "kind": "item",
     "faction": [
+      "colonial",
       "warden"
     ],
     "unitsPerCrate": null,
@@ -5337,6 +5540,36 @@
     }
   },
   {
+    "iconFilename": "Textures/UI/ItemIcons/MortarATAmmoIcon.png",
+    "itemName": "White Ember Bomblet",
+    "legacyItemName": "White Ember Bomblet",
+    "kind": "item",
+    "faction": [
+      "colonial",
+      "warden"
+    ],
+    "unitsPerCrate": 15,
+    "uncratedStockUnit": "units",
+    "aliases": [
+      "White Ember Bomblet"
+    ]
+  },
+  {
+    "iconFilename": "Textures/UI/ItemIcons/MortarATItemIcon.png",
+    "itemName": "Manticore Mortar",
+    "legacyItemName": "Manticore Mortar",
+    "kind": "item",
+    "faction": [
+      "colonial",
+      "warden"
+    ],
+    "unitsPerCrate": null,
+    "uncratedStockUnit": "units",
+    "aliases": [
+      "Manticore Mortar"
+    ]
+  },
+  {
     "iconFilename": "Textures/UI/ItemIcons/MortarAmmoIcon.png",
     "itemName": "Mortar Shell",
     "legacyItemName": "Mortar Shell",
@@ -8104,6 +8337,34 @@
     }
   },
   {
+    "iconFilename": "Textures/UI/ItemIcons/Uniforms/ArmourMedicUniformCIcon.png",
+    "itemName": "Medicus Apron",
+    "legacyItemName": "Medicus Apron",
+    "kind": "item",
+    "faction": [
+      "colonial"
+    ],
+    "unitsPerCrate": 15,
+    "uncratedStockUnit": "units",
+    "aliases": [
+      "Medicus Apron"
+    ]
+  },
+  {
+    "iconFilename": "Textures/UI/ItemIcons/Uniforms/ArmourMedicUniformWIcon.png",
+    "itemName": "Physic's Cuirass",
+    "legacyItemName": "Physic's Cuirass",
+    "kind": "item",
+    "faction": [
+      "warden"
+    ],
+    "unitsPerCrate": 15,
+    "uncratedStockUnit": "units",
+    "aliases": [
+      "Physic's Cuirass"
+    ]
+  },
+  {
     "iconFilename": "Textures/UI/ItemIcons/Uniforms/ArmourUniformC.png",
     "itemName": "Velian Flak Vest",
     "legacyItemName": "Velian Flak Vest",
@@ -9890,6 +10151,51 @@
     ]
   },
   {
+    "iconFilename": "Textures/UI/StructureIcons/FortISGAIT1Icon.png",
+    "itemName": "Infantry Support Gun Overwatch Garrison (Tier 1)",
+    "legacyItemName": "Infantry Support Gun Overwatch Garrison (Tier 1)",
+    "kind": "structure",
+    "faction": [
+      "colonial",
+      "warden"
+    ],
+    "unitsPerCrate": null,
+    "uncratedStockUnit": "units",
+    "aliases": [
+      "Infantry Support Gun Overwatch Garrison (Tier 1)"
+    ]
+  },
+  {
+    "iconFilename": "Textures/UI/StructureIcons/FortISGAIT2Icon.png",
+    "itemName": "Infantry Support Gun Overwatch Garrison (Tier 2)",
+    "legacyItemName": "Infantry Support Gun Overwatch Garrison (Tier 2)",
+    "kind": "structure",
+    "faction": [
+      "colonial",
+      "warden"
+    ],
+    "unitsPerCrate": null,
+    "uncratedStockUnit": "units",
+    "aliases": [
+      "Infantry Support Gun Overwatch Garrison (Tier 2)"
+    ]
+  },
+  {
+    "iconFilename": "Textures/UI/StructureIcons/FortISGAIT3Icon.png",
+    "itemName": "Infantry Support Gun Overwatch Garrison (Tier 3)",
+    "legacyItemName": "Infantry Support Gun Overwatch Garrison (Tier 3)",
+    "kind": "structure",
+    "faction": [
+      "colonial",
+      "warden"
+    ],
+    "unitsPerCrate": null,
+    "uncratedStockUnit": "units",
+    "aliases": [
+      "Infantry Support Gun Overwatch Garrison (Tier 3)"
+    ]
+  },
+  {
     "iconFilename": "Textures/UI/StructureIcons/FortLargeRadarIcon.png",
     "itemName": "SC-3 Aerial Interceptor Array",
     "legacyItemName": "Fort Large Radar",
@@ -10150,6 +10456,21 @@
           "crated": false
         }
       }
+    ]
+  },
+  {
+    "iconFilename": "Textures/UI/StructureIcons/ObservationTowerIcon.png",
+    "itemName": "Observation Tower",
+    "legacyItemName": "Observation Tower",
+    "kind": "structure",
+    "faction": [
+      "colonial",
+      "warden"
+    ],
+    "unitsPerCrate": null,
+    "uncratedStockUnit": "units",
+    "aliases": [
+      "Observation Tower"
     ]
   },
   {
@@ -10757,7 +11078,8 @@
         "output": {
           "amount": 1,
           "crated": false
-        }
+        },
+        "power": 8
       }
     ]
   },
@@ -11004,6 +11326,69 @@
     ]
   },
   {
+    "iconFilename": "Textures/UI/VehicleIcons/AircraftRocketWIcon.png",
+    "itemName": "Tulka S2 Wyvern",
+    "legacyItemName": "Tulka S2 Wyvern",
+    "kind": "vehicle",
+    "faction": [
+      "warden"
+    ],
+    "unitsPerCrate": null,
+    "uncratedStockUnit": "units",
+    "aliases": [
+      "Tulka S2 Wyvern"
+    ],
+    "production": [
+      {
+        "source": "Large Assembly Station",
+        "rank": 1,
+        "inputs": [
+          {
+            "name": "Processed Construction Materials",
+            "amount": 25,
+            "kind": "item"
+          },
+          {
+            "name": "Assembly Materials I",
+            "amount": 85,
+            "kind": "item"
+          },
+          {
+            "name": "Assembly Materials II",
+            "amount": 135,
+            "kind": "item"
+          },
+          {
+            "name": "Assembly Materials III",
+            "amount": 30,
+            "kind": "item"
+          },
+          {
+            "name": "Rare Alloys",
+            "amount": 4,
+            "kind": "item"
+          },
+          {
+            "name": "Warden Aircraft Engine (Small)",
+            "amount": 2,
+            "kind": "part"
+          },
+          {
+            "name": "Warden Aircraft Mechanical Parts (Small)",
+            "amount": 5,
+            "kind": "part"
+          }
+        ],
+        "category": "Aircraft Assembly",
+        "output": {
+          "amount": 1,
+          "crated": false
+        },
+        "power": 8
+      }
+    ]
+  },
+  {
     "iconFilename": "Textures/UI/VehicleIcons/AircraftScout2CIcon.png",
     "itemName": "A59 Venti \"Perdix\"",
     "legacyItemName": "A59 Venti \"Perdix\"",
@@ -11124,6 +11509,69 @@
           "amount": 1,
           "crated": false
         }
+      }
+    ]
+  },
+  {
+    "iconFilename": "Textures/UI/VehicleIcons/AircraftTorpedoCIcon.png",
+    "itemName": "Daimon eO-1 \"Siren\"",
+    "legacyItemName": "Daimon eO-1 “Siren”",
+    "kind": "vehicle",
+    "faction": [
+      "colonial"
+    ],
+    "unitsPerCrate": null,
+    "uncratedStockUnit": "units",
+    "aliases": [
+      "Daimon eO-1 \"Siren\""
+    ],
+    "production": [
+      {
+        "source": "Large Assembly Station",
+        "rank": 1,
+        "inputs": [
+          {
+            "name": "Processed Construction Materials",
+            "amount": 40,
+            "kind": "item"
+          },
+          {
+            "name": "Assembly Materials I",
+            "amount": 85,
+            "kind": "item"
+          },
+          {
+            "name": "Assembly Materials II",
+            "amount": 100,
+            "kind": "item"
+          },
+          {
+            "name": "Assembly Materials III",
+            "amount": 55,
+            "kind": "item"
+          },
+          {
+            "name": "Rare Alloys",
+            "amount": 4,
+            "kind": "item"
+          },
+          {
+            "name": "Colonial Aircraft Engine (Small)",
+            "amount": 2,
+            "kind": "part"
+          },
+          {
+            "name": "Colonial Aircraft Mechanical Parts (Small)",
+            "amount": 5,
+            "kind": "part"
+          }
+        ],
+        "category": "Aircraft Assembly",
+        "output": {
+          "amount": 1,
+          "crated": false
+        },
+        "power": 8
       }
     ]
   },
@@ -11949,6 +12397,102 @@
           {
             "name": "Assembly Materials V",
             "amount": 35,
+            "kind": "item"
+          }
+        ],
+        "category": "Heavy Tank Assembly",
+        "output": {
+          "amount": 1,
+          "crated": false
+        },
+        "power": 8
+      }
+    ]
+  },
+  {
+    "iconFilename": "Textures/UI/VehicleIcons/BattleTankAAC.png",
+    "itemName": "Lance-50 \"Lampades\"",
+    "legacyItemName": "Lance-50 “Lampades”",
+    "kind": "vehicle",
+    "faction": [
+      "colonial"
+    ],
+    "unitsPerCrate": null,
+    "uncratedStockUnit": "units",
+    "aliases": [
+      "Lance-50 \"Lampades\""
+    ],
+    "production": [
+      {
+        "source": "Large Assembly Station",
+        "rank": 1,
+        "inputs": [
+          {
+            "name": "Steel Construction Materials",
+            "amount": 75,
+            "kind": "item"
+          },
+          {
+            "name": "Assembly Materials III",
+            "amount": 80,
+            "kind": "item"
+          },
+          {
+            "name": "Assembly Materials IV",
+            "amount": 65,
+            "kind": "item"
+          },
+          {
+            "name": "Assembly Materials V",
+            "amount": 70,
+            "kind": "item"
+          }
+        ],
+        "category": "Heavy Tank Assembly",
+        "output": {
+          "amount": 1,
+          "crated": false
+        },
+        "power": 8
+      }
+    ]
+  },
+  {
+    "iconFilename": "Textures/UI/VehicleIcons/BattleTankAAW.png",
+    "itemName": "Flood Veilcleave Mk. X",
+    "legacyItemName": "Flood Veilcleave Mk. X",
+    "kind": "vehicle",
+    "faction": [
+      "warden"
+    ],
+    "unitsPerCrate": null,
+    "uncratedStockUnit": "units",
+    "aliases": [
+      "Flood Veilcleave Mk. X"
+    ],
+    "production": [
+      {
+        "source": "Large Assembly Station",
+        "rank": 1,
+        "inputs": [
+          {
+            "name": "Steel Construction Materials",
+            "amount": 75,
+            "kind": "item"
+          },
+          {
+            "name": "Assembly Materials III",
+            "amount": 80,
+            "kind": "item"
+          },
+          {
+            "name": "Assembly Materials IV",
+            "amount": 65,
+            "kind": "item"
+          },
+          {
+            "name": "Assembly Materials V",
+            "amount": 70,
             "kind": "item"
           }
         ],
@@ -13089,7 +13633,7 @@
             "kind": "item"
           },
           {
-            "name": "AA-2 Battering Ram",
+            "name": "AA-2 “Battering Ram”",
             "amount": 1,
             "kind": "vehicle"
           }
@@ -13132,7 +13676,7 @@
             "kind": "item"
           },
           {
-            "name": "AA-2 Battering Ram",
+            "name": "AA-2 “Battering Ram”",
             "amount": 1,
             "kind": "vehicle"
           }
@@ -13148,7 +13692,7 @@
   },
   {
     "iconFilename": "Textures/UI/VehicleIcons/FieldAntiTankColVehicleIcon.png",
-    "itemName": "AA-2 Battering Ram",
+    "itemName": "AA-2 \"Battering Ram\"",
     "legacyItemName": "AA-2 Battering Ram Field AT Gun",
     "kind": "vehicle",
     "faction": [
@@ -13157,6 +13701,7 @@
     "unitsPerCrate": 3,
     "uncratedStockUnit": "units",
     "aliases": [
+      "AA-2 \"Battering Ram\"",
       "AA-2 Battering Ram"
     ],
     "production": [
@@ -13618,6 +14163,45 @@
           }
         ],
         "category": "Battery Line",
+        "output": {
+          "amount": 1,
+          "crated": false
+        },
+        "power": 2
+      }
+    ]
+  },
+  {
+    "iconFilename": "Textures/UI/VehicleIcons/FlatbedTruckConcreteItemIcon.png",
+    "itemName": "BMS - Stone Camel",
+    "legacyItemName": "BMS - Stone Camel",
+    "kind": "vehicle",
+    "faction": [
+      "colonial",
+      "warden"
+    ],
+    "unitsPerCrate": null,
+    "uncratedStockUnit": "units",
+    "aliases": [
+      "BMS - Stone Camel"
+    ],
+    "production": [
+      {
+        "source": "Small Assembly Station",
+        "rank": 1,
+        "inputs": [
+          {
+            "name": "Construction Materials",
+            "amount": 10,
+            "kind": "item"
+          },
+          {
+            "name": "BMS - Packmule Flatbed",
+            "amount": 1,
+            "kind": "vehicle"
+          }
+        ],
+        "category": "Field Station",
         "output": {
           "amount": 1,
           "crated": false
@@ -15142,6 +15726,68 @@
     }
   },
   {
+    "iconFilename": "Textures/UI/VehicleIcons/LightBoatSonarCIcon.png",
+    "itemName": "Type F - \"Abyss Trawler\"",
+    "legacyItemName": "Type F - “Abyss Trawler”",
+    "kind": "vehicle",
+    "faction": [
+      "colonial"
+    ],
+    "unitsPerCrate": 3,
+    "uncratedStockUnit": "units",
+    "aliases": [
+      "Type F - \"Abyss Trawler\""
+    ],
+    "production": [
+      {
+        "source": "Shipyard",
+        "rank": 1,
+        "inputs": [
+          {
+            "name": "Basic Materials",
+            "amount": 300,
+            "kind": "item"
+          }
+        ],
+        "output": {
+          "amount": 1,
+          "crated": false
+        }
+      }
+    ]
+  },
+  {
+    "iconFilename": "Textures/UI/VehicleIcons/LightBoatSonarWIcon.png",
+    "itemName": "Rinnspeir Reefward Patrol Boat",
+    "legacyItemName": "Rinnspeir Reefward Patrol Boat",
+    "kind": "vehicle",
+    "faction": [
+      "warden"
+    ],
+    "unitsPerCrate": 3,
+    "uncratedStockUnit": "units",
+    "aliases": [
+      "Rinnspeir Reefward Patrol Boat"
+    ],
+    "production": [
+      {
+        "source": "Shipyard",
+        "rank": 1,
+        "inputs": [
+          {
+            "name": "Basic Materials",
+            "amount": 300,
+            "kind": "item"
+          }
+        ],
+        "output": {
+          "amount": 1,
+          "crated": false
+        }
+      }
+    ]
+  },
+  {
     "iconFilename": "Textures/UI/VehicleIcons/LightFreighterVehicleIcon.png",
     "itemName": "Das Krokodil by VAC",
     "legacyItemName": "Das Krokodil by VAC",
@@ -16320,6 +16966,28 @@
     }
   },
   {
+    "iconFilename": "Textures/UI/VehicleIcons/MiniDepthChargeAmmoIcon.png",
+    "itemName": "Model-8 \"Kappa\"",
+    "legacyItemName": "Model-8 “Kappa”",
+    "kind": "item",
+    "faction": [
+      "colonial",
+      "warden"
+    ],
+    "unitsPerCrate": 5,
+    "uncratedStockUnit": "units",
+    "aliases": [
+      "Model-8 \"Kappa\""
+    ],
+    "factory": {
+      "cost": {
+        "bmat": 80,
+        "hemat": 15
+      },
+      "maxCrates": 4
+    }
+  },
+  {
     "iconFilename": "Textures/UI/VehicleIcons/MortarTankVehicleIcon.png",
     "itemName": "HC-7 \"Ballista\"",
     "legacyItemName": "85K-b \"Falchion\" Mortar Tank",
@@ -16406,6 +17074,82 @@
           "amount": 1,
           "crated": false
         }
+      }
+    ]
+  },
+  {
+    "iconFilename": "Textures/UI/VehicleIcons/Motorcycle2IntelCVehicleIcon.png",
+    "itemName": "Kb-12 \"Oracle\"",
+    "legacyItemName": "Kb-12 “Oracle”",
+    "kind": "vehicle",
+    "faction": [
+      "colonial"
+    ],
+    "unitsPerCrate": null,
+    "uncratedStockUnit": "units",
+    "aliases": [
+      "Kb-12 \"Oracle\""
+    ],
+    "production": [
+      {
+        "source": "Small Assembly Station",
+        "rank": 1,
+        "inputs": [
+          {
+            "name": "Processed Construction Materials",
+            "amount": 30,
+            "kind": "item"
+          },
+          {
+            "name": "Assembly Materials I",
+            "amount": 3,
+            "kind": "item"
+          }
+        ],
+        "category": "Field Station",
+        "output": {
+          "amount": 1,
+          "crated": false
+        },
+        "power": 2
+      }
+    ]
+  },
+  {
+    "iconFilename": "Textures/UI/VehicleIcons/Motorcycle2IntelWVehicleIcon.png",
+    "itemName": "Faden & Co. Augur Relay Bike",
+    "legacyItemName": "Faden & Co. Augur Relay Bike",
+    "kind": "vehicle",
+    "faction": [
+      "warden"
+    ],
+    "unitsPerCrate": null,
+    "uncratedStockUnit": "units",
+    "aliases": [
+      "Faden & Co. Augur Relay Bike"
+    ],
+    "production": [
+      {
+        "source": "Small Assembly Station",
+        "rank": 1,
+        "inputs": [
+          {
+            "name": "Processed Construction Materials",
+            "amount": 30,
+            "kind": "item"
+          },
+          {
+            "name": "Assembly Materials I",
+            "amount": 3,
+            "kind": "item"
+          }
+        ],
+        "category": "Field Station",
+        "output": {
+          "amount": 1,
+          "crated": false
+        },
+        "power": 2
       }
     ]
   },
@@ -17578,6 +18322,68 @@
           "crated": false
         },
         "power": 2
+      }
+    ]
+  },
+  {
+    "iconFilename": "Textures/UI/VehicleIcons/SubmarineLightCItemIcon.png",
+    "itemName": "AF-e \"Palaemon\"",
+    "legacyItemName": "AF-e “Palaemon”",
+    "kind": "vehicle",
+    "faction": [
+      "colonial"
+    ],
+    "unitsPerCrate": 3,
+    "uncratedStockUnit": "units",
+    "aliases": [
+      "AF-e \"Palaemon\""
+    ],
+    "production": [
+      {
+        "source": "Shipyard",
+        "rank": 1,
+        "inputs": [
+          {
+            "name": "Refined Materials",
+            "amount": 125,
+            "kind": "item"
+          }
+        ],
+        "output": {
+          "amount": 1,
+          "crated": false
+        }
+      }
+    ]
+  },
+  {
+    "iconFilename": "Textures/UI/VehicleIcons/SubmarineLightWItemIcon.png",
+    "itemName": "Hodari",
+    "legacyItemName": "Hodari",
+    "kind": "vehicle",
+    "faction": [
+      "warden"
+    ],
+    "unitsPerCrate": 3,
+    "uncratedStockUnit": "units",
+    "aliases": [
+      "Hodari"
+    ],
+    "production": [
+      {
+        "source": "Shipyard",
+        "rank": 1,
+        "inputs": [
+          {
+            "name": "Refined Materials",
+            "amount": 125,
+            "kind": "item"
+          }
+        ],
+        "output": {
+          "amount": 1,
+          "crated": false
+        }
       }
     ]
   },

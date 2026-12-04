@@ -67,5 +67,6 @@ Keep this README focused on getting started; document detailed behavior in the r
 ## Credits and license
 
 Released under [CC BY-NC 4.0](LICENSE). Foxhole icons and artwork belong to **Siegecamp Inc.**
+Mod icons: [Clean Icons Essential](https://github.com/AshdeuzoFR/Clean-Icons-Essential) by **AshdeuzoFR**.
 Wiki data comes from **Foxhole Wiki (CC BY-NC-SA 4.0)**.
 This is a community project, unaffiliated with Siegecamp.

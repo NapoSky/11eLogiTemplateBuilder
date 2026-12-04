@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "capturedOn": "2026-11-16",
+  "capturedOn": "2026-12-04",
   "items": [
     {
       "id": "item:10159:NavalUniformW:Gentleman's Peacoat",
@@ -1216,6 +1216,7 @@
       "name": "Tenta Torpedo",
       "kind": "item",
       "factions": [
+        "colonial",
         "warden"
       ],
       "unit": "units",
@@ -1398,6 +1399,192 @@
       "icon": "Textures/UI/ItemIcons/CarbineItemIcon.png"
     },
     {
+      "id": "item:13705:BattleTankAAAmmo:921 Ogre Rocket",
+      "name": "921 Ogre Rocket",
+      "kind": "item",
+      "factions": [
+        "colonial",
+        "warden"
+      ],
+      "unit": "units",
+      "recipes": [
+        {
+          "id": "[\"Ammunition Factory\",\"Rocket Battery Workshop\",1,[{\"name\":\"Construction Materials\",\"amount\":10,\"kind\":\"item\"},{\"name\":\"Heavy Explosive Powder\",\"amount\":25,\"kind\":\"item\"}],{\"amount\":1,\"crated\":false,\"crateCapacity\":1},4,[]]",
+          "source": "Ammunition Factory",
+          "category": "Rocket Battery Workshop",
+          "amount": 1,
+          "crated": false,
+          "inputs": [
+            {
+              "itemId": "item:2263:FacilityMaterials1:Construction Materials",
+              "amount": 10
+            },
+            {
+              "itemId": "item:386:HeavyExplosive:Heavy Explosive Powder",
+              "amount": 25
+            }
+          ],
+          "byproducts": [],
+          "power": 4
+        }
+      ],
+      "icon": "Textures/UI/ItemIcons/AARocketAmmoIcon.png"
+    },
+    {
+      "id": "item:13712:MortarAT:Manticore Mortar",
+      "name": "Manticore Mortar",
+      "kind": "item",
+      "factions": [
+        "colonial",
+        "warden"
+      ],
+      "unit": "units",
+      "recipes": [],
+      "icon": "Textures/UI/ItemIcons/MortarATItemIcon.png"
+    },
+    {
+      "id": "item:13715:MortarAmmoAT:White Ember Bomblet",
+      "name": "White Ember Bomblet",
+      "kind": "item",
+      "factions": [
+        "colonial",
+        "warden"
+      ],
+      "unit": "units",
+      "recipes": [],
+      "icon": "Textures/UI/ItemIcons/MortarATAmmoIcon.png"
+    },
+    {
+      "id": "item:13718:ATRPGShortC:Bolt of Zeus",
+      "name": "Bolt of Zeus",
+      "kind": "item",
+      "factions": [
+        "colonial"
+      ],
+      "unit": "units",
+      "recipes": [
+        {
+          "id": "[\"Infantry Kit Factory\",\"Special-Issue Firearms Assembly\",1,[{\"name\":\"Processed Construction Materials\",\"amount\":10,\"kind\":\"item\"},{\"name\":\"Assembly Materials III\",\"amount\":5,\"kind\":\"item\"},{\"name\":\"Ignifist 30\",\"amount\":1,\"kind\":\"crate\",\"crateCapacity\":10}],{\"amount\":1,\"crated\":true,\"crateCapacity\":5},12,[]]",
+          "source": "Infantry Kit Factory",
+          "category": "Special-Issue Firearms Assembly",
+          "amount": 5,
+          "crated": true,
+          "inputs": [
+            {
+              "itemId": "item:2107:FacilityMaterials2:Processed Construction Materials",
+              "amount": 10
+            },
+            {
+              "itemId": "item:3147:FacilityMaterials6:Assembly Materials III",
+              "amount": 5
+            },
+            {
+              "itemId": "item:1209:ATRPGLightC:Ignifist 30:crate:10",
+              "amount": 1
+            }
+          ],
+          "byproducts": [],
+          "power": 12
+        }
+      ],
+      "icon": "Textures/UI/ItemIcons/ATRPGShortCIcon.png"
+    },
+    {
+      "id": "item:13719:ATRPGUtilityW:The P-A-C \"Bastard\" Burst Launcher",
+      "name": "The P-A-C \"Bastard\" Burst Launcher",
+      "kind": "item",
+      "factions": [
+        "warden"
+      ],
+      "unit": "units",
+      "recipes": [
+        {
+          "id": "[\"Infantry Kit Factory\",\"Special-Issue Firearms Assembly\",1,[{\"name\":\"Processed Construction Materials\",\"amount\":3,\"kind\":\"item\"},{\"name\":\"Carnyx Anti-Tank Rocket Launcher\",\"amount\":1,\"kind\":\"crate\",\"crateCapacity\":5}],{\"amount\":1,\"crated\":true,\"crateCapacity\":5},12,[]]",
+          "source": "Infantry Kit Factory",
+          "category": "Special-Issue Firearms Assembly",
+          "amount": 5,
+          "crated": true,
+          "inputs": [
+            {
+              "itemId": "item:2107:FacilityMaterials2:Processed Construction Materials",
+              "amount": 3
+            },
+            {
+              "itemId": "item:9270:ATRPGHeavyW:Carnyx Anti-Tank Rocket Launcher:crate:5",
+              "amount": 1
+            }
+          ],
+          "byproducts": [],
+          "power": 12
+        }
+      ],
+      "icon": "Textures/UI/ItemIcons/ATRPGUtilityWIcon.png"
+    },
+    {
+      "id": "item:13724:ArmourMedicUniformC:Medicus Apron",
+      "name": "Medicus Apron",
+      "kind": "item",
+      "factions": [
+        "colonial"
+      ],
+      "unit": "units",
+      "recipes": [],
+      "icon": "Textures/UI/ItemIcons/Uniforms/ArmourMedicUniformCIcon.png"
+    },
+    {
+      "id": "item:13725:ArmourMedicUniformW:Physic's Cuirass",
+      "name": "Physic's Cuirass",
+      "kind": "item",
+      "factions": [
+        "warden"
+      ],
+      "unit": "units",
+      "recipes": [],
+      "icon": "Textures/UI/ItemIcons/Uniforms/ArmourMedicUniformWIcon.png"
+    },
+    {
+      "id": "item:13737:MiniDepthChargeAmmo:Model-8 “Kappa”",
+      "name": "Model-8 \"Kappa\"",
+      "kind": "item",
+      "factions": [
+        "colonial",
+        "warden"
+      ],
+      "unit": "units",
+      "recipes": [],
+      "icon": "Textures/UI/VehicleIcons/MiniDepthChargeAmmoIcon.png"
+    },
+    {
+      "id": "item:13748:AircraftRocketAmmo:Cloud Tooth Rocket",
+      "name": "Cloud Tooth Rocket",
+      "kind": "item",
+      "factions": [
+        "warden"
+      ],
+      "unit": "units",
+      "recipes": [
+        {
+          "id": "[\"Ammunition Factory\",\"\",1,[{\"name\":\"Construction Materials\",\"amount\":4,\"kind\":\"item\"},{\"name\":\"Heavy Explosive Powder\",\"amount\":10,\"kind\":\"item\"}],{\"amount\":4,\"crated\":false,\"crateCapacity\":5},4,[]]",
+          "source": "Ammunition Factory",
+          "amount": 4,
+          "crated": false,
+          "inputs": [
+            {
+              "itemId": "item:2263:FacilityMaterials1:Construction Materials",
+              "amount": 4
+            },
+            {
+              "itemId": "item:386:HeavyExplosive:Heavy Explosive Powder",
+              "amount": 10
+            }
+          ],
+          "byproducts": [],
+          "power": 4
+        }
+      ],
+      "icon": "Textures/UI/ItemIcons/AircraftRocketAmmoItemIcon.png"
+    },
+    {
       "id": "item:1386:ExplosiveLightC:Hydra's Whisper",
       "name": "Hydra's Whisper",
       "kind": "item",
@@ -1431,6 +1618,37 @@
       "unit": "units",
       "recipes": [],
       "icon": "Textures/UI/ItemIcons/GasMaskFilterIcon.png"
+    },
+    {
+      "id": "item:14112:ATRocketAmmo:White Arrow",
+      "name": "White Arrow",
+      "kind": "item",
+      "factions": [
+        "warden"
+      ],
+      "unit": "units",
+      "recipes": [
+        {
+          "id": "[\"Infantry Kit Factory\",\"Special-Issue Firearms Assembly\",1,[{\"name\":\"Construction Materials\",\"amount\":65,\"kind\":\"item\"},{\"name\":\"Explosive Powder\",\"amount\":500,\"kind\":\"item\"}],{\"amount\":10,\"crated\":true,\"crateCapacity\":15},12,[]]",
+          "source": "Infantry Kit Factory",
+          "category": "Special-Issue Firearms Assembly",
+          "amount": 150,
+          "crated": true,
+          "inputs": [
+            {
+              "itemId": "item:2263:FacilityMaterials1:Construction Materials",
+              "amount": 65
+            },
+            {
+              "itemId": "item:1266:Explosive:Explosive Powder",
+              "amount": 500
+            }
+          ],
+          "byproducts": [],
+          "power": 12
+        }
+      ],
+      "icon": "Textures/UI/ItemIcons/ATRocketAmmo_Single_Icon.png"
     },
     {
       "id": "item:1430:GroundMaterials:Gravel",
@@ -6078,17 +6296,6 @@
       "recipes": []
     },
     {
-      "id": "structure:1188::Railway Track (Town)",
-      "name": "Railway Track (Town)",
-      "kind": "structure",
-      "factions": [
-        "colonial",
-        "warden"
-      ],
-      "unit": "units",
-      "recipes": []
-    },
-    {
       "id": "structure:1188:RailTrackSpline:Railway Track",
       "name": "Railway Track",
       "kind": "structure",
@@ -6113,6 +6320,17 @@
     {
       "id": "structure:1188:RailTrackSplineFoundation:Railway Track (Foundation)",
       "name": "Railway Track (Foundation)",
+      "kind": "structure",
+      "factions": [
+        "colonial",
+        "warden"
+      ],
+      "unit": "units",
+      "recipes": []
+    },
+    {
+      "id": "structure:1188:RailTrackSplineTown:Railway Track (Town)",
+      "name": "Railway Track (Town)",
       "kind": "structure",
       "factions": [
         "colonial",
@@ -6311,7 +6529,7 @@
       "recipes": []
     },
     {
-      "id": "structure:13543::Pipe (Transfer Point)",
+      "id": "structure:13543:FacilityPipeTransfer:Pipe (Transfer Point)",
       "name": "Pipe (Transfer Point)",
       "kind": "structure",
       "factions": [
@@ -6322,11 +6540,100 @@
       "recipes": []
     },
     {
+      "id": "structure:13726:FortISGAIT1:Infantry Support Gun Overwatch Garrison (Tier 1)",
+      "name": "Infantry Support Gun Overwatch Garrison (Tier 1)",
+      "kind": "structure",
+      "factions": [
+        "colonial",
+        "warden"
+      ],
+      "unit": "units",
+      "recipes": [],
+      "icon": "Textures/UI/StructureIcons/FortISGAIT1Icon.png"
+    },
+    {
+      "id": "structure:13726:FortISGAIT2:Infantry Support Gun Overwatch Garrison (Tier 2)",
+      "name": "Infantry Support Gun Overwatch Garrison (Tier 2)",
+      "kind": "structure",
+      "factions": [
+        "colonial",
+        "warden"
+      ],
+      "unit": "units",
+      "recipes": [],
+      "icon": "Textures/UI/StructureIcons/FortISGAIT2Icon.png"
+    },
+    {
+      "id": "structure:13726:FortISGAIT3:Infantry Support Gun Overwatch Garrison (Tier 3)",
+      "name": "Infantry Support Gun Overwatch Garrison (Tier 3)",
+      "kind": "structure",
+      "factions": [
+        "colonial",
+        "warden"
+      ],
+      "unit": "units",
+      "recipes": [],
+      "icon": "Textures/UI/StructureIcons/FortISGAIT3Icon.png"
+    },
+    {
       "id": "structure:1386::Deployed Hydra's Whisper",
       "name": "Deployed Hydra's Whisper",
       "kind": "structure",
       "factions": [
         "colonial"
+      ],
+      "unit": "units",
+      "recipes": []
+    },
+    {
+      "id": "structure:13886:DeployedListeningKit:Deployed Listening Kit",
+      "name": "Deployed Listening Kit",
+      "kind": "structure",
+      "factions": [
+        "colonial",
+        "warden"
+      ],
+      "unit": "units",
+      "recipes": []
+    },
+    {
+      "id": "structure:13949:DeployedBannerTC:Deployed Legion Vexillum",
+      "name": "Deployed Legion Vexillum",
+      "kind": "structure",
+      "factions": [
+        "colonial"
+      ],
+      "unit": "units",
+      "recipes": []
+    },
+    {
+      "id": "structure:13955:DeployedAirSirenT:Deployed Air Raid Siren",
+      "name": "Deployed Air Raid Siren",
+      "kind": "structure",
+      "factions": [
+        "colonial",
+        "warden"
+      ],
+      "unit": "units",
+      "recipes": []
+    },
+    {
+      "id": "structure:13957:DeployedWindsockT:Deployed Wind Sock",
+      "name": "Deployed Wind Sock",
+      "kind": "structure",
+      "factions": [
+        "colonial",
+        "warden"
+      ],
+      "unit": "units",
+      "recipes": []
+    },
+    {
+      "id": "structure:13993:DeployedBannerTW:Deployed War Ensign",
+      "name": "Deployed War Ensign",
+      "kind": "structure",
+      "factions": [
+        "warden"
       ],
       "unit": "units",
       "recipes": []
@@ -6562,7 +6869,8 @@
         "warden"
       ],
       "unit": "units",
-      "recipes": []
+      "recipes": [],
+      "icon": "Textures/UI/StructureIcons/ObservationTowerIcon.png"
     },
     {
       "id": "structure:1897:GateT1:Gate (Tier 1)",
@@ -10255,6 +10563,40 @@
       "recipes": []
     },
     {
+      "id": "vehicle:12727:LargeShipBattleshipW:Callahan",
+      "name": "Callahan",
+      "kind": "vehicle",
+      "factions": [
+        "warden"
+      ],
+      "unit": "units",
+      "recipes": [
+        {
+          "id": "[\"Dry Dock\",\"\",1,[{\"name\":\"Naval Hull Segments\",\"amount\":20,\"kind\":\"item\"},{\"name\":\"Naval Shell Plating\",\"amount\":20,\"kind\":\"item\"},{\"name\":\"Naval Turbine Components\",\"amount\":4,\"kind\":\"item\"}],{\"amount\":1,\"crated\":false},10,[]]",
+          "source": "Dry Dock",
+          "amount": 1,
+          "crated": false,
+          "inputs": [
+            {
+              "itemId": "structure:5880:ShipPart1:Naval Hull Segments",
+              "amount": 20
+            },
+            {
+              "itemId": "structure:5881:ShipPart2:Naval Shell Plating",
+              "amount": 20
+            },
+            {
+              "itemId": "structure:5882:ShipPart3:Naval Turbine Components",
+              "amount": 4
+            }
+          ],
+          "byproducts": [],
+          "power": 10
+        }
+      ],
+      "icon": "Textures/UI/VehicleIcons/LargeShipBattleshipWIcon.png"
+    },
+    {
       "id": "vehicle:12833:LightTank3C:HA-1 “Sagaris”",
       "name": "HA-1 \"Sagaris\"",
       "kind": "vehicle",
@@ -10321,7 +10663,7 @@
       "icon": "Textures/UI/VehicleIcons/LightTankWarVehicleIcon.png"
     },
     {
-      "id": "vehicle:13374::Daimon aK-5 “Harpy”",
+      "id": "vehicle:13374:AircraftFighter2C:Daimon aK-5 “Harpy”",
       "name": "Daimon aK-5 \"Harpy\"",
       "kind": "vehicle",
       "factions": [
@@ -10330,7 +10672,7 @@
       "unit": "units",
       "recipes": [
         {
-          "id": "[\"Large Assembly Station\",\"Aircraft Assembly\",1,[{\"name\":\"Processed Construction Materials\",\"amount\":40,\"kind\":\"item\"},{\"name\":\"Assembly Materials II\",\"amount\":200,\"kind\":\"item\"},{\"name\":\"Assembly Materials III\",\"amount\":50,\"kind\":\"item\"},{\"name\":\"Rare Alloys\",\"amount\":2,\"kind\":\"item\"},{\"name\":\"Colonial Aircraft Engine (Small)\",\"amount\":2,\"kind\":\"part\"},{\"name\":\"Colonial Aircraft Mechanical Parts (Small)\",\"amount\":7,\"kind\":\"part\"}],{\"amount\":1,\"crated\":false},null,[]]",
+          "id": "[\"Large Assembly Station\",\"Aircraft Assembly\",1,[{\"name\":\"Processed Construction Materials\",\"amount\":40,\"kind\":\"item\"},{\"name\":\"Assembly Materials II\",\"amount\":200,\"kind\":\"item\"},{\"name\":\"Assembly Materials III\",\"amount\":50,\"kind\":\"item\"},{\"name\":\"Rare Alloys\",\"amount\":2,\"kind\":\"item\"},{\"name\":\"Colonial Aircraft Engine (Small)\",\"amount\":2,\"kind\":\"part\"},{\"name\":\"Colonial Aircraft Mechanical Parts (Small)\",\"amount\":7,\"kind\":\"part\"}],{\"amount\":1,\"crated\":false},8,[]]",
           "source": "Large Assembly Station",
           "category": "Aircraft Assembly",
           "amount": 1,
@@ -10361,13 +10703,14 @@
               "amount": 7
             }
           ],
-          "byproducts": []
+          "byproducts": [],
+          "power": 8
         }
       ],
       "icon": "Textures/UI/VehicleIcons/AircraftFighter2CIcon.png"
     },
     {
-      "id": "vehicle:13538::Tümmler by VAC",
+      "id": "vehicle:13538:LargeShipLiquidShip:Tümmler by VAC",
       "name": "Tümmler by VAC",
       "kind": "vehicle",
       "factions": [
@@ -10396,6 +10739,324 @@
         }
       ],
       "icon": "Textures/UI/VehicleIcons/LargeShipLiquidShipIcon.png"
+    },
+    {
+      "id": "vehicle:13664:AircraftRocketW:Tulka S2 Wyvern",
+      "name": "Tulka S2 Wyvern",
+      "kind": "vehicle",
+      "factions": [
+        "warden"
+      ],
+      "unit": "units",
+      "recipes": [
+        {
+          "id": "[\"Large Assembly Station\",\"Aircraft Assembly\",1,[{\"name\":\"Processed Construction Materials\",\"amount\":25,\"kind\":\"item\"},{\"name\":\"Assembly Materials I\",\"amount\":85,\"kind\":\"item\"},{\"name\":\"Assembly Materials II\",\"amount\":135,\"kind\":\"item\"},{\"name\":\"Assembly Materials III\",\"amount\":30,\"kind\":\"item\"},{\"name\":\"Rare Alloys\",\"amount\":4,\"kind\":\"item\"},{\"name\":\"Warden Aircraft Engine (Small)\",\"amount\":2,\"kind\":\"part\"},{\"name\":\"Warden Aircraft Mechanical Parts (Small)\",\"amount\":5,\"kind\":\"part\"}],{\"amount\":1,\"crated\":false},8,[]]",
+          "source": "Large Assembly Station",
+          "category": "Aircraft Assembly",
+          "amount": 1,
+          "crated": false,
+          "inputs": [
+            {
+              "itemId": "item:2107:FacilityMaterials2:Processed Construction Materials",
+              "amount": 25
+            },
+            {
+              "itemId": "item:3678:FacilityMaterials4:Assembly Materials I",
+              "amount": 85
+            },
+            {
+              "itemId": "item:4459:FacilityMaterials5:Assembly Materials II",
+              "amount": 135
+            },
+            {
+              "itemId": "item:3147:FacilityMaterials6:Assembly Materials III",
+              "amount": 30
+            },
+            {
+              "itemId": "item:5846:FacilityMaterials9:Rare Alloys",
+              "amount": 4
+            },
+            {
+              "itemId": "item:11813:AircraftPartSmallEngineW:Warden Aircraft Engine (Small)",
+              "amount": 2
+            },
+            {
+              "itemId": "item:11811:AircraftPartSmallMechanicalW:Warden Aircraft Mechanical Parts (Small)",
+              "amount": 5
+            }
+          ],
+          "byproducts": [],
+          "power": 8
+        }
+      ],
+      "icon": "Textures/UI/VehicleIcons/AircraftRocketWIcon.png"
+    },
+    {
+      "id": "vehicle:13682:SubmarineLightW:Hodari",
+      "name": "Hodari",
+      "kind": "vehicle",
+      "factions": [
+        "warden"
+      ],
+      "unit": "units",
+      "recipes": [],
+      "icon": "Textures/UI/VehicleIcons/SubmarineLightWItemIcon.png"
+    },
+    {
+      "id": "vehicle:13683:SubmarineLightC:AF-e “Palaemon”",
+      "name": "AF-e \"Palaemon\"",
+      "kind": "vehicle",
+      "factions": [
+        "colonial"
+      ],
+      "unit": "units",
+      "recipes": [],
+      "icon": "Textures/UI/VehicleIcons/SubmarineLightCItemIcon.png"
+    },
+    {
+      "id": "vehicle:13685:AircraftTorpedoC:Daimon eO-1 “Siren”",
+      "name": "Daimon eO-1 \"Siren\"",
+      "kind": "vehicle",
+      "factions": [
+        "colonial"
+      ],
+      "unit": "units",
+      "recipes": [
+        {
+          "id": "[\"Large Assembly Station\",\"Aircraft Assembly\",1,[{\"name\":\"Processed Construction Materials\",\"amount\":40,\"kind\":\"item\"},{\"name\":\"Assembly Materials I\",\"amount\":85,\"kind\":\"item\"},{\"name\":\"Assembly Materials II\",\"amount\":100,\"kind\":\"item\"},{\"name\":\"Assembly Materials III\",\"amount\":55,\"kind\":\"item\"},{\"name\":\"Rare Alloys\",\"amount\":4,\"kind\":\"item\"},{\"name\":\"Colonial Aircraft Engine (Small)\",\"amount\":2,\"kind\":\"part\"},{\"name\":\"Colonial Aircraft Mechanical Parts (Small)\",\"amount\":5,\"kind\":\"part\"}],{\"amount\":1,\"crated\":false},8,[]]",
+          "source": "Large Assembly Station",
+          "category": "Aircraft Assembly",
+          "amount": 1,
+          "crated": false,
+          "inputs": [
+            {
+              "itemId": "item:2107:FacilityMaterials2:Processed Construction Materials",
+              "amount": 40
+            },
+            {
+              "itemId": "item:3678:FacilityMaterials4:Assembly Materials I",
+              "amount": 85
+            },
+            {
+              "itemId": "item:4459:FacilityMaterials5:Assembly Materials II",
+              "amount": 100
+            },
+            {
+              "itemId": "item:3147:FacilityMaterials6:Assembly Materials III",
+              "amount": 55
+            },
+            {
+              "itemId": "item:5846:FacilityMaterials9:Rare Alloys",
+              "amount": 4
+            },
+            {
+              "itemId": "item:11807:AircraftPartSmallEngineC:Colonial Aircraft Engine (Small)",
+              "amount": 2
+            },
+            {
+              "itemId": "item:11806:AircraftPartSmallMechanicalC:Colonial Aircraft Mechanical Parts (Small)",
+              "amount": 5
+            }
+          ],
+          "byproducts": [],
+          "power": 8
+        }
+      ],
+      "icon": "Textures/UI/VehicleIcons/AircraftTorpedoCIcon.png"
+    },
+    {
+      "id": "vehicle:13688:LightBoatSonarW:Rinnspeir Reefward Patrol Boat",
+      "name": "Rinnspeir Reefward Patrol Boat",
+      "kind": "vehicle",
+      "factions": [
+        "warden"
+      ],
+      "unit": "units",
+      "recipes": [],
+      "icon": "Textures/UI/VehicleIcons/LightBoatSonarWIcon.png"
+    },
+    {
+      "id": "vehicle:13689:LightBoatSonarC:Type F - “Abyss Trawler”",
+      "name": "Type F - \"Abyss Trawler\"",
+      "kind": "vehicle",
+      "factions": [
+        "colonial"
+      ],
+      "unit": "units",
+      "recipes": [],
+      "icon": "Textures/UI/VehicleIcons/LightBoatSonarCIcon.png"
+    },
+    {
+      "id": "vehicle:13694:Motorcycle2IntelW:Faden & Co. Augur Relay Bike",
+      "name": "Faden & Co. Augur Relay Bike",
+      "kind": "vehicle",
+      "factions": [
+        "warden"
+      ],
+      "unit": "units",
+      "recipes": [
+        {
+          "id": "[\"Small Assembly Station\",\"Field Station\",1,[{\"name\":\"Processed Construction Materials\",\"amount\":30,\"kind\":\"item\"},{\"name\":\"Assembly Materials I\",\"amount\":3,\"kind\":\"item\"}],{\"amount\":1,\"crated\":false},2,[]]",
+          "source": "Small Assembly Station",
+          "category": "Field Station",
+          "amount": 1,
+          "crated": false,
+          "inputs": [
+            {
+              "itemId": "item:2107:FacilityMaterials2:Processed Construction Materials",
+              "amount": 30
+            },
+            {
+              "itemId": "item:3678:FacilityMaterials4:Assembly Materials I",
+              "amount": 3
+            }
+          ],
+          "byproducts": [],
+          "power": 2
+        }
+      ],
+      "icon": "Textures/UI/VehicleIcons/Motorcycle2IntelWVehicleIcon.png"
+    },
+    {
+      "id": "vehicle:13699:Motorcycle2IntelC:Kb-12 “Oracle”",
+      "name": "Kb-12 \"Oracle\"",
+      "kind": "vehicle",
+      "factions": [
+        "colonial"
+      ],
+      "unit": "units",
+      "recipes": [
+        {
+          "id": "[\"Small Assembly Station\",\"Field Station\",1,[{\"name\":\"Processed Construction Materials\",\"amount\":30,\"kind\":\"item\"},{\"name\":\"Assembly Materials I\",\"amount\":3,\"kind\":\"item\"}],{\"amount\":1,\"crated\":false},2,[]]",
+          "source": "Small Assembly Station",
+          "category": "Field Station",
+          "amount": 1,
+          "crated": false,
+          "inputs": [
+            {
+              "itemId": "item:2107:FacilityMaterials2:Processed Construction Materials",
+              "amount": 30
+            },
+            {
+              "itemId": "item:3678:FacilityMaterials4:Assembly Materials I",
+              "amount": 3
+            }
+          ],
+          "byproducts": [],
+          "power": 2
+        }
+      ],
+      "icon": "Textures/UI/VehicleIcons/Motorcycle2IntelCVehicleIcon.png"
+    },
+    {
+      "id": "vehicle:13700:FlatbedTruckConcrete:BMS - Stone Camel",
+      "name": "BMS - Stone Camel",
+      "kind": "vehicle",
+      "factions": [
+        "colonial",
+        "warden"
+      ],
+      "unit": "units",
+      "recipes": [
+        {
+          "id": "[\"Small Assembly Station\",\"Field Station\",1,[{\"name\":\"Construction Materials\",\"amount\":10,\"kind\":\"item\"},{\"name\":\"BMS - Packmule Flatbed\",\"amount\":1,\"kind\":\"vehicle\"}],{\"amount\":1,\"crated\":false},2,[]]",
+          "source": "Small Assembly Station",
+          "category": "Field Station",
+          "amount": 1,
+          "crated": false,
+          "inputs": [
+            {
+              "itemId": "item:2263:FacilityMaterials1:Construction Materials",
+              "amount": 10
+            },
+            {
+              "itemId": "vehicle:3880:FlatbedTruck:BMS - Packmule Flatbed",
+              "amount": 1
+            }
+          ],
+          "byproducts": [],
+          "power": 2
+        }
+      ],
+      "icon": "Textures/UI/VehicleIcons/FlatbedTruckConcreteItemIcon.png"
+    },
+    {
+      "id": "vehicle:13707:BattleTankAAW:Flood Veilcleave Mk. X",
+      "name": "Flood Veilcleave Mk. X",
+      "kind": "vehicle",
+      "factions": [
+        "warden"
+      ],
+      "unit": "units",
+      "recipes": [
+        {
+          "id": "[\"Large Assembly Station\",\"Heavy Tank Assembly\",1,[{\"name\":\"Steel Construction Materials\",\"amount\":75,\"kind\":\"item\"},{\"name\":\"Assembly Materials III\",\"amount\":80,\"kind\":\"item\"},{\"name\":\"Assembly Materials IV\",\"amount\":65,\"kind\":\"item\"},{\"name\":\"Assembly Materials V\",\"amount\":70,\"kind\":\"item\"}],{\"amount\":1,\"crated\":false},8,[]]",
+          "source": "Large Assembly Station",
+          "category": "Heavy Tank Assembly",
+          "amount": 1,
+          "crated": false,
+          "inputs": [
+            {
+              "itemId": "item:622:FacilityMaterials3:Steel Construction Materials",
+              "amount": 75
+            },
+            {
+              "itemId": "item:3147:FacilityMaterials6:Assembly Materials III",
+              "amount": 80
+            },
+            {
+              "itemId": "item:4441:FacilityMaterials7:Assembly Materials IV",
+              "amount": 65
+            },
+            {
+              "itemId": "item:2968:FacilityMaterials8:Assembly Materials V",
+              "amount": 70
+            }
+          ],
+          "byproducts": [],
+          "power": 8
+        }
+      ],
+      "icon": "Textures/UI/VehicleIcons/BattleTankAAW.png"
+    },
+    {
+      "id": "vehicle:13710:BattleTankAAC:Lance-50 “Lampades”",
+      "name": "Lance-50 \"Lampades\"",
+      "kind": "vehicle",
+      "factions": [
+        "colonial"
+      ],
+      "unit": "units",
+      "recipes": [
+        {
+          "id": "[\"Large Assembly Station\",\"Heavy Tank Assembly\",1,[{\"name\":\"Steel Construction Materials\",\"amount\":75,\"kind\":\"item\"},{\"name\":\"Assembly Materials III\",\"amount\":80,\"kind\":\"item\"},{\"name\":\"Assembly Materials IV\",\"amount\":65,\"kind\":\"item\"},{\"name\":\"Assembly Materials V\",\"amount\":70,\"kind\":\"item\"}],{\"amount\":1,\"crated\":false},8,[]]",
+          "source": "Large Assembly Station",
+          "category": "Heavy Tank Assembly",
+          "amount": 1,
+          "crated": false,
+          "inputs": [
+            {
+              "itemId": "item:622:FacilityMaterials3:Steel Construction Materials",
+              "amount": 75
+            },
+            {
+              "itemId": "item:3147:FacilityMaterials6:Assembly Materials III",
+              "amount": 80
+            },
+            {
+              "itemId": "item:4441:FacilityMaterials7:Assembly Materials IV",
+              "amount": 65
+            },
+            {
+              "itemId": "item:2968:FacilityMaterials8:Assembly Materials V",
+              "amount": 70
+            }
+          ],
+          "byproducts": [],
+          "power": 8
+        }
+      ],
+      "icon": "Textures/UI/VehicleIcons/BattleTankAAC.png"
     },
     {
       "id": "vehicle:1497:LargeCrane:BMS - Overseer Sky-Hauler",
@@ -10863,7 +11524,7 @@
       "unit": "units",
       "recipes": [
         {
-          "id": "[\"Small Assembly Station\",\"Weapons Platform\",1,[{\"name\":\"Steel Construction Materials\",\"amount\":15,\"kind\":\"item\"},{\"name\":\"Assembly Materials II\",\"amount\":20,\"kind\":\"item\"},{\"name\":\"Assembly Materials III\",\"amount\":15,\"kind\":\"item\"},{\"name\":\"AA-2 Battering Ram\",\"amount\":1,\"kind\":\"vehicle\"}],{\"amount\":1,\"crated\":false},2,[]]",
+          "id": "[\"Small Assembly Station\",\"Weapons Platform\",1,[{\"name\":\"Steel Construction Materials\",\"amount\":15,\"kind\":\"item\"},{\"name\":\"Assembly Materials II\",\"amount\":20,\"kind\":\"item\"},{\"name\":\"Assembly Materials III\",\"amount\":15,\"kind\":\"item\"},{\"name\":\"AA-2 “Battering Ram”\",\"amount\":1,\"kind\":\"vehicle\"}],{\"amount\":1,\"crated\":false},2,[]]",
           "source": "Small Assembly Station",
           "category": "Weapons Platform",
           "amount": 1,
@@ -10882,7 +11543,7 @@
               "amount": 15
             },
             {
-              "itemId": "vehicle:2786:FieldATC:AA-2 Battering Ram",
+              "itemId": "vehicle:2786:FieldATC:AA-2 “Battering Ram”",
               "amount": 1
             }
           ],
@@ -11060,7 +11721,7 @@
       "unit": "units",
       "recipes": [
         {
-          "id": "[\"Small Assembly Station\",\"Field Station\",1,[{\"name\":\"Processed Construction Materials\",\"amount\":5,\"kind\":\"item\"},{\"name\":\"Assembly Materials IV\",\"amount\":5,\"kind\":\"item\"},{\"name\":\"AA-2 Battering Ram\",\"amount\":1,\"kind\":\"vehicle\"}],{\"amount\":1,\"crated\":false},2,[]]",
+          "id": "[\"Small Assembly Station\",\"Field Station\",1,[{\"name\":\"Processed Construction Materials\",\"amount\":5,\"kind\":\"item\"},{\"name\":\"Assembly Materials IV\",\"amount\":5,\"kind\":\"item\"},{\"name\":\"AA-2 “Battering Ram”\",\"amount\":1,\"kind\":\"vehicle\"}],{\"amount\":1,\"crated\":false},2,[]]",
           "source": "Small Assembly Station",
           "category": "Field Station",
           "amount": 1,
@@ -11075,7 +11736,7 @@
               "amount": 5
             },
             {
-              "itemId": "vehicle:2786:FieldATC:AA-2 Battering Ram",
+              "itemId": "vehicle:2786:FieldATC:AA-2 “Battering Ram”",
               "amount": 1
             }
           ],
@@ -11398,8 +12059,8 @@
       "icon": "Textures/UI/VehicleIcons/ScoutTankOffensiveWIcon.png"
     },
     {
-      "id": "vehicle:2786:FieldATC:AA-2 Battering Ram",
-      "name": "AA-2 Battering Ram",
+      "id": "vehicle:2786:FieldATC:AA-2 “Battering Ram”",
+      "name": "AA-2 \"Battering Ram\"",
       "kind": "vehicle",
       "factions": [
         "colonial"
@@ -13068,40 +13729,6 @@
       "icon": "Textures/UI/VehicleIcons/MediumTank2RangeWIcon.png"
     },
     {
-      "id": "vehicle:5742:LargeShipBattleshipW:Callahan",
-      "name": "Callahan",
-      "kind": "vehicle",
-      "factions": [
-        "warden"
-      ],
-      "unit": "units",
-      "recipes": [
-        {
-          "id": "[\"Dry Dock\",\"\",1,[{\"name\":\"Naval Hull Segments\",\"amount\":20,\"kind\":\"item\"},{\"name\":\"Naval Shell Plating\",\"amount\":20,\"kind\":\"item\"},{\"name\":\"Naval Turbine Components\",\"amount\":4,\"kind\":\"item\"}],{\"amount\":1,\"crated\":false},10,[]]",
-          "source": "Dry Dock",
-          "amount": 1,
-          "crated": false,
-          "inputs": [
-            {
-              "itemId": "structure:5880:ShipPart1:Naval Hull Segments",
-              "amount": 20
-            },
-            {
-              "itemId": "structure:5881:ShipPart2:Naval Shell Plating",
-              "amount": 20
-            },
-            {
-              "itemId": "structure:5882:ShipPart3:Naval Turbine Components",
-              "amount": 4
-            }
-          ],
-          "byproducts": [],
-          "power": 10
-        }
-      ],
-      "icon": "Textures/UI/VehicleIcons/LargeShipBattleshipWIcon.png"
-    },
-    {
       "id": "vehicle:5791:LargeShipBattleshipC:Titan",
       "name": "Titan",
       "kind": "vehicle",
@@ -14429,6 +15056,114 @@
         }
       ],
       "icon": "Textures/UI/ItemIcons/Smokegrenadeicon1.png"
+    },
+    {
+      "id": "item:13718:ATRPGShortC:Bolt of Zeus:crate:5",
+      "name": "Bolt of Zeus",
+      "kind": "item",
+      "factions": [
+        "colonial"
+      ],
+      "unit": "crates",
+      "recipes": [
+        {
+          "id": "[\"Infantry Kit Factory\",\"Special-Issue Firearms Assembly\",1,[{\"name\":\"Processed Construction Materials\",\"amount\":10,\"kind\":\"item\"},{\"name\":\"Assembly Materials III\",\"amount\":5,\"kind\":\"item\"},{\"name\":\"Ignifist 30\",\"amount\":1,\"kind\":\"crate\",\"crateCapacity\":10}],{\"amount\":1,\"crated\":true,\"crateCapacity\":5},12,[]]:crate:5",
+          "source": "Infantry Kit Factory",
+          "category": "Special-Issue Firearms Assembly",
+          "amount": 1,
+          "crated": true,
+          "inputs": [
+            {
+              "itemId": "item:2107:FacilityMaterials2:Processed Construction Materials",
+              "amount": 10
+            },
+            {
+              "itemId": "item:3147:FacilityMaterials6:Assembly Materials III",
+              "amount": 5
+            },
+            {
+              "itemId": "item:1209:ATRPGLightC:Ignifist 30:crate:10",
+              "amount": 1
+            }
+          ],
+          "byproducts": [],
+          "power": 12
+        }
+      ],
+      "icon": "Textures/UI/ItemIcons/ATRPGShortCIcon.png"
+    },
+    {
+      "id": "item:13719:ATRPGUtilityW:The P-A-C \"Bastard\" Burst Launcher:crate:5",
+      "name": "The P-A-C \"Bastard\" Burst Launcher",
+      "kind": "item",
+      "factions": [
+        "warden"
+      ],
+      "unit": "crates",
+      "recipes": [
+        {
+          "id": "[\"Infantry Kit Factory\",\"Special-Issue Firearms Assembly\",1,[{\"name\":\"Processed Construction Materials\",\"amount\":3,\"kind\":\"item\"},{\"name\":\"Carnyx Anti-Tank Rocket Launcher\",\"amount\":1,\"kind\":\"crate\",\"crateCapacity\":5}],{\"amount\":1,\"crated\":true,\"crateCapacity\":5},12,[]]:crate:5",
+          "source": "Infantry Kit Factory",
+          "category": "Special-Issue Firearms Assembly",
+          "amount": 1,
+          "crated": true,
+          "inputs": [
+            {
+              "itemId": "item:2107:FacilityMaterials2:Processed Construction Materials",
+              "amount": 3
+            },
+            {
+              "itemId": "item:9270:ATRPGHeavyW:Carnyx Anti-Tank Rocket Launcher:crate:5",
+              "amount": 1
+            }
+          ],
+          "byproducts": [],
+          "power": 12
+        }
+      ],
+      "icon": "Textures/UI/ItemIcons/ATRPGUtilityWIcon.png"
+    },
+    {
+      "id": "item:9270:ATRPGHeavyW:Carnyx Anti-Tank Rocket Launcher:crate:5",
+      "name": "Carnyx Anti-Tank Rocket Launcher",
+      "kind": "item",
+      "factions": [
+        "warden"
+      ],
+      "unit": "crates",
+      "recipes": [],
+      "icon": "Textures/UI/ItemIcons/ATRPGHeavyWIcon.png"
+    },
+    {
+      "id": "item:14112:ATRocketAmmo:White Arrow:crate:15",
+      "name": "White Arrow",
+      "kind": "item",
+      "factions": [
+        "warden"
+      ],
+      "unit": "crates",
+      "recipes": [
+        {
+          "id": "[\"Infantry Kit Factory\",\"Special-Issue Firearms Assembly\",1,[{\"name\":\"Construction Materials\",\"amount\":65,\"kind\":\"item\"},{\"name\":\"Explosive Powder\",\"amount\":500,\"kind\":\"item\"}],{\"amount\":10,\"crated\":true,\"crateCapacity\":15},12,[]]:crate:15",
+          "source": "Infantry Kit Factory",
+          "category": "Special-Issue Firearms Assembly",
+          "amount": 10,
+          "crated": true,
+          "inputs": [
+            {
+              "itemId": "item:2263:FacilityMaterials1:Construction Materials",
+              "amount": 65
+            },
+            {
+              "itemId": "item:1266:Explosive:Explosive Powder",
+              "amount": 500
+            }
+          ],
+          "byproducts": [],
+          "power": 12
+        }
+      ],
+      "icon": "Textures/UI/ItemIcons/ATRocketAmmo_Single_Icon.png"
     },
     {
       "id": "item:1472:RpgAmmo:RPG:crate:15",

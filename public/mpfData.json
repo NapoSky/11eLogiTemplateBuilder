@@ -162,6 +162,22 @@
     ]
   },
   {
+    "iconFilename": "Textures/UI/VehicleIcons/MiniDepthChargeAmmoIcon.png",
+    "itemName": "Model-8 \"Kappa\"",
+    "itemCategory": "heavy_ammunition",
+    "faction": [
+      "neutral",
+      "colonial",
+      "warden"
+    ],
+    "cost": {
+      "bmat": 80,
+      "hemat": 15
+    },
+    "numberProduced": 5,
+    "maxCrates": 9
+  },
+  {
     "iconFilename": "Textures/UI/ItemIcons/WaterWallItemIcon.png",
     "itemName": "Naval Buoy",
     "itemCategory": "heavy_ammunition",
@@ -1869,7 +1885,24 @@
   },
   {
     "iconFilename": "Textures/UI/VehicleIcons/FieldAntiTankColVehicleIcon.png",
-    "itemName": "AA-2 Battering Ram",
+    "itemName": "AA-2 \"Battering Ram\"",
+    "itemCategory": "vehicles",
+    "faction": [
+      "neutral",
+      "colonial"
+    ],
+    "cost": {
+      "rmat": 60
+    },
+    "numberProduced": 3,
+    "maxCrates": 5,
+    "aliases": [
+      "AA-2 Battering Ram"
+    ]
+  },
+  {
+    "iconFilename": "Textures/UI/VehicleIcons/LandingCraftVehicleIcon.png",
+    "itemName": "AB-8 \"Acheron\"",
     "itemCategory": "vehicles",
     "faction": [
       "neutral",
@@ -1882,15 +1915,15 @@
     "maxCrates": 5
   },
   {
-    "iconFilename": "Textures/UI/VehicleIcons/LandingCraftVehicleIcon.png",
-    "itemName": "AB-8 \"Acheron\"",
+    "iconFilename": "Textures/UI/VehicleIcons/SubmarineLightCItemIcon.png",
+    "itemName": "AF-e \"Palaemon\"",
     "itemCategory": "vehicles",
     "faction": [
       "neutral",
       "colonial"
     ],
     "cost": {
-      "rmat": 60
+      "rmat": 375
     },
     "numberProduced": 3,
     "maxCrates": 5
@@ -2235,6 +2268,20 @@
     "maxCrates": 5
   },
   {
+    "iconFilename": "Textures/UI/VehicleIcons/SubmarineLightWItemIcon.png",
+    "itemName": "Hodari",
+    "itemCategory": "vehicles",
+    "faction": [
+      "neutral",
+      "warden"
+    ],
+    "cost": {
+      "rmat": 375
+    },
+    "numberProduced": 3,
+    "maxCrates": 5
+  },
+  {
     "iconFilename": "Textures/UI/VehicleIcons/LightBoatInfantryCIcon.png",
     "itemName": "K-81e \"Sombre\"",
     "itemCategory": "vehicles",
@@ -2426,6 +2473,20 @@
     "maxCrates": 5
   },
   {
+    "iconFilename": "Textures/UI/VehicleIcons/LightBoatSonarWIcon.png",
+    "itemName": "Rinnspeir Reefward Patrol Boat",
+    "itemCategory": "vehicles",
+    "faction": [
+      "neutral",
+      "warden"
+    ],
+    "cost": {
+      "bmat": 900
+    },
+    "numberProduced": 3,
+    "maxCrates": 5
+  },
+  {
     "iconFilename": "Textures/UI/VehicleIcons/ResourceTrailerIcon.png",
     "itemName": "Rooster - Junkwagon",
     "itemCategory": "vehicles",
@@ -2595,6 +2656,20 @@
     ],
     "cost": {
       "rmat": 420
+    },
+    "numberProduced": 3,
+    "maxCrates": 5
+  },
+  {
+    "iconFilename": "Textures/UI/VehicleIcons/LightBoatSonarCIcon.png",
+    "itemName": "Type F - \"Abyss Trawler\"",
+    "itemCategory": "vehicles",
+    "faction": [
+      "neutral",
+      "colonial"
+    ],
+    "cost": {
+      "bmat": 900
     },
     "numberProduced": 3,
     "maxCrates": 5

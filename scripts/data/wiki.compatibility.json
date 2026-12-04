@@ -2,6 +2,9 @@
   "schemaVersion": 1,
   "description": "Explicit identity associations from the wiki audit; old labels of other vehicles are not treated as interchangeable aliases.",
   "aliases": {
+    "AA-2 “Battering Ram”": [
+      "AA-2 Battering Ram"
+    ],
     "250mm “Fury” Shell": [
       "250mm \"Fury\" Shell"
     ],

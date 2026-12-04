@@ -83,7 +83,12 @@
       "Textures/UI/ItemIcons/MGHeavyTWItemIcon.png",
       "Textures/UI/ItemIcons/FlamegunCICon.png",
       "Textures/UI/ItemIcons/FlamegunWICon.png",
-      "Textures/UI/ItemIcons/InfantrySupportGunItemIcon.png"
+      "Textures/UI/ItemIcons/InfantrySupportGunItemIcon.png",
+      "Textures/UI/ItemIcons/ATRPGShortCIcon.png",
+      "Textures/UI/ItemIcons/ATRPGUtilityWIcon.png",
+      "Textures/UI/ItemIcons/ATRocketAmmo_Single_Icon.png",
+      "Textures/UI/ItemIcons/MortarATAmmoIcon.png",
+      "Textures/UI/ItemIcons/MortarATItemIcon.png"
     ]
   },
   "Heavy Ammunition": {
@@ -112,7 +117,10 @@
       "Textures/UI/VehicleIcons/LightAAAmmoIcon.png",
       "Textures/UI/VehicleIcons/AerialBombsIcon.png",
       "Textures/UI/VehicleIcons/DiveBomberAmmoIcon.png",
-      "Textures/UI/ItemIcons/WaterWallItemIcon.png"
+      "Textures/UI/ItemIcons/WaterWallItemIcon.png",
+      "Textures/UI/ItemIcons/AARocketAmmoIcon.png",
+      "Textures/UI/ItemIcons/AircraftRocketAmmoItemIcon.png",
+      "Textures/UI/VehicleIcons/MiniDepthChargeAmmoIcon.png"
     ]
   },
   "Utility": {
@@ -239,7 +247,9 @@
       "Textures/UI/ItemIcons/Uniforms/ParatrooperUniformCIcon.png",
       "Textures/UI/ItemIcons/Uniforms/ArmourUniformC.png",
       "Textures/UI/ItemIcons/Uniforms/NavalUniformC.png",
-      "Textures/UI/ItemIcons/Uniforms/PilotUniformCIcon.png"
+      "Textures/UI/ItemIcons/Uniforms/PilotUniformCIcon.png",
+      "Textures/UI/ItemIcons/Uniforms/ArmourMedicUniformCIcon.png",
+      "Textures/UI/ItemIcons/Uniforms/ArmourMedicUniformWIcon.png"
     ]
   },
   "Vehicles": {
@@ -349,7 +359,12 @@
       "Textures/UI/VehicleIcons/ResourceTrailerIcon.png",
       "Textures/UI/VehicleIcons/ArmoredCar2MultiWIcon.png",
       "Textures/Vehicles/HalftrackTwinW.png",
-      "Textures/UI/LargeCraneItemIcon.png"
+      "Textures/UI/LargeCraneItemIcon.png",
+      "Textures/UI/VehicleIcons/BattleTankAAC.png",
+      "Textures/UI/VehicleIcons/BattleTankAAW.png",
+      "Textures/UI/VehicleIcons/FlatbedTruckConcreteItemIcon.png",
+      "Textures/UI/VehicleIcons/Motorcycle2IntelCVehicleIcon.png",
+      "Textures/UI/VehicleIcons/Motorcycle2IntelWVehicleIcon.png"
     ]
   },
   "Field Weapons": {
@@ -407,7 +422,11 @@
       "Textures/UI/StructureIcons/FortGarrisonStationIcon.png",
       "Textures/UI/StructureIcons/FortLargeRadarIcon.png",
       "Textures/UI/StructureIcons/IntelligenceCenterIcon.png",
-      "Textures/UI/StructureIcons/WeatherStationIcon.png"
+      "Textures/UI/StructureIcons/WeatherStationIcon.png",
+      "Textures/UI/StructureIcons/FortISGAIT1Icon.png",
+      "Textures/UI/StructureIcons/FortISGAIT2Icon.png",
+      "Textures/UI/StructureIcons/FortISGAIT3Icon.png",
+      "Textures/UI/StructureIcons/ObservationTowerIcon.png"
     ]
   },
   "Naval": {
@@ -442,7 +461,11 @@
       "Textures/UI/VehicleIcons/MediumBoatCIcon.png",
       "Textures/UI/VehicleIcons/MediumBoatWVehicleIcon.png",
       "Textures/UI/VehicleIcons/MineboatIcon.png",
-      "Textures/UI/VehicleIcons/LargeShipLiquidShipIcon.png"
+      "Textures/UI/VehicleIcons/LargeShipLiquidShipIcon.png",
+      "Textures/UI/VehicleIcons/LightBoatSonarCIcon.png",
+      "Textures/UI/VehicleIcons/LightBoatSonarWIcon.png",
+      "Textures/UI/VehicleIcons/SubmarineLightCItemIcon.png",
+      "Textures/UI/VehicleIcons/SubmarineLightWItemIcon.png"
     ]
   },
   "Trains": {
@@ -488,7 +511,9 @@
       "Textures/UI/ItemIcons/AircraftPartSmallMechanicalCIcon.png",
       "Textures/UI/ItemIcons/AircraftSmallEngineWIcon.png",
       "Textures/UI/ItemIcons/AircraftWingsIcon.png",
-      "Textures/UI/VehicleIcons/AircraftFighter2CIcon.png"
+      "Textures/UI/VehicleIcons/AircraftFighter2CIcon.png",
+      "Textures/UI/VehicleIcons/AircraftRocketWIcon.png",
+      "Textures/UI/VehicleIcons/AircraftTorpedoCIcon.png"
     ]
   }
 }

@@ -48,6 +48,14 @@ Review the diff and comparison report, then run the tests and build described in
 Game assets live under `public/assets/icons/Textures/` and `public/assets/icons/Slate/`, preserving the supplied pack's folders and filenames.
 Overlay new packs onto these folders. `public/NEW` is only an import staging location; `public/assets/icons/subtypes/` is independent.
 
+Source: [Clean Icons Essential by AshdeuzoFR](https://github.com/AshdeuzoFR/Clean-Icons-Essential), imported through commit [`02bbe8f`](https://github.com/AshdeuzoFR/Clean-Icons-Essential/commit/02bbe8f2a1e776c11103dd8d64fc7f2650b11219) (2026-11-30).
+The December 4 update adds 25 wiki-identified equipment, vehicle and structure icons and refreshes 40 existing images. Some new equipment was already present in the upstream repository's initial commit, so compare the full tree as well as the latest commit.
+The unused `RifleItemIcon.png` represents the lore-only Bloodied Rifle and is excluded from the equipment catalogue.
+
+For new assets, match the wiki's image filename, register the path in `scripts/data/iconMapping.legacy.json` and assign its sidebar category in `public/categoryMapping.json` before synchronizing the wiki. Regenerate the runtime data and review `data:preview`; every new equipment image should resolve to the intended entity, including its faction, crate size and available recipes.
+
+In the accepted December 4 snapshot, White Ember Bomblet, Manticore Mortar and both armoured medic uniforms have no production recipes yet; Manticore also has no declared crate capacity. Those values remain unknown until the wiki supplies them.
+
 Retain these three local mortar compositions under `Textures/UI/ItemIcons/`; they are absent from the supplied pack:
 
 - `MortarAmmoIconFlare.png`
@@ -86,6 +94,8 @@ Collection dates, Cargo row IDs and row order alone do not trigger changes.
 
 When data changes, it runs tests and a production build, generates a comparison artifact, then creates or updates one data PR.
 After merge, the normal CI/deployment flow publishes the result. Missing MPF references or new MPF outputs without local assets stop the update for review.
+
+The workflow collects wiki data only; it does not download new icon packs or choose sidebar categories. An `MPF outputs without local asset` failure means collection succeeded but the local icon registry cannot represent every eligible output. Import and register the reviewed images, assign their categories, then rerun the workflow. Keep this validation: accepting only the already-known assets would silently omit the new MPF products.
 
 GitHub must allow Actions to create pull requests. Depending on repository/token settings, workflows for a bot-created PR can require approval.
 A successful download does not establish that every wiki entry reflects the latest game patch.
