@@ -43,6 +43,7 @@ export function projectWikiData(
   const iconMapping = { ...legacyMapping };
   const itemData: ItemDataEntry[] = [];
   const mpfData: MpfDataEntry[] = [];
+  const mpfErrors: string[] = [];
   const projectedMpf = new Set<string>();
   const legacyByFilename = new Map(legacyMpfData.map(entry => [entry.iconFilename, entry]));
   const aliasOwners = new Map<string, string>();
@@ -59,10 +60,12 @@ export function projectWikiData(
     usageByFilename.set(variants.logistics, 'logistics');
     usageByFilename.set(variants.facilities, 'facilities');
   }
-  const categories: Record<string, MpfCategory> = {
-    'Small Arms': 'small_arms', 'Heavy Arms': 'heavy_arms',
-    'Heavy Ammunition': 'heavy_ammunition', Uniforms: 'uniforms', Resources: 'supplies',
-  };
+  const categories = new Map<string, MpfCategory>([
+    ['Small Arms', 'small_arms'], ['Heavy Arms', 'heavy_arms'],
+    ['Heavy Ammunition', 'heavy_ammunition'], ['Uniforms', 'uniforms'],
+    // Cargo renamed Resources to Supplies; accepted snapshots still use the old label.
+    ['Resources', 'supplies'], ['Supplies', 'supplies'],
+  ]);
   for (const asset of catalog.assets) {
     const item = asset.itemSourceKey ? items.get(asset.itemSourceKey) : undefined;
     const name = normalizeGameName(item?.name ?? asset.annotation?.displayName ?? asset.legacyDisplayName);
@@ -95,8 +98,15 @@ export function projectWikiData(
     if (projectedMpf.has(item.sourceKey)) throw new Error(`Multiple MPF assets for ${item.name}`);
     projectedMpf.add(item.sourceKey);
     const category = item.kind === 'vehicle' ? 'vehicles'
-      : item.kind === 'structure' ? 'shipables' : categories[item.mpf.productionCategory ?? ''];
-    if (!category || !item.factions?.length) throw new Error(`Unsupported MPF metadata for ${item.name}`);
+      : item.kind === 'structure' ? 'shipables' : categories.get(item.mpf.productionCategory ?? '');
+    if (!category || !item.factions?.length) {
+      const details = [
+        ...(!category ? [`unknown ProductionCategory=${JSON.stringify(item.mpf.productionCategory)}`] : []),
+        ...(!item.factions?.length ? ['missing playable faction'] : []),
+      ];
+      mpfErrors.push(`Unsupported MPF metadata for ${item.name}: ${details.join('; ')}`);
+      continue;
+    }
     mpfData.push({
       iconFilename: asset.iconFilename, itemName: name, itemCategory: category,
       faction: ['neutral', ...item.factions], cost: item.mpf.baseCostPerCrate,
@@ -106,8 +116,9 @@ export function projectWikiData(
   }
   const expected = catalog.items.filter(item => item.mpf);
   if (projectedMpf.size !== expected.length) {
-    throw new Error(`MPF outputs without local asset: ${expected.filter(item => !projectedMpf.has(item.sourceKey)).map(item => item.name).join(', ')}`);
+    mpfErrors.push(`MPF outputs without local asset: ${expected.filter(item => !projectedMpf.has(item.sourceKey)).map(item => item.name).join(', ')}`);
   }
+  if (mpfErrors.length) throw new Error(mpfErrors.join('\n'));
   mpfData.sort((a, b) => a.itemCategory.localeCompare(b.itemCategory, 'en') || a.itemName.localeCompare(b.itemName, 'en'));
   return { itemData, mpfData, iconMapping };
 }

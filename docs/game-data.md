@@ -96,6 +96,8 @@ Collection dates, Cargo row IDs and row order alone do not trigger changes.
 When data changes, it runs tests and a production build, generates a comparison artifact, then creates or updates one data PR.
 After merge, the normal CI/deployment flow publishes the result. Missing MPF references or new MPF outputs without local assets stop the update for review.
 
+The wiki category `Supplies` and its former label `Resources` both map to the application's supplies category. Unknown MPF categories and missing factions still block acceptance; the diagnostic lists all affected mapped outputs, their invalid fields and any outputs missing local assets together.
+
 The workflow collects wiki data only; it does not download new icon packs or choose sidebar categories. An `MPF outputs without local asset` failure means collection succeeded but the local icon registry cannot represent every eligible output. Import and register the reviewed images, assign their categories, then rerun the workflow. Keep this validation: accepting only the already-known assets would silently omit the new MPF products.
 
 GitHub must allow Actions to create pull requests. Depending on repository/token settings, workflows for a bot-created PR can require approval.

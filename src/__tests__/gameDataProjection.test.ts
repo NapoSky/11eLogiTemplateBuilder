@@ -36,6 +36,33 @@ describe('wiki projections preserve application contracts', () => {
     }
   });
 
+  test.each(['Resources', 'Supplies'])('accepts the wiki category %s without changing Maintenance Supplies calculations', category => {
+    const updated: typeof catalog = JSON.parse(JSON.stringify(catalog));
+    updated.items.find(item => item.name === 'Maintenance Supplies')!.mpf!.productionCategory = category;
+    expect(projectWikiData(updated, legacyMapping, compatibility.aliases, legacyMpf, compatibility.iconVariants))
+      .toEqual(data);
+  });
+
+  test('reports all unsupported MPF metadata and missing assets together, including the offending fields', () => {
+    const updated: typeof catalog = JSON.parse(JSON.stringify(catalog));
+    const maintenance = updated.items.find(item => item.name === 'Maintenance Supplies')!;
+    const other = updated.items.find(item => item.mpf && item !== maintenance)!;
+    const missing = updated.items.find(item => item.mpf && item !== maintenance && item !== other)!;
+    maintenance.mpf!.productionCategory = 'Unreviewed category';
+    maintenance.factions = null;
+    other.factions = null;
+    updated.assets = updated.assets.filter(asset => asset.itemSourceKey !== missing.sourceKey);
+    let message = '';
+    try {
+      projectWikiData(updated, legacyMapping, compatibility.aliases, legacyMpf, compatibility.iconVariants);
+    } catch (error) {
+      message = (error as Error).message;
+    }
+    expect(message).toContain('Unsupported MPF metadata for Maintenance Supplies: unknown ProductionCategory="Unreviewed category"; missing playable faction');
+    expect(message).toContain(`Unsupported MPF metadata for ${other.name}: missing playable faction`);
+    expect(message).toContain(`MPF outputs without local asset: ${missing.name}`);
+  });
+
   test('projects Factory-only items without inferring Factory costs for refinery materials, vehicles or generic artwork', () => {
     for (const name of ['First Aid Kit', 'Trauma Kit', 'Binoculars']) {
       const source = catalog.items.find(item => item.name === name)!;
