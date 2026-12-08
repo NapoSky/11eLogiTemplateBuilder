@@ -62,7 +62,7 @@ function checksBlocker(snapshot) {
   return null;
 }
 
-async function run({ github, context, core, dryRun = true }) {
+async function run({ github, writer = github, context, core, dryRun = true }) {
   const repo = context.repo;
   const repository = `${repo.owner}/${repo.repo}`;
   const results = [];
@@ -108,7 +108,7 @@ async function run({ github, context, core, dryRun = true }) {
         record(pr, 'wait', 'Head or base changed before workflow approval'); continue;
       }
       for (const approval of approvals) {
-        if (!dryRun) await github.rest.actions.approveWorkflowRun({ ...repo, run_id: approval.id });
+        if (!dryRun) await writer.rest.actions.approveWorkflowRun({ ...repo, run_id: approval.id });
       }
       record(pr, dryRun ? 'would-approve-workflows' : 'approved-workflows', 'Wait for CI completion before considering merge');
       continue;
@@ -136,12 +136,12 @@ async function run({ github, context, core, dryRun = true }) {
     snapshot = await loadChecks(pr);
     blocker = checksBlocker(snapshot);
     if (blocker) { record(pr, 'wait', blocker); continue; }
-    const reviewer = (await github.rest.users.getAuthenticated()).data.login;
+    const reviewer = (await writer.rest.users.getAuthenticated()).data.login;
     if (reviewer === pr.user.login) throw new Error('WIKI_AUTOMERGE_TOKEN must belong to an identity different from the wiki PR author.');
     const approval = latest(snapshot.reviews.filter(review => review.state !== 'COMMENTED'), review => review.user.login)
       .find(review => review.user.login === reviewer);
     if (approval?.state !== 'APPROVED' || approval.commit_id !== head) {
-      await github.rest.pulls.createReview({ ...repo, pull_number: pr.number, commit_id: head, event: 'APPROVE',
+      await writer.rest.pulls.createReview({ ...repo, pull_number: pr.number, commit_id: head, event: 'APPROVE',
         body: 'Validated wiki data only; all CI, build, type checks and CodeQL checks succeeded on this commit.' });
     }
     // A reviewer or workflow can change state while the approval request is being processed.
@@ -157,7 +157,7 @@ async function run({ github, context, core, dryRun = true }) {
     if (pr.mergeable_state !== 'clean') {
       record(pr, 'wait', 'GitHub branch protections have not cleared after review'); continue;
     }
-    const merged = (await github.rest.pulls.merge({ ...repo, pull_number: pr.number, sha: head, merge_method: 'squash',
+    const merged = (await writer.rest.pulls.merge({ ...repo, pull_number: pr.number, sha: head, merge_method: 'squash',
       commit_title: `chore(data): update Foxhole wiki snapshot (#${pr.number})` })).data;
     if (!merged.merged) throw new Error(`Wiki PR merge refused: ${merged.message}`);
     record(pr, 'merged', `Verified commit ${head}; merge commit ${merged.sha}`);

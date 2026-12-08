@@ -128,9 +128,9 @@ Create a [fine-grained personal access token](https://github.com/settings/person
 | Actions | Read and write (authorize the pending CI run) |
 | Contents | Read and write (merge) |
 | Pull requests | Read and write (review and merge) |
-| Checks | Read-only |
-| Commit statuses | Read-only |
 | Metadata | Read-only (automatic) |
+
+The built-in `GITHUB_TOKEN` reads checks, statuses and repository metadata. The personal token is used only to authorize CI, submit reviews and merge. Fine-grained personal tokens do not offer the GitHub App-only Checks permission.
 
 Set an expiration and rotate the token before it expires. Store it as the repository Actions secret **`WIKI_AUTOMERGE_TOKEN`**, using GitHub Settings → Secrets and variables → Actions, or an interactive terminal prompt:
 

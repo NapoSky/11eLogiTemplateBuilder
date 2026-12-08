@@ -36,11 +36,14 @@ jobs:
       - uses: actions/github-script@v8
         env:
           WIKI_AUTOMERGE_TOKEN: ${{ secrets.WIKI_AUTOMERGE_TOKEN }}
+          READ_TOKEN: ${{ github.token }}
           DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
         with:
-          github-token: ${{ secrets.WIKI_AUTOMERGE_TOKEN || github.token }}
+          github-token: ${{ github.token }}
           script: |
             const enabled = Boolean(process.env.WIKI_AUTOMERGE_TOKEN);
             if (!enabled) core.warning('Set the repository secret WIKI_AUTOMERGE_TOKEN to activate automatic approval and merge. Running read-only.');
             const { run } = require('./scripts/autoMergeWikiData.cjs');
-            await run({ github, context, core, dryRun: !enabled || process.env.DRY_RUN === 'true' });
+            const writer = new github.constructor({ auth: process.env.WIKI_AUTOMERGE_TOKEN || process.env.READ_TOKEN, baseUrl: context.apiUrl });
+            if (!writer.rest?.pulls?.merge) throw new Error('Merge client initialization failed');
+            await run({ github, writer, context, core, dryRun: !enabled || process.env.DRY_RUN === 'true' });

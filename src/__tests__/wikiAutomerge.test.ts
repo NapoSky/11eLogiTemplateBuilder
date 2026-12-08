@@ -137,6 +137,21 @@ test('dry-run mode never mutates workflows, reviews or merges', async () => {
   expect(methods.actions.approveWorkflowRun).not.toHaveBeenCalled();
 });
 
+test('reads checks with the built-in token while using the personal token only for identity and writes', async () => {
+  const reader = client(), writer = client();
+  writer.methods.pulls.createReview.mockImplementation(async () => {
+    reader.methods.pulls.get.mockResolvedValue({ data: { ...pr(), mergeable_state: 'clean' } });
+    return { data: {} };
+  });
+  await run({ ...reader.args, writer: writer.github });
+  expect(reader.methods.pulls.merge).not.toHaveBeenCalled();
+  expect(reader.methods.pulls.createReview).not.toHaveBeenCalled();
+  expect(reader.methods.users.getAuthenticated).not.toHaveBeenCalled();
+  expect(writer.github.paginate).not.toHaveBeenCalled();
+  expect(writer.methods.pulls.createReview).toHaveBeenCalled();
+  expect(writer.methods.pulls.merge).toHaveBeenCalled();
+});
+
 test('authorizes only the waiting Tests CI run attached to the validated wiki head, and waits before merging', async () => {
   const data = fixture(); data.runs[0].status = 'completed'; data.runs[0].conclusion = 'action_required';
   const { args, methods } = client(data);
