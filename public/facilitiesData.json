@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "capturedOn": "2026-12-04",
+  "capturedOn": "2026-12-08",
   "items": [
     {
       "id": "item:10159:NavalUniformW:Gentleman's Peacoat",
@@ -1439,7 +1439,27 @@
         "warden"
       ],
       "unit": "units",
-      "recipes": [],
+      "recipes": [
+        {
+          "id": "[\"Infantry Kit Factory\",\"Small Arms Workshop\",1,[{\"name\":\"Construction Materials\",\"amount\":100,\"kind\":\"item\"},{\"name\":\"Processed Construction Materials\",\"amount\":40,\"kind\":\"item\"}],{\"amount\":1,\"crated\":true,\"crateCapacity\":3},12,[]]",
+          "source": "Infantry Kit Factory",
+          "category": "Small Arms Workshop",
+          "amount": 3,
+          "crated": true,
+          "inputs": [
+            {
+              "itemId": "item:2263:FacilityMaterials1:Construction Materials",
+              "amount": 100
+            },
+            {
+              "itemId": "item:2107:FacilityMaterials2:Processed Construction Materials",
+              "amount": 40
+            }
+          ],
+          "byproducts": [],
+          "power": 12
+        }
+      ],
       "icon": "Textures/UI/ItemIcons/MortarATItemIcon.png"
     },
     {
@@ -1451,7 +1471,27 @@
         "warden"
       ],
       "unit": "units",
-      "recipes": [],
+      "recipes": [
+        {
+          "id": "[\"Infantry Kit Factory\",\"Small Arms Workshop\",1,[{\"name\":\"Explosive Powder\",\"amount\":200,\"kind\":\"item\"},{\"name\":\"Construction Materials\",\"amount\":50,\"kind\":\"item\"}],{\"amount\":5,\"crated\":true,\"crateCapacity\":15},12,[]]",
+          "source": "Infantry Kit Factory",
+          "category": "Small Arms Workshop",
+          "amount": 75,
+          "crated": true,
+          "inputs": [
+            {
+              "itemId": "item:1266:Explosive:Explosive Powder",
+              "amount": 200
+            },
+            {
+              "itemId": "item:2263:FacilityMaterials1:Construction Materials",
+              "amount": 50
+            }
+          ],
+          "byproducts": [],
+          "power": 12
+        }
+      ],
       "icon": "Textures/UI/ItemIcons/MortarATAmmoIcon.png"
     },
     {
@@ -1490,7 +1530,7 @@
       "icon": "Textures/UI/ItemIcons/ATRPGShortCIcon.png"
     },
     {
-      "id": "item:13719:ATRPGUtilityW:The P-A-C \"Bastard\" Burst Launcher",
+      "id": "item:13719:ATRPGUtilityW:The P-A-C “Bastard” Burst Launcher",
       "name": "The P-A-C \"Bastard\" Burst Launcher",
       "kind": "item",
       "factions": [
@@ -6263,7 +6303,7 @@
       "recipes": []
     },
     {
-      "id": "structure:11646::Deployed E681-B Hullbreaker Mine",
+      "id": "structure:11646:SurfaceWaterMineSpline:Deployed E681-B Hullbreaker Mine",
       "name": "Deployed E681-B Hullbreaker Mine",
       "kind": "structure",
       "factions": [
@@ -6581,59 +6621,6 @@
       "kind": "structure",
       "factions": [
         "colonial"
-      ],
-      "unit": "units",
-      "recipes": []
-    },
-    {
-      "id": "structure:13886:DeployedListeningKit:Deployed Listening Kit",
-      "name": "Deployed Listening Kit",
-      "kind": "structure",
-      "factions": [
-        "colonial",
-        "warden"
-      ],
-      "unit": "units",
-      "recipes": []
-    },
-    {
-      "id": "structure:13949:DeployedBannerTC:Deployed Legion Vexillum",
-      "name": "Deployed Legion Vexillum",
-      "kind": "structure",
-      "factions": [
-        "colonial"
-      ],
-      "unit": "units",
-      "recipes": []
-    },
-    {
-      "id": "structure:13955:DeployedAirSirenT:Deployed Air Raid Siren",
-      "name": "Deployed Air Raid Siren",
-      "kind": "structure",
-      "factions": [
-        "colonial",
-        "warden"
-      ],
-      "unit": "units",
-      "recipes": []
-    },
-    {
-      "id": "structure:13957:DeployedWindsockT:Deployed Wind Sock",
-      "name": "Deployed Wind Sock",
-      "kind": "structure",
-      "factions": [
-        "colonial",
-        "warden"
-      ],
-      "unit": "units",
-      "recipes": []
-    },
-    {
-      "id": "structure:13993:DeployedBannerTW:Deployed War Ensign",
-      "name": "Deployed War Ensign",
-      "kind": "structure",
-      "factions": [
-        "warden"
       ],
       "unit": "units",
       "recipes": []
@@ -8918,7 +8905,7 @@
       "recipes": []
     },
     {
-      "id": "structure:5841::Deployed E680-S Rudder Lock",
+      "id": "structure:5841:WaterMineSpline:Deployed E680-S Rudder Lock",
       "name": "Deployed E680-S Rudder Lock",
       "kind": "structure",
       "factions": [
@@ -15058,6 +15045,70 @@
       "icon": "Textures/UI/ItemIcons/Smokegrenadeicon1.png"
     },
     {
+      "id": "item:13712:MortarAT:Manticore Mortar:crate:3",
+      "name": "Manticore Mortar",
+      "kind": "item",
+      "factions": [
+        "colonial",
+        "warden"
+      ],
+      "unit": "crates",
+      "recipes": [
+        {
+          "id": "[\"Infantry Kit Factory\",\"Small Arms Workshop\",1,[{\"name\":\"Construction Materials\",\"amount\":100,\"kind\":\"item\"},{\"name\":\"Processed Construction Materials\",\"amount\":40,\"kind\":\"item\"}],{\"amount\":1,\"crated\":true,\"crateCapacity\":3},12,[]]:crate:3",
+          "source": "Infantry Kit Factory",
+          "category": "Small Arms Workshop",
+          "amount": 1,
+          "crated": true,
+          "inputs": [
+            {
+              "itemId": "item:2263:FacilityMaterials1:Construction Materials",
+              "amount": 100
+            },
+            {
+              "itemId": "item:2107:FacilityMaterials2:Processed Construction Materials",
+              "amount": 40
+            }
+          ],
+          "byproducts": [],
+          "power": 12
+        }
+      ],
+      "icon": "Textures/UI/ItemIcons/MortarATItemIcon.png"
+    },
+    {
+      "id": "item:13715:MortarAmmoAT:White Ember Bomblet:crate:15",
+      "name": "White Ember Bomblet",
+      "kind": "item",
+      "factions": [
+        "colonial",
+        "warden"
+      ],
+      "unit": "crates",
+      "recipes": [
+        {
+          "id": "[\"Infantry Kit Factory\",\"Small Arms Workshop\",1,[{\"name\":\"Explosive Powder\",\"amount\":200,\"kind\":\"item\"},{\"name\":\"Construction Materials\",\"amount\":50,\"kind\":\"item\"}],{\"amount\":5,\"crated\":true,\"crateCapacity\":15},12,[]]:crate:15",
+          "source": "Infantry Kit Factory",
+          "category": "Small Arms Workshop",
+          "amount": 5,
+          "crated": true,
+          "inputs": [
+            {
+              "itemId": "item:1266:Explosive:Explosive Powder",
+              "amount": 200
+            },
+            {
+              "itemId": "item:2263:FacilityMaterials1:Construction Materials",
+              "amount": 50
+            }
+          ],
+          "byproducts": [],
+          "power": 12
+        }
+      ],
+      "icon": "Textures/UI/ItemIcons/MortarATAmmoIcon.png"
+    },
+    {
       "id": "item:13718:ATRPGShortC:Bolt of Zeus:crate:5",
       "name": "Bolt of Zeus",
       "kind": "item",
@@ -15093,7 +15144,7 @@
       "icon": "Textures/UI/ItemIcons/ATRPGShortCIcon.png"
     },
     {
-      "id": "item:13719:ATRPGUtilityW:The P-A-C \"Bastard\" Burst Launcher:crate:5",
+      "id": "item:13719:ATRPGUtilityW:The P-A-C “Bastard” Burst Launcher:crate:5",
       "name": "The P-A-C \"Bastard\" Burst Launcher",
       "kind": "item",
       "factions": [

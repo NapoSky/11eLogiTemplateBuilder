@@ -1604,6 +1604,20 @@
     "maxCrates": 9
   },
   {
+    "iconFilename": "Textures/UI/ItemIcons/Uniforms/ArmourMedicUniformCIcon.png",
+    "itemName": "Medicus Apron",
+    "itemCategory": "uniforms",
+    "faction": [
+      "neutral",
+      "colonial"
+    ],
+    "cost": {
+      "bmat": 100
+    },
+    "numberProduced": 5,
+    "maxCrates": 9
+  },
+  {
     "iconFilename": "Textures/UI/ItemIcons/Uniforms/OfficerUniformWIcon.png",
     "itemName": "Officer's Regalia",
     "itemCategory": "uniforms",
@@ -1657,6 +1671,20 @@
       "bmat": 100
     },
     "numberProduced": 15,
+    "maxCrates": 9
+  },
+  {
+    "iconFilename": "Textures/UI/ItemIcons/Uniforms/ArmourMedicUniformWIcon.png",
+    "itemName": "Physic's Cuirass",
+    "itemCategory": "uniforms",
+    "faction": [
+      "neutral",
+      "warden"
+    ],
+    "cost": {
+      "bmat": 100
+    },
+    "numberProduced": 5,
     "maxCrates": 9
   },
   {
