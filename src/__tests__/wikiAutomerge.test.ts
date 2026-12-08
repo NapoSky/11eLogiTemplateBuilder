@@ -30,7 +30,7 @@ function client(data = fixture()) {
     pulls: {
       list: jest.fn(), listFiles: jest.fn(), listReviews: jest.fn(),
       get: jest.fn(async () => ({ data: clone(data.pr) })),
-      createReview: jest.fn(async () => ({ data: {} })),
+      createReview: jest.fn(async () => { data.pr.mergeable_state = 'clean'; return { data: {} }; }),
       merge: jest.fn(async () => ({ data: { merged: true, sha: 'c'.repeat(40) } })),
     },
     git: { getRef: jest.fn(async () => ({ data: { object: { sha: data.baseSha } } })) },
@@ -215,6 +215,13 @@ test('a rerun of wiki validation started during review prevents merging until va
   methods.actions.getWorkflowRun.mockResolvedValueOnce({ data: sourceRun() })
     .mockResolvedValue({ data: { ...sourceRun(), status: 'in_progress', conclusion: '' } });
   await run(args); expect(methods.pulls.merge).not.toHaveBeenCalled();
+});
+
+test('does not bypass branch protection when GitHub still reports a blocked merge after approval', async () => {
+  const { args, methods } = client();
+  methods.pulls.createReview.mockImplementation(async () => ({ data: {} }));
+  expect(await run(args)).toEqual([expect.objectContaining({ action: 'wait', reason: expect.stringContaining('branch protections') })]);
+  expect(methods.pulls.merge).not.toHaveBeenCalled();
 });
 
 test('does not claim success if GitHub rejects the merge, and cannot self-approve with the creator identity', async () => {

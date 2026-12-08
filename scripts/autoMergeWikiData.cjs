@@ -149,6 +149,9 @@ async function run({ github, context, core, dryRun = true }) {
         finalValidation.status !== 'completed' || finalValidation.conclusion !== 'success' || finalValidation.head_sha !== baseSha || blocker) {
       record(pr, 'wait', blocker || 'Head, base, scope or wiki validation changed after approval'); continue;
     }
+    if (pr.mergeable_state !== 'clean') {
+      record(pr, 'wait', 'GitHub branch protections have not cleared after review'); continue;
+    }
     const merged = (await github.rest.pulls.merge({ ...repo, pull_number: pr.number, sha: head, merge_method: 'squash',
       commit_title: `chore(data): update Foxhole wiki snapshot (#${pr.number})` })).data;
     if (!merged.merged) throw new Error(`Wiki PR merge refused: ${merged.message}`);
