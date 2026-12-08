@@ -46,4 +46,9 @@ jobs:
             const { run } = require('./scripts/autoMergeWikiData.cjs');
             const writer = new github.constructor({ auth: process.env.WIKI_AUTOMERGE_TOKEN || process.env.READ_TOKEN, baseUrl: context.apiUrl });
             if (!writer.rest?.pulls?.merge) throw new Error('Merge client initialization failed');
+            if (enabled) {
+              const identity = (await writer.rest.users.getAuthenticated()).data.login;
+              if (identity === 'github-actions[bot]') throw new Error('The dedicated token must use a different identity from the PR creator');
+              core.info(`Wiki automation identity: ${identity}`);
+            }
             await run({ github, writer, context, core, dryRun: !enabled || process.env.DRY_RUN === 'true' });
