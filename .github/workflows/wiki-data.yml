@@ -29,6 +29,8 @@ jobs:
           node-version: '24'
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - name: Save accepted snapshot for comparison
+        run: cp scripts/data/wiki.snapshot.json "$RUNNER_TEMP/wiki-before.json"
       - name: Collect and validate wiki changes
         run: pnpm run data:sync
       - name: Generate compatible runtime datasets
@@ -47,12 +49,17 @@ jobs:
           pnpm run test:ci
           pnpm run build
           pnpm run data:preview
+          pnpm run data:report --base "$RUNNER_TEMP/wiki-before.json"
+          cat data/wiki-preview/pr-body.md >> "$GITHUB_STEP_SUMMARY"
       - name: Upload comparison for review
         if: steps.diff.outputs.changed == 'true'
         uses: actions/upload-artifact@v7
         with:
           name: wiki-data-comparison
-          path: data/wiki-preview/comparison.json
+          path: |
+            data/wiki-preview/comparison.json
+            data/wiki-preview/update.md
+            data/wiki-preview/pr-body.md
           retention-days: 30
       - name: Create or update the data pull request
         if: steps.diff.outputs.changed == 'true'
@@ -67,9 +74,4 @@ jobs:
             public/iconMapping.json
             public/itemData.json
             public/facilitiesData.json
-          body: |
-            Refresh the accepted Foxhole Wiki Cargo snapshot and regenerate the compatible MPF, icon, item and independent facility datasets.
-
-            When data changes, this workflow runs the test suite and production build before proposing the update. The comparison artifact lists image bindings that need review and differing labels. Saved template calculations are selected by their quantity-mode marker; historical files retain their previous calculation.
-
-            Data provenance: https://foxhole.wiki.gg (CC BY-NC-SA 4.0).
+          body-path: data/wiki-preview/pr-body.md

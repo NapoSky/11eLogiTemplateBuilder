@@ -33,6 +33,9 @@ pnpm run build:mpf
 # Review associations, old/new labels, exceptions and variants in data/wiki-preview/
 pnpm run data:preview
 
+# Compare two snapshots as Markdown (full report and PR body in data/wiki-preview/)
+pnpm run data:report --base /path/to/previous.snapshot.json --head scripts/data/wiki.snapshot.json
+
 # Check the public wiki without replacing the accepted snapshot
 node --experimental-strip-types scripts/syncWikiData.ts --check
 
@@ -93,7 +96,8 @@ The [Wiki data update workflow](../.github/workflows/wiki-data.yml) runs daily o
 It validates schemas, pagination and row counts, retries rate limits within bounds and preserves the accepted snapshot on failure.
 Collection dates, Cargo row IDs and row order alone do not trigger changes.
 
-When data changes, it runs tests and a production build, generates a comparison artifact, then creates or updates one data PR.
+When data changes, it runs tests and a production build, then creates or updates one data PR with a Markdown summary. Tables list additions, removals and before/after changes to MPF, Factory and other production recipes, including Facilities. Equipment metadata and local icon bindings appear in collapsible sections. Collection dates, Cargo row IDs and ordering do not create report entries.
+The report compares the accepted snapshot from the start of the run with the proposed snapshot. The workflow summary also displays it; the `wiki-data-comparison` artifact contains the complete `update.md`, the size-limited `pr-body.md` and the existing icon-association `comparison.json`. Large PR descriptions explicitly indicate omitted rows or shortened cells; the complete report retains every change.
 After merge, the normal CI/deployment flow publishes the result. Missing MPF references or new MPF outputs without local assets stop the update for review.
 
 The wiki category `Supplies` and its former label `Resources` both map to the application's supplies category. Unknown MPF categories and missing factions still block acceptance; the diagnostic lists all affected mapped outputs, their invalid fields and any outputs missing local assets together.

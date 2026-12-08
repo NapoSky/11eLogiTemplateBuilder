@@ -8,6 +8,7 @@
     "build": "pnpm run build:mpf && tsc && vite build",
     "build:mpf": "node --experimental-strip-types scripts/buildMpfData.ts",
     "data:preview": "node --experimental-strip-types scripts/buildWikiCatalog.ts",
+    "data:report": "node --experimental-strip-types scripts/buildWikiUpdateReport.ts",
     "data:sync": "node --experimental-strip-types scripts/syncWikiData.ts",
     "preview": "vite preview",
     "test": "NODE_OPTIONS='--experimental-vm-modules' jest --silent",
