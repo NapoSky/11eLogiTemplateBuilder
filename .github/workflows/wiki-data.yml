@@ -19,6 +19,7 @@ jobs:
     permissions:
       contents: write
       pull-requests: write
+      statuses: write
     steps:
       - uses: actions/checkout@v5
         with:
@@ -62,6 +63,7 @@ jobs:
             data/wiki-preview/pr-body.md
           retention-days: 30
       - name: Create or update the data pull request
+        id: pr
         if: steps.diff.outputs.changed == 'true'
         uses: peter-evans/create-pull-request@v8
         with:
@@ -75,3 +77,19 @@ jobs:
             public/itemData.json
             public/facilitiesData.json
           body-path: data/wiki-preview/pr-body.md
+      - name: Bind wiki validation to the proposed commit
+        if: steps.diff.outputs.changed == 'true' && steps.pr.outputs.pull-request-number != ''
+        uses: actions/github-script@v8
+        env:
+          PROPOSED_SHA: ${{ steps.pr.outputs.pull-request-head-sha }}
+        with:
+          script: |
+            if (!/^[a-f0-9]{40}$/.test(process.env.PROPOSED_SHA || '')) throw new Error('Missing proposed wiki commit');
+            await github.rest.repos.createCommitStatus({
+              ...context.repo,
+              sha: process.env.PROPOSED_SHA,
+              context: 'wiki-data/validated',
+              state: 'success',
+              description: 'Wiki snapshot, generated datasets, tests and build validated',
+              target_url: `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`,
+            });

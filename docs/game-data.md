@@ -106,3 +106,36 @@ The workflow collects wiki data only; it does not download new icon packs or cho
 
 GitHub must allow Actions to create pull requests. Depending on repository/token settings, workflows for a bot-created PR can require approval.
 A successful download does not establish that every wiki entry reflects the latest game patch.
+
+### Automatic merge of validated wiki updates
+
+The [Wiki data auto-merge workflow](../.github/workflows/wiki-automerge.yml) handles only open, non-draft PRs from `github-actions[bot]`, from `chore/wiki-data-update` into `main` in this repository. Only modifications to the five generated dataset files listed in the update workflow qualify. Added, deleted or renamed files, other branches/authors, and the `no-automerge`, `manual-review` or `do-not-merge` labels keep a PR manual.
+
+The update workflow attaches a `wiki-data/validated` status to its exact proposed commit, pointing to its successful validation run on current `main`. A manually edited commit has no such proof and will not merge automatically. If `main` advances, the PR waits for the next wiki refresh and revalidation.
+
+The controller runs trusted code from `main`; it never checks out or executes PR code. It may authorize the waiting Tests CI run for that validated commit, then waits for `test`, `build`, `lint`, both CodeQL analyses (Actions and JavaScript/TypeScript), the CodeQL security result, and every other reported check/status/workflow to succeed on that same commit. Failed, pending, skipped, cancelled and neutral checks block the merge. A newer unsuccessful rerun supersedes an older success. Pending reviews or requested changes also block it.
+
+Immediately before approval and merge, it rechecks the head, current base, files, labels, reviews and checks. It submits its review for the validated commit and squash-merges with an expected-head SHA. Existing branch protection stays enabled; the automation does not override GitHub's merge decision. The separate token triggers normal push CI, CodeQL and Pages deployment after merging.
+
+The controller wakes when Wiki data update, Tests CI or CodeQL finishes, and hourly as a retry. Manual dispatch defaults to read-only mode. Without the following secret, every invocation is read-only.
+
+#### Configure the dedicated token
+
+Create a [fine-grained personal access token](https://github.com/settings/personal-access-tokens/new) belonging to a maintainer who can approve the wiki bot's PRs, restricted to **NapoSky/11eLogiTemplateBuilder**. Select these repository permissions:
+
+| Permission | Access |
+| --- | --- |
+| Actions | Read and write (authorize the pending CI run) |
+| Contents | Read and write (merge) |
+| Pull requests | Read and write (review and merge) |
+| Checks | Read-only |
+| Commit statuses | Read-only |
+| Metadata | Read-only (automatic) |
+
+Set an expiration and rotate the token before it expires. Store it as the repository Actions secret **`WIKI_AUTOMERGE_TOKEN`**, using GitHub Settings → Secrets and variables → Actions, or an interactive terminal prompt:
+
+```sh
+gh secret set WIKI_AUTOMERGE_TOKEN --repo NapoSky/11eLogiTemplateBuilder
+```
+
+Do not put the token in chat, source files, command arguments or logs. The PR author and the token identity must differ: retain the normal `GITHUB_TOKEN` for creation of wiki PRs. Removing the secret disables automatic authorization, reviews and merges without changing branch protection.
