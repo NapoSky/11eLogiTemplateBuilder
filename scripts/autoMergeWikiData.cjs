@@ -12,11 +12,14 @@ const REQUIRED_CHECKS = [
 ];
 const REQUIRED_WORKFLOWS = ['.github/workflows/test.yml', 'dynamic/github-code-scanning/codeql'];
 const pathOf = run => (run.path ?? '').split('@')[0];
-const latest = (entries, key) => [...entries.reduce((map, entry) => {
+const latest = (entries, key, order = (a, b) => a.id - b.id) => [...entries.reduce((map, entry) => {
   const identity = key(entry);
-  if (!map.has(identity) || map.get(identity).id < entry.id) map.set(identity, entry);
+  if (!map.has(identity) || order(map.get(identity), entry) < 0) map.set(identity, entry);
   return map;
 }, new Map()).values()];
+// Re-running an older workflow keeps its run ID but starts a new attempt.
+const latestRuns = entries => latest(entries, run => run.workflow_id, (a, b) =>
+  (Date.parse(a.run_started_at || a.created_at) || 0) - (Date.parse(b.run_started_at || b.created_at) || 0) || a.id - b.id);
 
 function eligibility(pr, files, repository) {
   if (pr.state !== 'open' || pr.draft || pr.user?.login !== 'github-actions[bot]' || pr.user?.type !== 'Bot' ||
@@ -49,7 +52,9 @@ function checksBlocker(snapshot) {
   const currentStatuses = latest(statuses, status => status.context);
   if (!currentStatuses.some(status => status.context === VALIDATION && status.state === 'success' && status.creator?.login === 'github-actions[bot]')) return 'Trusted wiki validation is missing';
   if (currentStatuses.some(status => status.state !== 'success')) return 'A commit status is not successful';
-  const currentRuns = latest(runs.filter(run => pathOf(run) !== '.github/workflows/wiki-automerge.yml'), run => run.workflow_id);
+  const applicableRuns = runs.filter(run => pathOf(run) !== '.github/workflows/wiki-automerge.yml');
+  if (applicableRuns.some(run => run.status !== 'completed')) return 'A workflow is still pending';
+  const currentRuns = latestRuns(applicableRuns);
   for (const path of REQUIRED_WORKFLOWS) {
     if (!currentRuns.some(run => pathOf(run) === path && run.head_sha === pr.head.sha && run.status === 'completed' && run.conclusion === 'success')) return `Required workflow not successful: ${path}`;
   }
@@ -91,7 +96,7 @@ async function run({ github, context, core, dryRun = true }) {
     const comparison = (await github.rest.repos.compareCommitsWithBasehead({ ...repo, basehead: `${baseSha}...${head}` })).data;
     if (pr.base.sha !== baseSha || comparison.behind_by !== 0) { record(pr, 'wait', 'PR must be regenerated against current main'); continue; }
     const runs = await github.paginate(github.rest.actions.listWorkflowRunsForRepo, { ...repo, head_sha: head, per_page: 100 });
-    const approvals = latest(runs, entry => entry.workflow_id).filter(entry =>
+    const approvals = latestRuns(runs).filter(entry =>
       pathOf(entry) === '.github/workflows/test.yml' && entry.event === 'pull_request' &&
       entry.head_sha === head && entry.head_branch === BRANCH && entry.repository?.full_name === repository &&
       entry.pull_requests?.some(pull => pull.number === pr.number) &&

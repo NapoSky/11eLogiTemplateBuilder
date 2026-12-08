@@ -99,6 +99,16 @@ test('new failed reruns supersede old successes and unrelated pending checks/sta
   data.statuses = []; expect(checksBlocker(data)).toBeTruthy();
 });
 
+test('a newer attempt of an older run still blocks despite a successful run with a higher ID', () => {
+  const data = fixture();
+  Object.assign(data.runs[0], { run_started_at: '2026-12-08T10:00:00Z' });
+  data.runs.push({ ...data.runs[0], id: 100, run_started_at: '2026-12-08T12:00:00Z', conclusion: 'failure' } as never);
+  expect(checksBlocker(data)).toBeTruthy();
+  data.runs.pop();
+  data.runs.push({ ...data.runs[0], id: 100, run_started_at: '2026-12-08T09:00:00Z', status: 'queued', conclusion: '' } as never);
+  expect(checksBlocker(data)).toBeTruthy();
+});
+
 test('rejects stale bases, conflicts and outstanding reviews, while allowing a later approval to resolve a request', () => {
   const data = fixture(); data.comparison.behind_by = 1; expect(checksBlocker(data)).toBeTruthy();
   data.comparison.behind_by = 0; data.pr.mergeable_state = 'dirty'; expect(checksBlocker(data)).toBeTruthy();
