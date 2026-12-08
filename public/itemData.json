@@ -1583,7 +1583,7 @@
     "faction": [
       "warden"
     ],
-    "unitsPerCrate": 5,
+    "unitsPerCrate": 15,
     "uncratedStockUnit": "units",
     "aliases": [
       "Cloud Tooth Rocket"
@@ -1607,7 +1607,7 @@
         "output": {
           "amount": 4,
           "crated": false,
-          "crateCapacity": 5
+          "crateCapacity": 15
         },
         "power": 4
       }
@@ -8401,10 +8401,29 @@
     ],
     "factory": {
       "cost": {
-        "bmat": 100
+        "bmat": 150
       },
       "maxCrates": 4
-    }
+    },
+    "production": [
+      {
+        "source": "Infantry Kit Factory",
+        "rank": 2,
+        "inputs": [
+          {
+            "name": "Construction Materials",
+            "amount": 110,
+            "kind": "item"
+          }
+        ],
+        "output": {
+          "amount": 10,
+          "crated": true,
+          "crateCapacity": 5
+        },
+        "power": 12
+      }
+    ]
   },
   {
     "iconFilename": "Textures/UI/ItemIcons/Uniforms/ArmourMedicUniformWIcon.png",
@@ -8421,10 +8440,29 @@
     ],
     "factory": {
       "cost": {
-        "bmat": 100
+        "bmat": 150
       },
       "maxCrates": 4
-    }
+    },
+    "production": [
+      {
+        "source": "Infantry Kit Factory",
+        "rank": 2,
+        "inputs": [
+          {
+            "name": "Construction Materials",
+            "amount": 110,
+            "kind": "item"
+          }
+        ],
+        "output": {
+          "amount": 10,
+          "crated": true,
+          "crateCapacity": 5
+        },
+        "power": 12
+      }
+    ]
   },
   {
     "iconFilename": "Textures/UI/ItemIcons/Uniforms/ArmourUniformC.png",
@@ -10214,7 +10252,7 @@
   },
   {
     "iconFilename": "Textures/UI/StructureIcons/FortISGAIT1Icon.png",
-    "itemName": "Infantry Support Gun Overwatch Garrison (Tier 1)",
+    "itemName": "ISG Overwatch Garrison (Tier 1)",
     "legacyItemName": "Infantry Support Gun Overwatch Garrison (Tier 1)",
     "kind": "structure",
     "faction": [
@@ -10224,12 +10262,12 @@
     "unitsPerCrate": null,
     "uncratedStockUnit": "units",
     "aliases": [
-      "Infantry Support Gun Overwatch Garrison (Tier 1)"
+      "ISG Overwatch Garrison (Tier 1)"
     ]
   },
   {
     "iconFilename": "Textures/UI/StructureIcons/FortISGAIT2Icon.png",
-    "itemName": "Infantry Support Gun Overwatch Garrison (Tier 2)",
+    "itemName": "ISG Overwatch Garrison (Tier 2)",
     "legacyItemName": "Infantry Support Gun Overwatch Garrison (Tier 2)",
     "kind": "structure",
     "faction": [
@@ -10239,12 +10277,12 @@
     "unitsPerCrate": null,
     "uncratedStockUnit": "units",
     "aliases": [
-      "Infantry Support Gun Overwatch Garrison (Tier 2)"
+      "ISG Overwatch Garrison (Tier 2)"
     ]
   },
   {
     "iconFilename": "Textures/UI/StructureIcons/FortISGAIT3Icon.png",
-    "itemName": "Infantry Support Gun Overwatch Garrison (Tier 3)",
+    "itemName": "ISG Overwatch Garrison (Tier 3)",
     "legacyItemName": "Infantry Support Gun Overwatch Garrison (Tier 3)",
     "kind": "structure",
     "faction": [
@@ -10254,7 +10292,7 @@
     "unitsPerCrate": null,
     "uncratedStockUnit": "units",
     "aliases": [
-      "Infantry Support Gun Overwatch Garrison (Tier 3)"
+      "ISG Overwatch Garrison (Tier 3)"
     ]
   },
   {

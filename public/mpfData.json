@@ -1612,7 +1612,7 @@
       "colonial"
     ],
     "cost": {
-      "bmat": 100
+      "bmat": 150
     },
     "numberProduced": 5,
     "maxCrates": 9
@@ -1682,7 +1682,7 @@
       "warden"
     ],
     "cost": {
-      "bmat": 100
+      "bmat": 150
     },
     "numberProduced": 5,
     "maxCrates": 9

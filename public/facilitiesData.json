@@ -1568,7 +1568,22 @@
         "colonial"
       ],
       "unit": "units",
-      "recipes": [],
+      "recipes": [
+        {
+          "id": "[\"Infantry Kit Factory\",\"\",2,[{\"name\":\"Construction Materials\",\"amount\":110,\"kind\":\"item\"}],{\"amount\":10,\"crated\":true,\"crateCapacity\":5},12,[]]",
+          "source": "Infantry Kit Factory",
+          "amount": 50,
+          "crated": true,
+          "inputs": [
+            {
+              "itemId": "item:2263:FacilityMaterials1:Construction Materials",
+              "amount": 110
+            }
+          ],
+          "byproducts": [],
+          "power": 12
+        }
+      ],
       "icon": "Textures/UI/ItemIcons/Uniforms/ArmourMedicUniformCIcon.png"
     },
     {
@@ -1579,7 +1594,22 @@
         "warden"
       ],
       "unit": "units",
-      "recipes": [],
+      "recipes": [
+        {
+          "id": "[\"Infantry Kit Factory\",\"\",2,[{\"name\":\"Construction Materials\",\"amount\":110,\"kind\":\"item\"}],{\"amount\":10,\"crated\":true,\"crateCapacity\":5},12,[]]",
+          "source": "Infantry Kit Factory",
+          "amount": 50,
+          "crated": true,
+          "inputs": [
+            {
+              "itemId": "item:2263:FacilityMaterials1:Construction Materials",
+              "amount": 110
+            }
+          ],
+          "byproducts": [],
+          "power": 12
+        }
+      ],
       "icon": "Textures/UI/ItemIcons/Uniforms/ArmourMedicUniformWIcon.png"
     },
     {
@@ -1604,7 +1634,7 @@
       "unit": "units",
       "recipes": [
         {
-          "id": "[\"Ammunition Factory\",\"\",1,[{\"name\":\"Construction Materials\",\"amount\":4,\"kind\":\"item\"},{\"name\":\"Heavy Explosive Powder\",\"amount\":10,\"kind\":\"item\"}],{\"amount\":4,\"crated\":false,\"crateCapacity\":5},4,[]]",
+          "id": "[\"Ammunition Factory\",\"\",1,[{\"name\":\"Construction Materials\",\"amount\":4,\"kind\":\"item\"},{\"name\":\"Heavy Explosive Powder\",\"amount\":10,\"kind\":\"item\"}],{\"amount\":4,\"crated\":false,\"crateCapacity\":15},4,[]]",
           "source": "Ammunition Factory",
           "amount": 4,
           "crated": false,
@@ -6580,8 +6610,8 @@
       "recipes": []
     },
     {
-      "id": "structure:13726:FortISGAIT1:Infantry Support Gun Overwatch Garrison (Tier 1)",
-      "name": "Infantry Support Gun Overwatch Garrison (Tier 1)",
+      "id": "structure:13726:FortISGAIT1:ISG Overwatch Garrison (Tier 1)",
+      "name": "ISG Overwatch Garrison (Tier 1)",
       "kind": "structure",
       "factions": [
         "colonial",
@@ -6592,8 +6622,8 @@
       "icon": "Textures/UI/StructureIcons/FortISGAIT1Icon.png"
     },
     {
-      "id": "structure:13726:FortISGAIT2:Infantry Support Gun Overwatch Garrison (Tier 2)",
-      "name": "Infantry Support Gun Overwatch Garrison (Tier 2)",
+      "id": "structure:13726:FortISGAIT2:ISG Overwatch Garrison (Tier 2)",
+      "name": "ISG Overwatch Garrison (Tier 2)",
       "kind": "structure",
       "factions": [
         "colonial",
@@ -6604,8 +6634,8 @@
       "icon": "Textures/UI/StructureIcons/FortISGAIT2Icon.png"
     },
     {
-      "id": "structure:13726:FortISGAIT3:Infantry Support Gun Overwatch Garrison (Tier 3)",
-      "name": "Infantry Support Gun Overwatch Garrison (Tier 3)",
+      "id": "structure:13726:FortISGAIT3:ISG Overwatch Garrison (Tier 3)",
+      "name": "ISG Overwatch Garrison (Tier 3)",
       "kind": "structure",
       "factions": [
         "colonial",
@@ -15184,6 +15214,58 @@
       "unit": "crates",
       "recipes": [],
       "icon": "Textures/UI/ItemIcons/ATRPGHeavyWIcon.png"
+    },
+    {
+      "id": "item:13724:ArmourMedicUniformC:Medicus Apron:crate:5",
+      "name": "Medicus Apron",
+      "kind": "item",
+      "factions": [
+        "colonial"
+      ],
+      "unit": "crates",
+      "recipes": [
+        {
+          "id": "[\"Infantry Kit Factory\",\"\",2,[{\"name\":\"Construction Materials\",\"amount\":110,\"kind\":\"item\"}],{\"amount\":10,\"crated\":true,\"crateCapacity\":5},12,[]]:crate:5",
+          "source": "Infantry Kit Factory",
+          "amount": 10,
+          "crated": true,
+          "inputs": [
+            {
+              "itemId": "item:2263:FacilityMaterials1:Construction Materials",
+              "amount": 110
+            }
+          ],
+          "byproducts": [],
+          "power": 12
+        }
+      ],
+      "icon": "Textures/UI/ItemIcons/Uniforms/ArmourMedicUniformCIcon.png"
+    },
+    {
+      "id": "item:13725:ArmourMedicUniformW:Physic's Cuirass:crate:5",
+      "name": "Physic's Cuirass",
+      "kind": "item",
+      "factions": [
+        "warden"
+      ],
+      "unit": "crates",
+      "recipes": [
+        {
+          "id": "[\"Infantry Kit Factory\",\"\",2,[{\"name\":\"Construction Materials\",\"amount\":110,\"kind\":\"item\"}],{\"amount\":10,\"crated\":true,\"crateCapacity\":5},12,[]]:crate:5",
+          "source": "Infantry Kit Factory",
+          "amount": 10,
+          "crated": true,
+          "inputs": [
+            {
+              "itemId": "item:2263:FacilityMaterials1:Construction Materials",
+              "amount": 110
+            }
+          ],
+          "byproducts": [],
+          "power": 12
+        }
+      ],
+      "icon": "Textures/UI/ItemIcons/Uniforms/ArmourMedicUniformWIcon.png"
     },
     {
       "id": "item:14112:ATRocketAmmo:White Arrow:crate:15",
