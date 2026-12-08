@@ -5552,6 +5552,31 @@
     "uncratedStockUnit": "units",
     "aliases": [
       "White Ember Bomblet"
+    ],
+    "production": [
+      {
+        "source": "Infantry Kit Factory",
+        "rank": 1,
+        "inputs": [
+          {
+            "name": "Explosive Powder",
+            "amount": 200,
+            "kind": "item"
+          },
+          {
+            "name": "Construction Materials",
+            "amount": 50,
+            "kind": "item"
+          }
+        ],
+        "category": "Small Arms Workshop",
+        "output": {
+          "amount": 5,
+          "crated": true,
+          "crateCapacity": 15
+        },
+        "power": 12
+      }
     ]
   },
   {
@@ -5563,10 +5588,35 @@
       "colonial",
       "warden"
     ],
-    "unitsPerCrate": null,
+    "unitsPerCrate": 3,
     "uncratedStockUnit": "units",
     "aliases": [
       "Manticore Mortar"
+    ],
+    "production": [
+      {
+        "source": "Infantry Kit Factory",
+        "rank": 1,
+        "inputs": [
+          {
+            "name": "Construction Materials",
+            "amount": 100,
+            "kind": "item"
+          },
+          {
+            "name": "Processed Construction Materials",
+            "amount": 40,
+            "kind": "item"
+          }
+        ],
+        "category": "Small Arms Workshop",
+        "output": {
+          "amount": 1,
+          "crated": true,
+          "crateCapacity": 3
+        },
+        "power": 12
+      }
     ]
   },
   {
@@ -8344,11 +8394,17 @@
     "faction": [
       "colonial"
     ],
-    "unitsPerCrate": 15,
+    "unitsPerCrate": 5,
     "uncratedStockUnit": "units",
     "aliases": [
       "Medicus Apron"
-    ]
+    ],
+    "factory": {
+      "cost": {
+        "bmat": 100
+      },
+      "maxCrates": 4
+    }
   },
   {
     "iconFilename": "Textures/UI/ItemIcons/Uniforms/ArmourMedicUniformWIcon.png",
@@ -8358,11 +8414,17 @@
     "faction": [
       "warden"
     ],
-    "unitsPerCrate": 15,
+    "unitsPerCrate": 5,
     "uncratedStockUnit": "units",
     "aliases": [
       "Physic's Cuirass"
-    ]
+    ],
+    "factory": {
+      "cost": {
+        "bmat": 100
+      },
+      "maxCrates": 4
+    }
   },
   {
     "iconFilename": "Textures/UI/ItemIcons/Uniforms/ArmourUniformC.png",
