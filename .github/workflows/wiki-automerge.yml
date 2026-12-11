@@ -4,8 +4,9 @@ on:
   workflow_run:
     workflows: ['Wiki data update', 'Tests CI', 'CodeQL']
     types: [completed]
+    branches: [main, chore/wiki-data-update]
   schedule:
-    - cron: '17 * * * *'
+    - cron: '17 2 * * *'
   workflow_dispatch:
     inputs:
       dry_run:
@@ -26,6 +27,11 @@ concurrency:
 
 jobs:
   merge:
+    # Main is needed for wiki generation; CI completions only matter on the wiki branch.
+    if: >-
+      github.event_name != 'workflow_run' ||
+      (github.event.workflow_run.name == 'Wiki data update' && github.event.workflow_run.head_branch == 'main') ||
+      github.event.workflow_run.head_branch == 'chore/wiki-data-update'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
