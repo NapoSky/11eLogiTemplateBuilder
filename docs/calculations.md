@@ -49,6 +49,10 @@ Stock, shortages, readiness and transport Fit follow the target's unit. Tables p
 Displayed crate gaps round up in magnitude: −0.67 becomes −1 and −2.33 becomes −3. Exact values remain available in tooltips and calculations.
 Backline units are deducted before rounding remaining production into whole crates and full MPF orders.
 
+**Generate Todolist** separates MPF and Factory needs into independent tabs and Discord exports. MPF-eligible items remain assigned to MPF and retain full-order rounding and discounts. Factory covers items with a Factory recipe that are absent from MPF, even if they can also be produced in facilities or hospitals. Its quantities round up to full four-crate orders at the undiscounted price. Each item has one line with an **× order count** multiplier. Each line shows the cost of one order, while the footer totals include the multipliers.
+
+For example, a **20-crate Radio** target with **6 crates counted** and **3 crates available in Backline** produces a Factory need of **11 missing crates**, rounded up to **3 four-crate orders** at **300 Bmats per order**, totaling **12 crates** and **900 Bmats**. Counting Backline directly gives the same result and disables the additional Backline deduction. Each tab has its own material total and input crate equivalents, calculated after applying order multipliers. Factory inputs are still brought loose to the building.
+
 Transport retains physical packaging and its capacities. Unpacked equipment contributes to stock totals but its transport must be planned separately; the planner supports crates and shippable vehicles/equipment.
 
 Item tooltips show direct recipes in English: building, category/upgrade, output and inputs, including required base vehicles, physical crates, extra parts, power and byproducts.

@@ -3,10 +3,11 @@ import { tryWriteLocalValue as writeLocalValue, tryRemoveLocalValue as removeLoc
 import { store } from '../store';
 import { StockpileImportModal } from './StockpileImportModal';
 import { isTransportSupply } from '../services/transportScope';
-import { Template, Section, SectionIcon, MpfDataEntry, TodoListItem, TodoList, MpfCategory, IconCategory, CATEGORIES, generateId } from '../types';
+import { Template, Section, SectionIcon, MpfDataEntry, TodoProductionEntry, ProductionSource, IconCategory, CATEGORIES, generateId } from '../types';
 import { getBaseUrl } from '../config';
-import { renderTodoList } from '../services/todoListExporter';
-import { fullOrderCost } from '../services/mpfCalculator';
+import { factoryTodoEntries, MATERIAL_KEYS, MATERIALS } from '../services/productionPlanner';
+import { formatProductionMaterials, mpfProductionTodoList, productionNeedTotals, renderMpfProductionNeeds, renderFactoryProductionNeeds } from '../services/stockpileProduction';
+import type { MpfProductionNeed, FactoryProductionNeed } from '../services/stockpileProduction';
 import { migrateStoredStockpileNames, translateFrenchItemName } from '../services/frenchItemNames';
 import { showToast } from '../services/toast';
 import { confirmDialog } from '../services/confirmDialog';
@@ -60,6 +61,23 @@ interface StockpileRow {
   stockpileQty: number;
   status: RowStatus;
   quantities?: StockQuantities;
+}
+
+interface ProductionShortage {
+  row: StockpileRow;
+  itemName: string;
+  cratesNeeded: number;
+  backlineAvailable: number;
+  toProduce: number;
+}
+
+type MpfShortage = ProductionShortage & MpfProductionNeed;
+type FactoryShortage = ProductionShortage & FactoryProductionNeed;
+
+interface ProductionShortages {
+  mpfRows: MpfShortage[];
+  factoryRows: FactoryShortage[];
+  otherRows: StockpileRow[];
 }
 
 export interface ComparisonContext {
@@ -754,6 +772,13 @@ export class StockpileView {
     return this.getQuantityMode() === 'legacy' && legacy.length ? legacy : store.mpfData;
   }
 
+  private getFactoryOnlyData(): TodoProductionEntry[] {
+    const mpfFilenames = new Set([...store.mpfData, ...this.getMpfData()]
+      .map(entry => canonicalIconFilename(entry.iconFilename)));
+    return factoryTodoEntries(store.itemData, store.icons, store.mpfData)
+      .filter(entry => !mpfFilenames.has(entry.iconFilename));
+  }
+
   private enableCrateEquivalents(): void {
     if (this.externalTemplate) {
       this.externalTemplate = { ...this.externalTemplate, quantityMode: 'crate-equivalents-v1' };
@@ -766,7 +791,7 @@ export class StockpileView {
   }
 
   /**
-   * The MPF production needs view always counts Backline + Main stock (Front depots are
+   * The production needs view always counts Backline + Main stock (Front depots are
    * informational only, transport isn't guaranteed) — no user toggle needed anymore since
    * the per-role breakdown is now shown directly in the table (see renderTable/getRoleItemMaps).
    */
@@ -1117,7 +1142,7 @@ export class StockpileView {
 
           ${this.csvEntries.length > 0 ? `
           <div class="flex items-center rounded border border-gray-600 overflow-hidden">
-            <button data-stock-view="global" aria-pressed="${this.stockViewMode === 'global'}" class="px-2.5 py-1 text-xs ${this.stockViewMode === 'global' ? 'bg-blue-600 text-white' : 'bg-gray-700 text-gray-300 hover:bg-gray-600'}">MPF production needs</button>
+            <button data-stock-view="global" aria-pressed="${this.stockViewMode === 'global'}" class="px-2.5 py-1 text-xs ${this.stockViewMode === 'global' ? 'bg-blue-600 text-white' : 'bg-gray-700 text-gray-300 hover:bg-gray-600'}">Production needs</button>
             <button data-stock-view="depots" aria-pressed="${this.stockViewMode === 'depots'}" class="px-2.5 py-1 text-xs ${this.stockViewMode === 'depots' ? 'bg-blue-600 text-white' : 'bg-gray-700 text-gray-300 hover:bg-gray-600'}">Transport planning</button>
           </div>
 
@@ -1730,12 +1755,13 @@ export class StockpileView {
 
     const roleMaps = this.getRoleItemMaps();
 
-    // Group rows by section title (preserving order) — "Facility" sections hold facility-only
-    // gear that isn't part of MPF production, so they're hidden everywhere in this view.
+    // Keep eligible production needs even if a custom template groups them under "Facility".
+    const productionFilenames = new Set([...this.getMpfData(), ...this.getFactoryOnlyData()]
+      .map(entry => canonicalIconFilename(entry.iconFilename)));
     const sectionOrder: string[] = [];
     const bySection = new Map<string, StockpileRow[]>();
     for (const row of this.result.rows) {
-      if (row.sectionTitle.toLowerCase().includes('facility')) continue;
+      if (row.sectionTitle.toLowerCase().includes('facility') && !productionFilenames.has(iconPathToMappingKey(row.iconPath))) continue;
       if (!bySection.has(row.sectionTitle)) {
         sectionOrder.push(row.sectionTitle);
         bySection.set(row.sectionTitle, []);
@@ -1979,112 +2005,53 @@ export class StockpileView {
   private buildShortageData(
     includedRoles: ReadonlySet<DepotRole> = this.calculationRoles,
     deductBackline = true,
-  ): {
-    mpfRows: Array<{ row: StockpileRow; entry: MpfDataEntry; cratesNeeded: number; backlineAvailable: number; toProduce: number; orderCount: number }>;
-    nonMpfRows: StockpileRow[];
-  } {
-    if (!this.result) return { mpfRows: [], nonMpfRows: [] };
+  ): ProductionShortages {
+    if (!this.result) return { mpfRows: [], factoryRows: [], otherRows: [] };
 
     const includedEntries = this.csvEntries.filter(entry => includedRoles.has(entry.role));
-    // "Facility" sections aren't part of MPF production — exclude them from the shortage calculator.
-    const mpfSections = this.getSections().filter(section => !section.title.toLowerCase().includes('facility'));
     const includedItems = this.aggregateEntries(includedEntries);
-    const comparison = this.compare(mpfSections, includedItems);
+    const comparison = this.compare(this.getSections(), includedItems);
     const missingRows = comparison.rows.filter(r =>
       r.itemName !== null &&
       (r.status === 'missing' || r.status === 'partial') &&
       r.targetQty !== -1
     );
 
-    const mpfRows: Array<{ row: StockpileRow; entry: MpfDataEntry; cratesNeeded: number; backlineAvailable: number; toProduce: number; orderCount: number }> = [];
-    const nonMpfRows: StockpileRow[] = [];
+    const mpfRows: MpfShortage[] = [];
+    const factoryRows: FactoryShortage[] = [];
+    const otherRows: StockpileRow[] = [];
+    const mpfEntries = new Map(this.getMpfData().map(entry => [canonicalIconFilename(entry.iconFilename), entry]));
+    const factoryEntries = new Map(this.getFactoryOnlyData().map(entry => [entry.iconFilename, entry]));
 
     // Deducting Backline stock only makes sense if Backline isn't already part
     // of the included roles (otherwise its stock is already counted in the gap).
     const shouldDeductBackline = deductBackline && !includedRoles.has('backline');
+    const backlineItems = shouldDeductBackline
+      ? this.aggregateEntries(this.csvEntries.filter(entry => entry.role === 'backline')) : null;
 
     for (const row of missingRows) {
       const filename = iconPathToMappingKey(row.iconPath);
-      const entry = this.getMpfData().find(e => canonicalIconFilename(e.iconFilename) === filename);
+      const entry = mpfEntries.get(filename);
+      const factoryEntry = factoryEntries.get(filename);
 
-      if (entry) {
+      if (entry || factoryEntry) {
         // MPF output stays in crates, even when the template requests individual vehicles.
         const stock = this.quantitiesFor(includedItems, row.itemName!, row.iconPath);
-        const backline = shouldDeductBackline
-          ? this.quantitiesFor(this.aggregateEntries(this.csvEntries.filter(e => e.role === 'backline')), row.itemName!, row.iconPath)
+        const backline = backlineItems
+          ? this.quantitiesFor(backlineItems, row.itemName!, row.iconPath)
           : null;
-        const plan = calculateCrateShortage(row.targetQty, stock, backline, entry.maxCrates, this.getQuantityMode() === 'legacy' || row.isCrateTarget);
-        if (!plan) { nonMpfRows.push(row); continue; }
+        const plan = calculateCrateShortage(row.targetQty, stock, backline, entry?.maxCrates ?? 1, this.getQuantityMode() === 'legacy' || row.isCrateTarget);
+        if (!plan) { otherRows.push(row); continue; }
         const { cratesNeeded, backlineAvailable, toProduce, orderCount } = plan;
-        mpfRows.push({ row, entry, cratesNeeded, backlineAvailable, toProduce, orderCount });
-      } else {
-        nonMpfRows.push(row);
+        const need = { row, itemName: row.itemName!, cratesNeeded, backlineAvailable, toProduce };
+        if (entry) mpfRows.push({ ...need, entry, orderCount });
+        else factoryRows.push({ ...need, entry: factoryEntry! });
+      } else if (!row.sectionTitle.toLowerCase().includes('facility')) {
+        otherRows.push(row);
       }
     }
 
-    return { mpfRows, nonMpfRows };
-  }
-
-  private generateDiscordText(mpfRows: Array<{ row: StockpileRow; entry: MpfDataEntry; cratesNeeded: number; backlineAvailable: number; toProduce: number; orderCount: number }>, title = 'TODOLIST'): string {
-    const craftable = mpfRows.filter(r => r.orderCount > 0);
-    if (craftable.length === 0) return '*(nothing to order)*';
-
-    const now = new Date();
-
-    const items: TodoListItem[] = craftable.map(({ row, entry, orderCount }) => ({
-      id: generateId(),
-      iconFilename: entry.iconFilename,
-      itemName: row.itemName ?? entry.itemName,
-      category: entry.itemCategory as MpfCategory,
-      faction: entry.faction,
-      cost: entry.cost,
-      maxCrates: entry.maxCrates,
-      numberProduced: entry.numberProduced,
-      crateBonus: entry.crateBonus ?? 1,
-      subtypeFilename: entry.subtypeFilename,
-      orderCount,
-    }));
-
-    const fakeTodoList: TodoList = {
-      title,
-      autoDate: true,
-      faction: 'all',
-      items,
-      textBlocks: [],
-    };
-
-    return renderTodoList(fakeTodoList, now);
-  }
-
-  /** Same materials/crates summary as the native MPF Todolist view, computed from shortage rows instead of TodoListItems. */
-  private computeShortageTotals(
-    craftableRows: Array<{ entry: MpfDataEntry; orderCount: number }>,
-  ): { materialsText: string; cratesText: string } {
-    const total = { bmat: 0, rmat: 0, emat: 0, hemat: 0 };
-    for (const { entry, orderCount } of craftableRows) {
-      const cost = fullOrderCost(entry.cost, entry.maxCrates);
-      total.bmat += cost.bmat * orderCount;
-      total.rmat += cost.rmat * orderCount;
-      total.emat += cost.emat * orderCount;
-      total.hemat += cost.hemat * orderCount;
-    }
-
-    const matParts: string[] = [];
-    if (total.bmat) matParts.push(`${total.bmat.toLocaleString('en-GB')} Bmats`);
-    if (total.rmat) matParts.push(`${total.rmat.toLocaleString('en-GB')} Rmats`);
-    if (total.emat) matParts.push(`${total.emat.toLocaleString('en-GB')} Emats`);
-    if (total.hemat) matParts.push(`${total.hemat.toLocaleString('en-GB')} HEmats`);
-
-    const crateParts: string[] = [];
-    if (total.bmat) crateParts.push(`${Math.ceil(total.bmat / 100)} Bmat crate(s)`);
-    if (total.rmat) crateParts.push(`${Math.ceil(total.rmat / 20)} Rmat crate(s)`);
-    if (total.emat) crateParts.push(`${Math.ceil(total.emat / 40)} Emat crate(s)`);
-    if (total.hemat) crateParts.push(`${Math.ceil(total.hemat / 30)} HEmat crate(s)`);
-
-    return {
-      materialsText: matParts.length ? matParts.join(' / ') : '—',
-      cratesText: crateParts.length ? `≈ ${crateParts.join(' / ')}` : '',
-    };
+    return { mpfRows, factoryRows, otherRows };
   }
 
   /**
@@ -2138,7 +2105,9 @@ export class StockpileView {
     this.closeTodolistModal?.();
     const roles: DepotRole[] = ['backline', 'intermediate', 'front'];
     let includedRoles = new Set(this.calculationRoles);
-    let customTitle: string | null = null;
+    let activeSource: ProductionSource = 'mpf';
+    const customTitles: Record<ProductionSource, string | null> = { mpf: null, factory: null };
+    let editPending = false;
     let deductBackline = (() => { try { const saved = localStorage.getItem(DEDUCT_BACKLINE_KEY); return saved === null ? true : saved === '1'; } catch { return true; } })();
     const depotCounts = new Map(roles.map(role => [role, new Set(this.csvEntries.filter(entry => entry.role === role).map(entry => entry.depotName)).size]));
     const modal = document.createElement('div'); modal.id = 'shortage-modal'; modal.className = 'work-dialog-host';
@@ -2150,48 +2119,76 @@ export class StockpileView {
     let close = () => {};
     const renderModal = (): void => {
       const restoreFocus = rememberWindowFocus(panel);
-      const { mpfRows, nonMpfRows } = this.buildShortageData(includedRoles, deductBackline);
+      const { mpfRows, factoryRows, otherRows } = this.buildShortageData(includedRoles, deductBackline);
       const includedDepots = new Set(this.csvEntries.filter(entry => includedRoles.has(entry.role)).map(entry => entry.depotName));
-      const title = customTitle ?? (includedDepots.size === 1 ? `TODOLIST ${[...includedDepots][0]}` : 'TODOLIST');
-      let discordText = this.generateDiscordText(mpfRows, title);
-      const craftableRows = mpfRows.filter(row => row.orderCount > 0);
-      const backlineRows = mpfRows.filter(row => row.backlineAvailable > 0);
-      const { materialsText, cratesText } = this.computeShortageTotals(craftableRows);
+      const defaultTitle = includedDepots.size === 1 ? `TODOLIST ${[...includedDepots][0]}` : 'TODOLIST';
+      const title = customTitles[activeSource] ?? `${activeSource === 'mpf' ? 'MPF' : 'FACTORY'} ${defaultTitle}`;
+      const generateText = (exportTitle: string): string => activeSource === 'mpf'
+        ? renderMpfProductionNeeds(mpfRows, exportTitle) : renderFactoryProductionNeeds(factoryRows, exportTitle);
+      let discordText = generateText(title);
+      const mpfToProduce = mpfRows.filter(row => row.orderCount > 0);
+      const factoryToProduce = factoryRows.filter(row => row.toProduce > 0);
+      const craftableCount = activeSource === 'mpf' ? mpfToProduce.length : factoryToProduce.length;
+      const backlineRows = (activeSource === 'mpf' ? mpfRows : factoryRows).filter(row => row.backlineAvailable > 0);
+      const mpfTotal = productionNeedTotals(mpfToProduce, []);
+      const factoryTotal = productionNeedTotals([], factoryToProduce);
+      const activeTotal = activeSource === 'mpf' ? mpfTotal : factoryTotal;
+      const materialCrates = MATERIAL_KEYS.filter(material => activeTotal[material] > 0)
+        .map(material => `${Math.ceil(activeTotal[material] / MATERIALS[material].crateCapacity)} ${MATERIALS[material].label.replace(/s$/, '')} crate(s)`);
       const roleSummary = roles.filter(role => includedRoles.has(role)).map(role => ROLE_LABELS[role]).join(' + ');
       const hasBackline = this.csvEntries.some(entry => entry.role === 'backline');
       panel.innerHTML = `
         <header id="shortage-titlebar" data-modal-move tabindex="0" class="work-titlebar modal-titlebar">
-          ${workWindowIcon('clipboard')}<div><h2 id="shortage-modal-title">Generate Todolist</h2><p>${craftableRows.length} craftable items · ${nonMpfRows.length} non-MPF</p></div>
+          ${workWindowIcon('clipboard')}<div><h2 id="shortage-modal-title">Generate Todolist</h2><p>${mpfToProduce.length} MPF items · ${factoryToProduce.length} Factory items</p></div>
           <button type="button" id="close-shortage-modal" aria-label="Close Generate Todolist">×</button>
         </header>
+        <nav class="production-needs-tabs" role="tablist" aria-label="Production source">
+          ${(['mpf', 'factory'] as const).map(source => `<button id="shortage-tab-${source}" type="button" role="tab" aria-selected="${activeSource === source}" aria-controls="shortage-production-panel" tabindex="${activeSource === source ? '0' : '-1'}" data-production-source="${source}">${source === 'mpf' ? 'MPF' : 'Factory'} <span>${source === 'mpf' ? mpfToProduce.length : factoryToProduce.length}</span></button>`).join('')}
+        </nav>
         <div class="work-scope space-y-2">
-          <label class="block text-xs text-gray-400" for="todolist-export-title">Title</label>
-          <input id="todolist-export-title" type="text" maxlength="500" value="${escapeHtml(title)}" class="w-full bg-gray-900 border border-gray-600 rounded px-3 py-2 text-sm">
           <div class="flex flex-wrap items-center gap-4"><span class="text-xs font-medium">Stock included in calculation</span>
             ${roles.map(role => `<label class="flex items-center gap-1.5 text-xs"><input id="todolist-role-${role}" class="todolist-role-toggle accent-blue-500" type="checkbox" value="${role}" ${includedRoles.has(role) ? 'checked' : ''}>${ROLE_LABELS[role]} <span class="text-gray-500">(${depotCounts.get(role)})</span></label>`).join('')}
           </div>
           <p id="todolist-role-summary" class="text-xs text-gray-500">Counting ${includedDepots.size} depot${includedDepots.size !== 1 ? 's' : ''}: ${roleSummary}${includedDepots.size ? ` — ${[...includedDepots].map(escapeHtml).join(', ')}` : ''}</p>
-          ${hasBackline && !includedRoles.has('backline') ? `<label class="flex items-center gap-1.5 text-xs"><input id="deduct-backline-toggle" class="accent-blue-500" type="checkbox" ${deductBackline ? 'checked' : ''}>Deduct available Backline stock from MPF production</label>` : ''}
+          ${hasBackline && !includedRoles.has('backline') ? `<label class="flex items-center gap-1.5 text-xs"><input id="deduct-backline-toggle" class="accent-blue-500" type="checkbox" ${deductBackline ? 'checked' : ''}>Deduct available Backline stock from production</label>` : ''}
         </div>
-        <div class="generate-work-body">
-          <section class="generate-preview-section work-group"><h3>Discord preview</h3>
-            <pre id="shortage-preview" data-raw="${escapeHtml(discordText)}" class="work-preview">${renderDiscordPreviewHtml(discordText)}</pre>
+        <div id="shortage-production-panel" role="tabpanel" aria-labelledby="shortage-tab-${activeSource}" class="generate-work-body">
+          <section class="generate-preview-section work-group" data-production-preview="${activeSource}"><h3>Discord preview</h3>
+            <label class="text-xs text-gray-400 mb-1" for="todolist-export-title">Title</label>
+            <input id="todolist-export-title" type="text" maxlength="500" value="${escapeHtml(title)}" class="w-full bg-gray-900 border border-gray-600 rounded px-3 py-2 mb-2 text-sm">
+            <pre id="shortage-preview" data-raw="${escapeHtml(discordText)}" class="work-preview" aria-live="polite">${renderDiscordPreviewHtml(discordText)}</pre>
             <textarea id="discord-textarea" readonly hidden>${escapeHtml(discordText)}</textarea>
           </section>
           <aside class="generate-work-side">
-            ${backlineRows.length ? `<section class="work-group"><h3>Available in Backline · ${backlineRows.length}</h3><p class="work-section-help">Transport these instead of producing them.</p><div class="work-side-list">${backlineRows.map(({ row, backlineAvailable }) => `<div class="work-asset-line"><img src="${escapeHtml(row.iconPath)}" alt=""><span>${escapeHtml(row.itemName ?? '')}</span><strong class="text-emerald-300">${backlineAvailable}</strong></div>`).join('')}</div></section>` : ''}
-            <section class="work-group"><h3>Not craftable at MPF · ${nonMpfRows.length}</h3><p class="work-section-help">Source these through factories, facilities, or other means.</p><div class="work-side-list">${nonMpfRows.length ? nonMpfRows.map(row => `<div class="work-asset-line"><img src="${escapeHtml(row.iconPath)}" alt=""><span>${escapeHtml(row.itemName ?? '')}</span><strong class="text-red-300">−${Math.abs(row.stockpileQty - row.targetQty)}</strong></div>`).join('') : '<p class="work-section-help">None — all missing items are MPF-craftable.</p>'}</div></section>
+            ${backlineRows.length ? `<section class="work-group"><h3>Available in Backline · ${backlineRows.length}</h3><p class="work-section-help">Transport these instead of producing them. Quantities are in crates.</p><div class="work-side-list">${backlineRows.map(({ row, backlineAvailable }) => `<div class="work-asset-line"><img src="${escapeHtml(row.iconPath)}" alt=""><span>${escapeHtml(row.itemName ?? '')}</span><strong class="text-emerald-300">${formatCrateQuantity(backlineAvailable)}</strong></div>`).join('')}</div></section>` : ''}
+            <section class="work-group"><h3>Other needs · ${otherRows.length}</h3><p class="work-section-help">Needs outside MPF / Factory production or with unknown crate quantities. Source these separately.</p><div class="work-side-list">${otherRows.length ? otherRows.map(row => `<div class="work-asset-line"><img src="${escapeHtml(row.iconPath)}" alt=""><span>${escapeHtml(row.itemName ?? '')}</span><strong class="text-red-300">−${formatCrateQuantity(Math.abs(row.stockpileQty - row.targetQty))} ${this.getQuantityMode() === 'legacy' || row.isCrateTarget ? 'crates' : 'units'}</strong></div>`).join('') : '<p class="work-section-help">None — all missing items have a production plan.</p>'}</div></section>
           </aside>
         </div>
-        <footer class="work-footer"><div class="generate-totals"><strong>${craftableRows.length} item${craftableRows.length === 1 ? '' : 's'} to produce — total = ${materialsText}</strong>${cratesText ? `<p>${cratesText}</p>` : ''}</div><button id="copy-discord-text" type="button" class="work-primary">Copy Discord text</button></footer>`;
+        <footer class="work-footer">
+          <div class="generate-totals" data-production-totals="${activeSource}"><strong>${craftableCount} items to produce — total = ${formatProductionMaterials(activeTotal)}</strong>${materialCrates.length ? `<p>≈ ${materialCrates.join(' / ')}</p>` : ''}</div>
+          ${activeSource === 'mpf' ? `<button id="edit-mpf-todolist" type="button" ${craftableCount && !editPending ? '' : 'disabled'}>Edit MPF</button>` : ''}
+          <button id="copy-discord-text" type="button" class="work-primary" ${craftableCount ? '' : 'disabled'}>Copy Discord text</button>
+        </footer>`;
       movement.refresh(); if (panel.open) restoreFocus();
       panel.querySelector('#close-shortage-modal')?.addEventListener('click', () => close());
       panel.querySelector<HTMLInputElement>('#todolist-export-title')?.addEventListener('input', event => {
-        customTitle = (event.target as HTMLInputElement).value;
-        discordText = this.generateDiscordText(mpfRows, customTitle);
+        customTitles[activeSource] = (event.target as HTMLInputElement).value;
+        discordText = generateText(customTitles[activeSource]!);
         const preview = panel.querySelector<HTMLElement>('#shortage-preview')!;
         preview.innerHTML = renderDiscordPreviewHtml(discordText); preview.dataset.raw = discordText;
         panel.querySelector<HTMLTextAreaElement>('#discord-textarea')!.value = discordText;
+      });
+      const selectSource = (source: ProductionSource): void => {
+        if (source !== activeSource) { activeSource = source; renderModal(); }
+        panel.querySelector<HTMLButtonElement>(`#shortage-tab-${source}`)?.focus();
+      };
+      panel.querySelectorAll<HTMLButtonElement>('[data-production-source]').forEach(button => {
+        button.addEventListener('click', () => selectSource(button.dataset.productionSource as ProductionSource));
+        button.addEventListener('keydown', event => {
+          if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+          event.preventDefault();
+          selectSource(event.key === 'Home' ? 'mpf' : event.key === 'End' ? 'factory' : activeSource === 'mpf' ? 'factory' : 'mpf');
+        });
       });
       panel.querySelectorAll<HTMLInputElement>('.todolist-role-toggle').forEach(input => input.addEventListener('change', () => {
         if (!this.setCalculationRole(input.value as DepotRole, input.checked)) { input.checked = true; return; }
@@ -2200,6 +2197,32 @@ export class StockpileView {
       panel.querySelector<HTMLInputElement>('#deduct-backline-toggle')?.addEventListener('change', event => {
         deductBackline = (event.target as HTMLInputElement).checked;
         writeLocalValue(DEDUCT_BACKLINE_KEY, deductBackline ? '1' : '0'); renderModal();
+      });
+      panel.querySelector<HTMLButtonElement>('#edit-mpf-todolist')?.addEventListener('click', async event => {
+        if (editPending || activeSource !== 'mpf' || !mpfToProduce.length) return;
+        const button = event.currentTarget as HTMLButtonElement;
+        const previous = store.todolist;
+        const preview = discordText;
+        const document = mpfProductionTodoList(mpfRows, customTitles.mpf ?? title);
+        editPending = true; button.disabled = true;
+        try {
+          const confirmed = await confirmDialog(
+            'This will replace the title and production orders in Production → MPF Todolist with this preview. Existing text blocks and their positions will be kept.',
+            { title: 'Replace MPF Todolist?', confirmLabel: 'Replace and edit MPF', variant: 'danger' },
+          );
+          if (!confirmed || !panel.isConnected || activeSource !== 'mpf') return;
+          if (store.todolist !== previous || discordText !== preview) {
+            showToast('The todolist or preview changed. Please review it and click Edit MPF again.', { type: 'error' });
+            return;
+          }
+          close();
+          store.replaceTodoList({ ...document, textBlocks: previous.textBlocks ?? [] });
+          store.setProductionWorkspace('todolist');
+          store.setViewMode('todolist');
+        } finally {
+          editPending = false;
+          if (button.isConnected) button.disabled = false;
+        }
       });
       panel.querySelector('#copy-discord-text')?.addEventListener('click', async () => {
         const button = panel.querySelector<HTMLButtonElement>('#copy-discord-text')!;
@@ -3154,8 +3177,8 @@ export class StockpileView {
           fr: 'Générer un plan ne fait qu’appliquer un template à un relevé de stock : ce relevé n’est pas forcément représentatif à l’instant T, ni complet, ni conscient de l’état actuel de la guerre. Un usage aveugle du résultat peut donc desservir le régiment.',
         },
         {
-          en: 'If you\'re not familiar with MPF orders yet, consider using the "MPF Todolist" section first to learn how to plan them by hand before relying on automatic generation.',
-          fr: 'Si les ordres MPF ne vous sont pas encore familiers, utilisez d’abord la section « MPF Todolist » pour apprendre à les planifier à la main avant de vous fier à la génération automatique.',
+          en: 'MPF needs are rounded up to full orders; Factory needs are rounded up to four-crate orders. Use "MPF Todolist" or "Logi Calculator" to learn how to plan production by hand before relying on automatic generation.',
+          fr: 'Les besoins MPF sont arrondis aux commandes complètes ; les besoins Factory sont arrondis aux commandes de quatre caisses. Utilisez « MPF Todolist » ou « Logi Calculator » pour apprendre à planifier la production à la main avant de vous fier à la génération automatique.',
         },
       ], () => this.showTodolistModal());
     });

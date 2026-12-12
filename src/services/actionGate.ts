@@ -1,4 +1,5 @@
 import { writeLocalValue, removeLocalValue } from './localData';
+import { trapDialogFocus, workWindowIcon } from './workWindow';
 // Educational/warning notice shown before automatic-generation tools (e.g. "Generate Todolist").
 // Its goal is to remind less experienced members, kindly, that blindly trusting a generated plan
 // can hurt the regiment: a stockpile snapshot is never guaranteed to be up to date, complete, or
@@ -36,7 +37,8 @@ function doubleHash(s: string): string {
 const DISMISS_PASSWORD_HASH = 'cf6b64de';
 
 const STRINGS = {
-  title: { en: '⚠️ Before you continue', fr: '⚠️ Un instant avant de continuer' },
+  title: { en: 'Before you continue', fr: 'Un instant avant de continuer' },
+  language: { en: 'Language', fr: 'Langue' },
   introSuffix: {
     en: "is part of our automatic generation tools. It's meant for experienced members who understand its limits.",
     fr: 'fait partie de nos outils de génération automatique. Ils sont pensés pour des membres expérimentés qui en connaissent les limites.',
@@ -108,38 +110,43 @@ const BACKDROP_ID = 'caution-notice-backdrop';
 
 function showCautionNotice(actionLabel: string, paragraphs: LocalizedText[], onProceed: () => void): void {
   let lang: 'en' | 'fr' = 'en';
+  const trigger = document.activeElement as HTMLElement | null;
 
   const backdrop = document.createElement('div');
   backdrop.id = BACKDROP_ID;
-  backdrop.className = 'fixed inset-0 bg-black/60 flex items-center justify-center z-[60]';
+  backdrop.className = 'work-dialog-host';
   backdrop.innerHTML = `
-    <div class="bg-gray-800 rounded-lg shadow-2xl p-6 w-120 max-w-[95vw]">
-      <div class="flex items-start justify-between gap-3 mb-2">
-        <p id="caution-notice-title" class="text-base font-semibold text-amber-400"></p>
-        <div class="flex rounded overflow-hidden border border-gray-600 shrink-0" title="Switch language">
-          <button id="caution-notice-lang-en" class="px-2 py-0.5 text-xs transition-colors">🇬🇧 EN</button>
-          <button id="caution-notice-lang-fr" class="px-2 py-0.5 text-xs transition-colors">🇫🇷 FR</button>
+    <dialog id="caution-notice-dialog" class="work-dialog caution-notice-dialog" aria-modal="true" aria-labelledby="caution-notice-title" aria-describedby="caution-notice-intro">
+      <header class="work-titlebar">
+        ${workWindowIcon('warning')}
+        <h2 id="caution-notice-title" tabindex="-1"></h2>
+        <div id="caution-notice-language" class="work-language" role="group">
+          <button type="button" id="caution-notice-lang-en">🇬🇧 EN</button>
+          <button type="button" id="caution-notice-lang-fr">🇫🇷 FR</button>
         </div>
+      </header>
+      <div class="work-scope"><p id="caution-notice-intro"></p></div>
+      <div class="work-list caution-notice-body">
+        <div id="caution-notice-paragraphs">
+          ${paragraphs.map((_, i) => `<p id="caution-notice-p-${i}"></p>`).join('')}
+        </div>
+        <p id="caution-notice-outro"></p>
       </div>
-      <p id="caution-notice-intro" class="text-sm text-gray-200 mb-3"></p>
-      <div id="caution-notice-paragraphs">
-        ${paragraphs.map((_, i) => `<p id="caution-notice-p-${i}" class="text-sm text-gray-300 mb-3"></p>`).join('')}
-      </div>
-      <p id="caution-notice-outro" class="text-sm text-gray-300 mb-4"></p>
-      <div class="flex items-center justify-between gap-3">
-        <div id="caution-notice-dismiss-zone" class="relative flex-1">
-          <button id="caution-notice-dismiss-link" class="inline-flex items-center gap-1.5 -ml-1.5 px-1.5 py-1 rounded text-xs text-gray-400 hover:text-gray-200 hover:bg-gray-700/50 transition-colors">
+      <footer class="work-footer caution-notice-footer">
+        <div id="caution-notice-dismiss-zone">
+          <button type="button" id="caution-notice-dismiss-link" aria-expanded="false" aria-controls="caution-notice-dismiss-popover">
             <span aria-hidden="true">🔒</span>
             <span id="caution-notice-dismiss-link-text" class="underline underline-offset-2"></span>
           </button>
         </div>
-        <div id="caution-notice-close-zone" class="text-right shrink-0">
-          <span id="caution-notice-countdown" class="text-xs text-gray-400"></span>
+        <div id="caution-notice-close-zone">
+          <span id="caution-notice-countdown" role="timer" aria-live="off"></span>
         </div>
-      </div>
-    </div>
+      </footer>
+    </dialog>
   `;
 
+  const dialog = backdrop.querySelector<HTMLDialogElement>('#caution-notice-dialog')!;
   const titleEl = backdrop.querySelector('#caution-notice-title') as HTMLElement;
   const introEl = backdrop.querySelector('#caution-notice-intro') as HTMLElement;
   const paragraphsEl = backdrop.querySelector('#caution-notice-paragraphs') as HTMLElement;
@@ -153,23 +160,40 @@ function showCautionNotice(actionLabel: string, paragraphs: LocalizedText[], onP
   let remainingSeconds = Math.ceil(READING_DELAY_MS / 1000);
   let countdownTimer: ReturnType<typeof setInterval> | undefined;
   let fadeInTimer: ReturnType<typeof setTimeout> | undefined;
+  let finished = false;
+  let untrap = () => {};
 
   const finish = (): void => {
-    window.removeEventListener('keydown', onKeydown);
+    if (finished) return;
+    finished = true;
+    window.removeEventListener('keydown', onKeydown, true);
+    untrap();
     if (countdownTimer !== undefined) clearInterval(countdownTimer);
     if (fadeInTimer !== undefined) clearTimeout(fadeInTimer);
+    if (dialog.open && typeof dialog.close === 'function') dialog.close();
     backdrop.remove();
+    if (trigger?.isConnected) trigger.focus({ preventScroll: true });
     onProceed();
   };
 
-  const onKeydown = (e: KeyboardEvent): void => {
-    if (e.key !== 'Escape') return;
+  const requestClose = (): void => {
     if (popoverEl) { closeDismissPopover(); return; }
     if (canProceed) finish();
   };
-  window.addEventListener('keydown', onKeydown);
+  const onKeydown = (e: KeyboardEvent): void => {
+    if (e.key !== 'Escape') return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    requestClose();
+  };
+  window.addEventListener('keydown', onKeydown, true);
+  dialog.addEventListener('cancel', event => { event.preventDefault(); requestClose(); });
+  dialog.addEventListener('click', event => {
+    if (event.target !== dialog) return;
+    const bounds = dialog.getBoundingClientRect();
+    if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) requestClose();
+  });
   backdrop.addEventListener('click', e => {
-    if (e.target === backdrop && canProceed) finish();
+    if (e.target === backdrop) requestClose();
   });
 
   // Re-applies the current language to every piece of text already on screen, without touching
@@ -205,8 +229,9 @@ function showCautionNotice(actionLabel: string, paragraphs: LocalizedText[], onP
     const closeBtn = closeZone.querySelector('#caution-notice-close');
     if (closeBtn) closeBtn.textContent = STRINGS.close[lang];
 
-    langEnBtn.className = `px-2 py-0.5 text-xs transition-colors ${lang === 'en' ? 'bg-blue-600 text-white' : 'bg-gray-700 hover:bg-gray-600 text-gray-300'}`;
-    langFrBtn.className = `px-2 py-0.5 text-xs transition-colors ${lang === 'fr' ? 'bg-blue-600 text-white' : 'bg-gray-700 hover:bg-gray-600 text-gray-300'}`;
+    backdrop.querySelector('#caution-notice-language')?.setAttribute('aria-label', STRINGS.language[lang]);
+    langEnBtn.setAttribute('aria-pressed', String(lang === 'en'));
+    langFrBtn.setAttribute('aria-pressed', String(lang === 'fr'));
   };
 
   langEnBtn.addEventListener('click', () => { lang = 'en'; applyTranslations(); });
@@ -220,7 +245,7 @@ function showCautionNotice(actionLabel: string, paragraphs: LocalizedText[], onP
       clearInterval(countdownTimer);
       canProceed = true;
       closeZone.innerHTML = `
-        <button id="caution-notice-close" class="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 rounded text-sm font-medium text-white opacity-0 transition-opacity duration-500"></button>
+        <button type="button" id="caution-notice-close" class="work-primary opacity-0 transition-opacity duration-500"></button>
       `;
       const closeBtn = closeZone.querySelector('#caution-notice-close') as HTMLButtonElement;
       closeBtn.addEventListener('click', finish);
@@ -241,29 +266,32 @@ function showCautionNotice(actionLabel: string, paragraphs: LocalizedText[], onP
   const closeDismissPopover = (): void => {
     popoverEl?.remove();
     popoverEl = null;
+    dismissZone.querySelector('#caution-notice-dismiss-link')?.setAttribute('aria-expanded', 'false');
+    dismissZone.querySelector<HTMLButtonElement>('#caution-notice-dismiss-link')?.focus();
   };
 
   const openDismissPopover = (): void => {
     if (popoverEl) return;
     popoverEl = document.createElement('div');
     popoverEl.id = 'caution-notice-dismiss-popover';
-    popoverEl.className = 'absolute bottom-full left-0 mb-2 z-10 w-64 max-w-[80vw] bg-gray-900 border border-gray-600 rounded-md shadow-lg p-2';
+    popoverEl.className = 'caution-notice-dismiss-popover';
     popoverEl.innerHTML = `
       <div class="flex items-center justify-between gap-2 mb-1.5">
-        <span class="inline-flex items-center gap-1.5 text-xs text-gray-400">
+        <label for="caution-notice-password" class="inline-flex items-center gap-1.5 text-xs text-gray-400">
           <span aria-hidden="true">🔒</span>
           <span id="caution-notice-password-hint"></span>
-        </span>
-        <button id="caution-notice-dismiss-cancel" class="text-gray-500 hover:text-gray-300 leading-none">✕</button>
+        </label>
+        <button type="button" id="caution-notice-dismiss-cancel" class="text-gray-500 hover:text-gray-300 leading-none">✕</button>
       </div>
       <div class="flex items-center gap-2">
         <input id="caution-notice-password" type="password" autocomplete="off"
           class="flex-1 min-w-0 px-2 py-1.5 bg-gray-950 border border-gray-600 rounded text-xs text-white focus:outline-none focus:border-blue-500" />
-        <button id="caution-notice-confirm-dismiss" class="px-2 py-1.5 bg-gray-700 hover:bg-gray-600 rounded text-xs text-white shrink-0"></button>
+        <button type="button" id="caution-notice-confirm-dismiss" class="px-2 py-1.5 bg-gray-700 hover:bg-gray-600 rounded text-xs text-white shrink-0"></button>
       </div>
-      <p id="caution-notice-dismiss-error" class="text-xs text-red-400 mt-1 h-4"></p>
+      <p id="caution-notice-dismiss-error" role="alert" class="text-xs text-red-400 mt-1 h-4"></p>
     `;
     dismissZone.appendChild(popoverEl);
+    dismissZone.querySelector('#caution-notice-dismiss-link')?.setAttribute('aria-expanded', 'true');
 
     const input = popoverEl.querySelector('#caution-notice-password') as HTMLInputElement;
     const error = popoverEl.querySelector('#caution-notice-dismiss-error') as HTMLElement;
@@ -278,7 +306,7 @@ function showCautionNotice(actionLabel: string, paragraphs: LocalizedText[], onP
       }
     };
     input.addEventListener('keydown', e => {
-      if (e.key === 'Enter') attempt();
+      if (e.key === 'Enter') { e.preventDefault(); attempt(); }
     });
     popoverEl.querySelector('#caution-notice-confirm-dismiss')?.addEventListener('click', attempt);
     popoverEl.querySelector('#caution-notice-dismiss-cancel')?.addEventListener('click', closeDismissPopover);
@@ -290,6 +318,9 @@ function showCautionNotice(actionLabel: string, paragraphs: LocalizedText[], onP
 
   applyTranslations();
   document.body.appendChild(backdrop);
+  untrap = trapDialogFocus(dialog);
+  if (typeof dialog.showModal === 'function') dialog.showModal(); else dialog.setAttribute('open', '');
+  titleEl.focus({ preventScroll: true });
 }
 
 function escapeHtml(s: string): string {

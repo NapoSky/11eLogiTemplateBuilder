@@ -245,9 +245,7 @@ export class FacilitiesView {
               <section class="fc-objective-editor" aria-labelledby="fc-objectives-title" data-fc-objectives>
                 <div class="fc-objective-header">
                   <div class="fc-objective-heading"><h3 id="fc-objectives-title">Objectives</h3><span>${mission.objectives.length}</span></div>
-                  <div class="fc-objective-actions"><div class="fc-faction"><span>Faction</span><div role="group" aria-label="Faction" class="flex gap-1">
-                    ${(['all', 'warden', 'colonial'] as const).map(faction => `<button type="button" data-fc-faction="${faction}" aria-pressed="${mission.faction === faction}" class="px-3 py-1.5 rounded text-xs ${mission.faction === faction ? 'bg-blue-600 text-white' : 'bg-gray-700 text-gray-300 hover:bg-gray-600'}">${faction === 'all' ? 'All' : faction === 'warden' ? 'Warden' : 'Colonial'}</button>`).join('')}
-                  </div></div><button id="fc-add-objective" type="button" data-fc-action="toggle-picker" aria-haspopup="dialog" aria-controls="fc-picker-panel" class="${button}">+ Add objective</button></div>
+                  <div class="fc-objective-actions"><button id="fc-add-objective" type="button" data-fc-action="toggle-picker" aria-haspopup="dialog" aria-controls="fc-picker-panel" class="${button}">+ Add objective</button></div>
                 </div>
                 <div class="fc-objectives-list">${mission.objectives.map((goal, index) => {
                   const item = this.catalog!.items.find(item => item.id === goal.itemId);
@@ -371,7 +369,7 @@ export class FacilitiesView {
       (this.objectiveGroup === 'All' || this.itemGroup(item) === this.objectiveGroup) && this.itemLabel(item).toLowerCase().includes(query))
       .sort((a, b) => a.name.localeCompare(b.name, 'en'));
     return `<p class="text-xs text-gray-400 mb-2" aria-live="polite">${candidates.length} ${candidates.length === 1 ? 'item' : 'items'} · Click an item to add it</p>
-      <div class="max-h-56 overflow-y-auto overscroll-contain pr-1" aria-label="Available objectives">
+      <div data-fc-dialog-list class="max-h-56 overflow-y-auto overscroll-contain pr-1" aria-label="Available objectives">
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
           ${candidates.map((item, index) => {
             const quantity = this.workspace.mission.objectives.filter(goal => goal.itemId === item.id).reduce((sum, goal) => sum + goal.quantity, 0);
@@ -395,16 +393,22 @@ export class FacilitiesView {
   }
 
   private renderObjectivePicker(): string {
+    const selectedFaction = this.workspace.mission.faction;
     return `<dialog id="fc-picker-panel" data-fc-dialog="picker" aria-labelledby="fc-picker-title" class="fc-picker-dialog">
-      <header><h3 id="fc-picker-title">Add objective</h3><button type="button" id="fc-close-picker" data-fc-action="close-dialog" aria-label="Close item selection">×</button></header>
-      <div class="fc-picker-body">
+      <header class="work-titlebar">${workWindowIcon('clipboard')}<div><h3 id="fc-picker-title">Add objective</h3></div><button type="button" id="fc-close-picker" data-fc-action="close-dialog" aria-label="Close item selection">×</button></header>
+      <div class="work-scope fc-picker-scope">
         <label for="fc-search" class="sr-only">Search objectives</label>
         <input id="fc-search" type="search" autofocus value="${html(this.search)}" placeholder="Search vehicles, equipment or materials…" class="${field}">
-        <div role="group" aria-label="Objective category" class="flex flex-wrap gap-1 mt-2">
-          ${objectiveGroups.map(group => `<button type="button" id="fc-filter-${group}" data-fc-group="${group}" aria-pressed="${this.objectiveGroup === group}" class="px-2 py-1 text-xs rounded ${this.objectiveGroup === group ? 'bg-blue-600 text-white' : 'bg-gray-700 hover:bg-gray-600 text-gray-300'}">${group}</button>`).join('')}
+        <div class="fc-picker-filters">
+          <div class="fc-picker-filter"><span>Faction</span><div role="group" aria-label="Faction" class="flex flex-wrap gap-1">
+            ${(['all', 'warden', 'colonial'] as const).map(faction => `<button type="button" id="fc-faction-${faction}" data-fc-faction="${faction}" aria-pressed="${selectedFaction === faction}" class="px-3 py-1.5 rounded text-xs ${selectedFaction === faction ? 'bg-blue-600 text-white' : 'bg-gray-700 text-gray-300 hover:bg-gray-600'}">${faction === 'all' ? 'All' : faction === 'warden' ? 'Warden' : 'Colonial'}</button>`).join('')}
+          </div></div>
+          <div class="fc-picker-filter"><span>Category</span><div role="group" aria-label="Objective category" class="flex flex-wrap gap-1">
+            ${objectiveGroups.map(group => `<button type="button" id="fc-filter-${group}" data-fc-group="${group}" aria-pressed="${this.objectiveGroup === group}" class="px-2 py-1 text-xs rounded ${this.objectiveGroup === group ? 'bg-blue-600 text-white' : 'bg-gray-700 hover:bg-gray-600 text-gray-300'}">${group}</button>`).join('')}
+          </div></div>
         </div>
-        <div id="fc-picker" class="mt-2">${this.renderPicker()}</div>
       </div>
+      <div class="fc-picker-body"><div id="fc-picker">${this.renderPicker()}</div></div>
     </dialog>`;
   }
 

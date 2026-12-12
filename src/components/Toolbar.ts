@@ -220,7 +220,7 @@ export class Toolbar {
       <dialog id="help-modal" class="work-dialog help-work-dialog hidden" aria-labelledby="help-title">
         <header id="help-titlebar" class="work-titlebar modal-titlebar" data-modal-move tabindex="0">
           ${workWindowIcon('help')}<div><h2 id="help-title">Help &amp; shortcuts</h2><p id="help-subtitle">Find the steps for your workspace</p></div>
-          <div class="help-title-actions"><div class="help-language" role="group" aria-label="Language">
+          <div class="help-title-actions"><div class="work-language" role="group" aria-label="Language">
             <button type="button" id="btn-help-lang-en" aria-pressed="${this.helpLang === 'en'}">🇬🇧 EN</button>
             <button type="button" id="btn-help-lang-fr" aria-pressed="${this.helpLang === 'fr'}">🇫🇷 FR</button>
           </div><button type="button" id="btn-close-help" aria-label="Close help">×</button></div>
@@ -299,7 +299,7 @@ export class Toolbar {
             <ol class="space-y-2 text-gray-400">
               <li><span class="text-blue-400 font-semibold">1.</span> ${fr ? 'Ouvrez Load Stockpile CSV, collez les relevés successifs (Ctrl+V) ou ajoutez plusieurs fichiers. Vérifiez les rôles par dépôt, puis importez le lot. Les doublons et relevés anciens sont signalés.' : 'Open Load Stockpile CSV, paste successive exports (Ctrl+V) or add several files. Check each depot’s role, then import the batch. Duplicates and older snapshots are flagged.'}</li>
               <li><span class="text-blue-400 font-semibold">2.</span> ${fr ? 'Les sources affichent tous les dépôts, les noms des stockpiles et la date du relevé le plus ancien. Cliquez sur un dépôt ou sur Manage pour modifier son nom, son rôle Backline / Main / Front ou les relevés inclus.' : 'Sources show every depot, its stockpile names and its oldest recorded snapshot date. Click a depot or Manage to edit its name, Backline / Main / Front role, or included snapshots.'}</li>
-              <li><span class="text-blue-400 font-semibold">3.</span> <span class="text-gray-200">MPF production needs</span> ${fr ? 'compare les stocks hors Front au template. Generate Todolist montre le résultat Discord et permet de modifier le titre avant de copier.' : 'compares non-Front stock against the template. Generate Todolist shows the Discord result and lets you edit its title before copying.'}</li>
+              <li><span class="text-blue-400 font-semibold">3.</span> <span class="text-gray-200">Production needs</span> ${fr ? 'compare les stocks hors Front au template. Generate Todolist propose deux onglets MPF / Factory avec des aperçus Discord indépendants. Modifiez le titre et copiez le texte de l’onglet affiché. La Factory arrondit aux commandes de quatre caisses, avec un multiplicateur par objet.' : 'compares non-Front stock against the template. Generate Todolist has MPF / Factory tabs with independent Discord previews. Edit the title and copy the active tab’s text. Factory rounds up to four-crate orders, with one multiplier per item.'}</li>
               <li><span class="text-blue-400 font-semibold">4.</span> <span class="text-gray-200">Transport planning</span> ${fr ? 'compare les dépôts au Main. Les filtres et la readiness utilisent ses objectifs.' : 'compares depots against the Main depot. Filters and readiness use its targets.'}</li>
               <li><span class="text-blue-400 font-semibold">5.</span> <span class="text-gray-200">Prepare transport</span> ${fr ? ': choisissez chaque route, planifiez-la automatiquement ou saisissez le chargement par trajet, puis ajoutez-la. Les routes précédentes restent dans la même liste.' : ': choose each route, plan it automatically or enter its load per trip, then add it. Previous routes remain in the same list.'}</li>
             </ol>
@@ -524,6 +524,7 @@ export class Toolbar {
     if (!dialog) return;
     const fr = this.helpLang === 'fr';
     dialog.lang = this.helpLang;
+    dialog.querySelector('.work-language')!.setAttribute('aria-label', fr ? 'Langue' : 'Language');
     dialog.querySelector('.help-topics')!.setAttribute('aria-label', fr ? 'Rubriques d’aide' : 'Help topics');
     dialog.querySelector('#help-body')!.setAttribute('aria-label', fr ? 'Guide de l’espace de travail' : 'Workspace guide');
     dialog.querySelector('#help-shortcuts')!.setAttribute('aria-label', fr ? 'Raccourcis clavier' : 'Keyboard shortcuts');
