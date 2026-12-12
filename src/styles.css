@@ -158,7 +158,17 @@ html { scrollbar-color: var(--ui-scroll-thumb) var(--ui-scroll-track); scrollbar
 .local-data-dialog[open] { display: flex; flex-direction: column; }
 .local-data-dialog::backdrop { background: #030810b3; }
 .local-data-explanation { padding: 12px 18px; font-size: 12px; color: var(--ui-muted); flex-shrink: 0; }
-.local-data-rows { min-height: 0; overflow: auto; padding: 0 18px 6px; }
+.local-data-content { min-height: 0; overflow: auto; padding: 0 18px 6px; }
+.local-data-rows { min-height: 0; }
+.local-saved-title, .clear-confirmation-settings h3 { font-size: 15px; font-weight: 600; }
+.clear-confirmation-settings { padding: 0 0 18px; margin-bottom: 16px; border-bottom: 1px solid var(--ui-line); }
+.clear-confirmation-settings > p { margin-top: 6px; font-size: 12px; line-height: 1.5; color: var(--ui-muted); }
+.clear-confirmation-settings [role="alert"] { color: #ffe4a3; }
+.clear-confirmation-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 12px 20px; margin-top: 14px; }
+.clear-confirmation-options label, .ui-confirm-preference { display: flex; align-items: flex-start; gap: 10px; font-size: 13px; line-height: 1.5; cursor: pointer; }
+.clear-confirmation-options input, .ui-confirm-preference input { flex-shrink: 0; margin-top: 3px; accent-color: #80b4ff; width: 16px; height: 16px; }
+.clear-confirmation-options small, .ui-confirm-preference small { display: block; font-size: 12px; color: var(--ui-muted); }
+.clear-confirmation-options input:focus-visible, .ui-confirm-preference input:focus-visible { outline: 2px solid #80b4ff; outline-offset: 3px; }
 .local-workspace { padding: 12px 0; }
 .local-workspace + .local-workspace { border-top: 1px solid var(--ui-line); }
 .local-workspace > header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
@@ -386,7 +396,7 @@ button.template-load-choice:hover { border-color: #80b4ff; background: #263d59; 
 .source-caption > div { display: flex; align-items: center; gap: 12px; }
 .source-caption span { color: var(--ui-muted); }
 #btn-stockpile-about { color: var(--ui-muted); font-size: 12px; text-decoration: underline; text-underline-offset: 3px; }
-.source-roles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; align-items: start; }
+.source-roles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; align-items: stretch; }
 .source-role { min-width: 0; padding: 10px 12px; border: 1px solid var(--ui-line); border-radius: 6px; background: var(--ui-panel); }
 .source-role[data-source-role="backline"] { border-color: color-mix(in srgb, var(--color-lime-400, #a3e635) 55%, var(--ui-line)); }
 .source-role[data-source-role="intermediate"] { border-color: color-mix(in srgb, var(--color-amber-400, #fbbf24) 55%, var(--ui-line)); }
@@ -397,8 +407,7 @@ button.template-load-choice:hover { border-color: #80b4ff; background: #263d59; 
 .source-depots-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); gap: 12px; }
 .source-depot { display: flex; flex-direction: column; gap: 7px; min-width: 0; }
 .source-depot + .source-depot { border-left: 1px solid var(--ui-line); padding-left: 12px; }
-.source-depot-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 3px 12px; flex-wrap: wrap; }
-.source-multiple-depots .source-depot-heading { flex-direction: column; align-items: flex-start; }
+.source-depot-heading { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; }
 .source-depot-name { font-size: 13px; font-weight: 600; text-align: left; color: var(--ui-text); overflow-wrap: anywhere; }
 .source-depot-name:hover { text-decoration: underline; text-underline-offset: 3px; }
 .source-date { font-size: 12px; line-height: 17px; color: var(--ui-muted); }
@@ -634,6 +643,7 @@ button.template-load-choice:hover { border-color: #80b4ff; background: #263d59; 
 .ui-confirm-header h2 { font-size: 18px; font-weight: 600; }
 .ui-confirm-header button { width: 30px; height: 30px; font-size: 20px; flex-shrink: 0; }
 .ui-confirm-message { padding: 18px; font-size: 14px; line-height: 1.6; overflow-wrap: anywhere; }
+.ui-confirm-preference { padding: 0 18px 18px; }
 .ui-confirm-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; padding: 12px 18px; border-top: 1px solid var(--ui-line); }
 .ui-confirm-actions button { min-height: 34px; padding: 6px 12px; border: 1px solid #486580; border-radius: 6px; font-size: 12px; }
 .ui-confirm-actions #confirm-dialog-cancel { background: var(--ui-raised); color: var(--ui-text); }

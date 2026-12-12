@@ -1,4 +1,5 @@
 import { LOCAL_DATA_EVENT, readLocalData, type LocalDataRow } from '../services/localData';
+import { CLEAR_CONFIRMATIONS, isClearConfirmationSkipped, setClearConfirmationSkipped } from '../services/clearConfirmations';
 const html = (value: string) => value.replace(/[&<>"']/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[character]!));
 const fullDate = (value: string) => new Date(value).toLocaleString('en-GB', { year: 'numeric', month: 'short', day: '2-digit', hour: '2-digit', minute: '2-digit' });
 const workspaces = [
@@ -27,6 +28,10 @@ export class LocalDataPanel {
   }
   private refresh(): void {
     if (!this.dialog) return;
+    this.dialog.querySelectorAll<HTMLInputElement>('[data-clear-confirmation]').forEach(input => {
+      const action = CLEAR_CONFIRMATIONS.find(action => action.id === input.dataset.clearConfirmation);
+      if (action) input.checked = !isClearConfirmationSkipped(action.id);
+    });
     const body = this.dialog.querySelector<HTMLElement>('[data-local-rows]')!;
     const scroll = body.scrollTop;
     const rows = readLocalData();
@@ -69,10 +74,27 @@ export class LocalDataPanel {
     this.dialog = dialog;
     dialog.className = 'local-data-dialog';
     dialog.setAttribute('aria-labelledby', 'local-data-title');
-    dialog.innerHTML = `<header class="ui-confirm-header"><h2 id="local-data-title">Saved work</h2><button type="button" data-local-close aria-label="Close saved work">×</button></header>
+    dialog.innerHTML = `<header class="ui-confirm-header"><h2 id="local-data-title">Settings &amp; data</h2><button type="button" data-local-close aria-label="Close settings and data">×</button></header>
       <p class="local-data-explanation">Stored in this browser on this device.</p>
-      <div data-local-rows class="local-data-rows" tabindex="0" aria-label="Your saved workspaces"></div>
+      <div class="local-data-content">
+        <section class="clear-confirmation-settings" aria-labelledby="clear-confirmations-title">
+          <h3 id="clear-confirmations-title">Clear confirmations</h3>
+          <p>Ask before clearing the selected actions. Uncheck an action to clear it immediately. Undo remains available until you reload.</p>
+          <div class="clear-confirmation-options">${CLEAR_CONFIRMATIONS.map(action => `<label><input type="checkbox" data-clear-confirmation="${action.id}"><span>${action.label}<small>${action.detail}</small></span></label>`).join('')}</div>
+          <p data-confirmation-error role="alert" hidden>Could not save this setting. Please try again.</p>
+        </section>
+        <h3 class="local-saved-title">Saved work</h3>
+        <div data-local-rows class="local-data-rows" tabindex="0" aria-label="Your saved workspaces"></div>
+      </div>
       <footer class="local-data-footer"><span data-local-notes></span><button type="button" data-local-close>Done</button></footer>`;
+    dialog.addEventListener('change', event => {
+      const input = event.target as HTMLInputElement;
+      const action = CLEAR_CONFIRMATIONS.find(action => action.id === input.dataset.clearConfirmation);
+      if (!action) return;
+      const saved = setClearConfirmationSkipped(action.id, !input.checked);
+      dialog.querySelector<HTMLElement>('[data-confirmation-error]')!.hidden = saved;
+      this.refresh();
+    });
     const close = () => { if (!this.dialog) return; this.dialog = null; dialog.remove(); if (this.trigger?.isConnected) this.trigger.focus({ preventScroll: true }); };
     dialog.addEventListener('cancel', event => { event.preventDefault(); close(); });
     dialog.addEventListener('keydown', event => { if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); close(); } });

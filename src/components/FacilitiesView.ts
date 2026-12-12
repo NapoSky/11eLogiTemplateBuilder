@@ -78,7 +78,7 @@ export class FacilitiesView {
   };
   private onClear = async () => {
     const generation = this.generation;
-    if (await confirmDialog('Clear this facility mission? Your facility profile will be kept.', { title: 'Clear facility mission', confirmLabel: 'Clear mission', variant: 'danger' }) && this.container && generation === this.generation) {
+    if (await confirmDialog('Clear this facility mission? Your facility profile will be kept.', { title: 'Clear facility mission', confirmLabel: 'Clear mission', variant: 'danger', clearAction: 'facility-mission' }) && this.container && generation === this.generation) {
       this.withUndo('Clear facility mission', () => { this.workspace.mission = emptyFacilityMission(); this.activeDialog = null; this.save(); });
     }
   };
@@ -732,6 +732,7 @@ export class FacilitiesView {
           ? 'Clear all stock allocated to this task force, including items hidden by filters? Recipes and pipeline connections will be kept.'
           : 'Reset all facility recipes to defaults, including items hidden by filters? Allocated stock and pipeline connections will be kept.', {
           title: stock ? 'Clear allocated stock' : 'Reset facility recipes', confirmLabel: stock ? 'Clear stock' : 'Reset recipes', variant: 'danger',
+          clearAction: stock ? 'facility-stock' : 'facility-recipes',
         });
         if (confirmed && this.container && generation === this.generation && this.activeDialog === kind) {
           this.withUndo(stock ? 'Clear allocated stock' : 'Reset facility recipes', () => {

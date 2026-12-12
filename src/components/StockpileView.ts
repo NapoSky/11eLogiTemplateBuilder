@@ -99,12 +99,16 @@ interface ComparisonResult {
 
 type CsvEntry = StockpileSnapshot;
 type DepotGroup = { name: string; role: DepotRole; entries: CsvEntry[] };
-interface TransportDraft {
-  context: string; sourceName: string; destinationName: string; mode: TransportMode; trainCars: number;
+interface TransportPlanState {
+  sourceName: string; destinationName: string; mode: TransportMode; trainCars: number;
   globalNotes: string; routeNotes: Array<[string, string]>; quantities: Array<[string, number]>;
   plannedRoutes: TransportRoute[]; preAutoFillSnapshot: TransportRoute[] | null;
-  showPlannedLoadMeter: boolean; categoryFilter: CargoKind | IconCategory | 'all';
-  itemSearch: string; exclusionsPanelOpen: boolean; notesOpen: boolean;
+  showPlannedLoadMeter: boolean; notesOpen: boolean;
+}
+interface TransportDraft extends TransportPlanState {
+  context: string; categoryFilter: CargoKind | IconCategory | 'all';
+  itemSearch: string; exclusionsPanelOpen: boolean;
+  preClearSnapshot: TransportPlanState | null;
 }
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -2270,7 +2274,14 @@ export class StockpileView {
     let plannedRoutes: TransportRoute[] = sameContext ? JSON.parse(JSON.stringify(draft!.plannedRoutes)) : [];
     // Snapshot pris juste avant un "Plan automatically", pour pouvoir tout annuler en un clic plutôt que ligne par ligne.
     let preAutoFillSnapshot: TransportRoute[] | null = sameContext ? JSON.parse(JSON.stringify(draft!.preAutoFillSnapshot)) : null;
+    let preClearSnapshot: TransportPlanState | null = sameContext && draft?.preClearSnapshot ? JSON.parse(JSON.stringify(draft.preClearSnapshot)) : null;
     const routeNotes = new Map<string, string>(draft?.routeNotes ?? []);
+    const hasClearablePlan = () => plannedRoutes.length > 0 || [...quantities.values()].some(quantity => quantity > 0)
+      || Boolean(globalNotes) || [...routeNotes.values()].some(Boolean);
+    const capturePlan = (): TransportPlanState => JSON.parse(JSON.stringify({
+      sourceName, destinationName, mode, trainCars, globalNotes, routeNotes: [...routeNotes], quantities: [...quantities],
+      plannedRoutes, preAutoFillSnapshot, showPlannedLoadMeter, notesOpen,
+    }));
     const directCargoNames = this.getDirectCargoNames();
     // Classe chaque item par catégorie de jeu (Small Arms, Heavy Arms...) via le catalogue d'icônes déjà chargé.
     const itemCategoryLookup = new Map<string, string>();
@@ -2292,6 +2303,8 @@ export class StockpileView {
       'Heavy Explosive Powder',
       'Refined Materials',
       'Basic Materials',
+      'Explosive Powder',
+      'Diesel',
     ];
     // Catalogue complet des noms d'items connus, pour proposer des suggestions plutôt que d'imposer une saisie exacte.
     const allKnownItemNames = [...new Set(store.icons.map(icon => icon.displayName))]
@@ -2414,18 +2427,10 @@ export class StockpileView {
       const capacity = mission.mode === 'container' ? usedSlots : perTripCapacity * tripCount;
       const containerBins = packShippingContainers(mission.cargo);
       const slots = Array.from({ length: capacity }, (_, index) => {
-        // Un véhicule au-delà du premier ne provient pas de la saisie manuelle mais de la mise à
-        // l'échelle automatique (quantité > capacité d'un seul véhicule) : on le distingue par une
-        // autre couleur (bleu) plutôt que d'afficher un simple conteneur "plein" classique. Ne
-        // s'applique pas en mode 'container', qui n'a pas de notion de véhicule/voyage.
-        const isUpscaledVehicle = mission.mode !== 'container' && Math.floor(index / perTripCapacity) > 0;
         if (index < directSlots) {
           const item = directSlotItems[index];
           const tooltip = item ? `${item.itemName} (${directKindLabel(item.kind as CargoKind)})` : '';
-          const colors = isUpscaledVehicle
-            ? 'border-blue-600 bg-blue-950/40 text-blue-300'
-            : 'border-cyan-700 bg-cyan-950/50 text-cyan-300';
-          return `<span class="grid min-h-10 cursor-help place-items-center rounded border ${colors} px-1 text-center text-[10px]" data-tooltip="${escapeHtml(tooltip)}">Shippable</span>`;
+          return `<span class="grid min-h-10 cursor-help place-items-center rounded border border-cyan-700 bg-cyan-950/50 text-cyan-300 px-1 text-center text-[10px]" data-tooltip="${escapeHtml(tooltip)}">Shippable</span>`;
         }
         const containerIndex = index - directSlots;
         if (containerIndex < containerSlots) {
@@ -2435,9 +2440,7 @@ export class StockpileView {
           const tooltip = bin.map(entry => `${entry.quantity} ${entry.itemName}`).join('\n');
           const colors = isPartial
             ? 'border-amber-600 bg-amber-950/40 text-amber-300'
-            : isUpscaledVehicle
-              ? 'border-blue-600 bg-blue-950/40 text-blue-300'
-              : 'border-green-700 bg-green-950/40 text-green-300';
+            : 'border-green-700 bg-green-950/40 text-green-300';
           return `<span class="grid min-h-10 cursor-help place-items-center rounded border ${colors} px-1 text-center text-[10px]" data-tooltip="${escapeHtml(tooltip)}">${quantity}/60<br>crates</span>`;
         }
         return '<span class="grid min-h-10 place-items-center rounded border border-gray-700 bg-gray-900/40 px-1 text-center text-[10px] text-gray-600">Empty</span>';
@@ -2469,6 +2472,18 @@ export class StockpileView {
     modal.appendChild(panel);
     document.body.appendChild(modal);
     const movement = attachModalMovement(panel);
+    // Undo Clear is available until the next edit to the plan or its route/cargo settings.
+    const discardClearUndo = () => {
+      preClearSnapshot = null;
+      const undo = panel.querySelector<HTMLButtonElement>('#transport-undo-clear');
+      if (undo) undo.hidden = true;
+    };
+    for (const kind of ['input', 'change']) panel.addEventListener(kind, event => {
+      if ((event.target as HTMLElement).matches('.transport-qty, #transport-global-notes, #transport-route-notes, #transport-source, #transport-destination, #transport-mode, #transport-train-cars, .transport-exclusion-toggle')) discardClearUndo();
+    }, true);
+    panel.addEventListener('click', event => {
+      if ((event.target as HTMLElement).closest('#transport-add-line, .transport-remove-line, #transport-auto-fill-all, #transport-auto-fill-gap, #transport-undo-auto-fill, #transport-reset-exclusions, .transport-exclusion-suggestion, .transport-remove-custom-exclusion')) discardClearUndo();
+    }, true);
 
     // Tooltip custom (thème sombre, positionné dynamiquement) pour remplacer le tooltip natif du navigateur.
     const tooltip = document.createElement('div');
@@ -2548,27 +2563,8 @@ export class StockpileView {
         const gap = stock + inboundQuantity - row.targetQty;
         return Math.abs(gap) < 1e-10 ? 0 : gap;
       };
-      // Largest quantity of `targetItem` that fills this single trip to capacity alongside the
-      // other rows already filled in.
-      const computeMaxQuantityFor = (targetItem: TransportCargoItem): number => {
-        const targetKey = cargoKey(targetItem);
-        const otherCargo = available
-          .filter(other => cargoKey(other) !== targetKey)
-          .map(other => ({ ...other, quantity: quantities.get(cargoKey(other)) ?? 0 }))
-          .filter(other => other.quantity > 0);
-        const otherContainerCrates = otherCargo
-          .filter(other => other.kind === 'container-crate')
-          .reduce((total, other) => total + other.quantity, 0);
-        const otherDirectSlots = otherCargo
-          .filter(other => other.kind !== 'container-crate')
-          .reduce((total, other) => total + other.quantity, 0);
-        const capacity = transportSlotsPerTrip({ mode, tripCount: 1, trainCars, cargo: [] });
-        const maxAddable = targetItem.kind === 'container-crate'
-          ? Math.max(0, Math.max(0, capacity - otherDirectSlots) * 60 - otherContainerCrates)
-          : Math.max(0, capacity - otherDirectSlots - Math.ceil(otherContainerCrates / 60));
-        return Math.max(0, Math.min(targetItem.quantity, maxAddable));
-      };
-      // Quantité qui comble tout juste le manque à destination (capée par ce qui tient dans ce voyage) ; 0 si la destination n'est pas en manque.
+      // Fill the destination shortage up to unreserved source stock. The draft derives
+      // the required vehicle count from the full load, including the other cargo rows.
       const computeFitQuantityFor = (targetItem: TransportCargoItem): number => {
         let gap = destinationGapFor(targetItem.itemName);
         if (gap === null || gap >= 0) return 0;
@@ -2579,7 +2575,7 @@ export class StockpileView {
             .reduce((sum, other) => sum + (cargoEquivalent({ ...other, quantity: quantities.get(cargoKey(other)) ?? 0 }) ?? 0), 0);
         }
         const needed = this.getQuantityMode() === 'legacy' ? Math.max(0, -gap) : Math.max(0, Math.ceil(-gap / factor - 1e-10));
-        return Math.min(needed, computeMaxQuantityFor(targetItem));
+        return Math.min(needed, targetItem.quantity);
       };
       const formatGapDisplay = (gap: number | null): string => gap === null
         ? '<span class="text-gray-600">—</span>'
@@ -2624,7 +2620,7 @@ export class StockpileView {
         return itemCategoryLookup.get(item.itemName.toLowerCase()) === category;
       };
       const renderCargoRow = (item: TransportCargoItem): string => {
-        const maxPerTrip = item.quantity;
+        const maxQuantity = item.quantity;
         const gap = destinationGapFor(item.itemName);
         const fitQuantity = computeFitQuantityFor(item);
         return `<tr>
@@ -2634,11 +2630,11 @@ export class StockpileView {
           <td class="transport-gap-cell px-1.5 sm:px-3 py-2 text-right tabular-nums">${formatGapDisplay(gap)}</td>
           <td class="px-1.5 sm:px-3 py-2">
             <div class="flex items-center justify-end gap-1">
-              <input class="transport-qty w-full min-w-0 bg-gray-900 border border-gray-700 rounded px-1.5 sm:px-2 py-1 text-right text-gray-200" data-cargo-key="${escapeHtml(cargoKey(item))}" type="number" min="0" max="${maxPerTrip}" value="${quantities.get(cargoKey(item)) ?? 0}" />
+              <input class="transport-qty w-full min-w-0 bg-gray-900 border border-gray-700 rounded px-1.5 sm:px-2 py-1 text-right text-gray-200" data-cargo-key="${escapeHtml(cargoKey(item))}" type="number" min="0" max="${maxQuantity}" value="${quantities.get(cargoKey(item)) ?? 0}" />
               ${fitQuantity > 0
                 ? `<button class="transport-qty-fit shrink-0 px-2 py-1 text-[10px] font-medium rounded bg-emerald-700 hover:bg-emerald-600 text-white" data-cargo-key="${escapeHtml(cargoKey(item))}" title="Load just enough to fill the gap at destination (${fitQuantity})">Fit</button>`
                 : `<span class="shrink-0 px-2 py-1 text-[10px] font-medium rounded invisible" aria-hidden="true">Fit</span>`}
-              <button class="transport-qty-max shrink-0 px-2 py-1 text-[10px] font-medium rounded bg-blue-700 hover:bg-blue-600 text-white" data-cargo-key="${escapeHtml(cargoKey(item))}" title="Load the most that still fits in this transport">Max</button>
+              <button class="transport-qty-max shrink-0 px-2 py-1 text-[10px] font-medium rounded bg-blue-700 hover:bg-blue-600 text-white" data-cargo-key="${escapeHtml(cargoKey(item))}" title="Load all remaining stock of this item">Max</button>
             </div>
           </td>
         </tr>`;
@@ -2680,7 +2676,7 @@ export class StockpileView {
             const item = available.find(candidate => cargoKey(candidate) === key);
             const input = button.closest('td')?.querySelector<HTMLInputElement>('.transport-qty') ?? null;
             if (!key || !item || !input) return;
-            const quantity = computeMaxQuantityFor(item);
+            const quantity = item.quantity;
             quantities.set(key, quantity);
             input.value = String(quantity);
             input.dispatchEvent(new Event('input'));
@@ -2920,7 +2916,7 @@ export class StockpileView {
               </section>
             </div>
           </div>
-          <footer class="work-footer"><div class="transport-footer-summary"><span>Draft kept during this session</span><p id="transport-summary" class="text-xs text-gray-500">${allMissions.reduce((total, item) => total + item.cargo.reduce((cargoTotal, cargo) => cargoTotal + cargo.quantity, 0), 0)} units planned across ${allMissions.reduce((total, item) => total + (item.mode === 'container' ? usedTransportSlots(item) : item.tripCount), 0)} actions</p></div><button id="transport-copy" ${!fits ? 'disabled' : ''} class="work-primary disabled:opacity-40 disabled:cursor-not-allowed">Copy list</button></footer>
+          <footer class="work-footer"><div class="transport-footer-summary"><span>Draft kept during this session</span><p id="transport-summary" class="text-xs text-gray-500">${allMissions.reduce((total, item) => total + item.cargo.reduce((cargoTotal, cargo) => cargoTotal + cargo.quantity, 0), 0)} units planned across ${allMissions.reduce((total, item) => total + (item.mode === 'container' ? usedTransportSlots(item) : item.tripCount), 0)} actions</p></div><button id="transport-undo-clear" type="button" ${preClearSnapshot ? '' : 'hidden'}>Undo Clear</button><button id="transport-clear" type="button" class="work-danger disabled:opacity-40 disabled:cursor-not-allowed" ${hasClearablePlan() ? '' : 'disabled'} title="Clear all planned routes, draft quantities and notes">Clear</button><button id="transport-copy" ${!fits ? 'disabled' : ''} class="work-primary disabled:opacity-40 disabled:cursor-not-allowed">Copy list</button></footer>
       `;
 
       panel.append(tooltip);
@@ -2942,6 +2938,7 @@ export class StockpileView {
         const loadFits = missionFits(currentMission) && currentMission.cargo.length > 0;
         const addButton = modal.querySelector<HTMLButtonElement>('#transport-add-line');
         const copyButton = modal.querySelector<HTMLButtonElement>('#transport-copy');
+        const clearButton = modal.querySelector<HTMLButtonElement>('#transport-clear');
         const capacityLabel = modal.querySelector<HTMLElement>('#transport-current-capacity');
         const meter = modal.querySelector<HTMLElement>('#transport-load-meter');
         const preview = modal.querySelector<HTMLTextAreaElement>('#transport-preview');
@@ -2959,6 +2956,7 @@ export class StockpileView {
         const rendered = panel.querySelector<HTMLElement>('#transport-rendered-preview');
         if (rendered) rendered.innerHTML = renderDiscordPreviewHtml(currentDiscordText);
         if (summary) summary.textContent = `${units} units planned across ${actions} action${actions !== 1 ? 's' : ''}`;
+        if (clearButton) clearButton.disabled = !hasClearablePlan();
         if (copyButton) {
           copyButton.disabled = !currentFits;
           copyButton.className = 'work-primary disabled:opacity-40 disabled:cursor-not-allowed';
@@ -2966,6 +2964,31 @@ export class StockpileView {
       };
 
       modal.querySelector('#transport-close')?.addEventListener('click', () => close());
+      modal.querySelector('#transport-clear')?.addEventListener('click', async () => {
+        if (!await confirmDialog('Clear every planned transport route, draft quantity and note? Imported stocks and cargo exclusions will be kept.', {
+          title: 'Clear transport plan', confirmLabel: 'Clear', variant: 'danger', clearAction: 'transport-plan',
+        }) || !panel.isConnected) return;
+        preClearSnapshot = capturePlan();
+        plannedRoutes = [];
+        quantities = new Map();
+        globalNotes = '';
+        routeNotes.clear();
+        preAutoFillSnapshot = null;
+        showPlannedLoadMeter = false;
+        notesOpen = false;
+        renderModal();
+        panel.querySelector<HTMLButtonElement>('#transport-undo-clear')?.focus();
+      });
+      modal.querySelector('#transport-undo-clear')?.addEventListener('click', () => {
+        if (!preClearSnapshot) return;
+        const saved = preClearSnapshot;
+        preClearSnapshot = null;
+        ({ sourceName, destinationName, mode, trainCars, globalNotes, plannedRoutes, preAutoFillSnapshot, showPlannedLoadMeter, notesOpen } = saved);
+        quantities = new Map(saved.quantities);
+        routeNotes.clear();
+        for (const [key, note] of saved.routeNotes) routeNotes.set(key, note);
+        renderModal();
+      });
       modal.querySelector('#transport-source')?.addEventListener('change', event => {
         sourceName = (event.target as HTMLSelectElement).value;
         showPlannedLoadMeter = false;
@@ -3123,9 +3146,8 @@ export class StockpileView {
     renderModal();
     close = openWorkDialog(panel, () => {
       this.transportDraft = {
-        context: contextSignature(), sourceName, destinationName, mode, trainCars, globalNotes, routeNotes: [...routeNotes], quantities: [...quantities],
-        plannedRoutes: JSON.parse(JSON.stringify(plannedRoutes)), preAutoFillSnapshot: JSON.parse(JSON.stringify(preAutoFillSnapshot)),
-        showPlannedLoadMeter, categoryFilter, itemSearch, exclusionsPanelOpen, notesOpen,
+        ...capturePlan(), context: contextSignature(), categoryFilter, itemSearch, exclusionsPanelOpen,
+        preClearSnapshot: preClearSnapshot ? JSON.parse(JSON.stringify(preClearSnapshot)) : null,
       };
       movement.destroy(); tooltip.remove(); modal.remove(); this.closeTransportModal = null;
     });

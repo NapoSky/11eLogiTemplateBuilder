@@ -61,7 +61,7 @@ export class TodoListLoadModal {
             ${workWindowIcon('clipboard')}<div><h2 id="tl-load-title">Import todolist</h2><p>Load a Discord todolist into MPF Todolist</p></div>
             <button type="button" id="tl-load-close" aria-label="Close todolist import">×</button>
           </header>
-          <div class="work-scope import-dialog-help">Paste the content of a Discord todolist (export format <code>.txt</code>). Costs are recalculated from the production catalogue. Factory and partial MPF orders keep their quantities. The current faction filter is preserved.</div>
+          <div class="work-scope import-dialog-help">Paste a todolist export (<code>.txt</code>) or text copied from a Discord embed. Category headings and letter markers identify tasks; other text is kept as notes. Crossed-out embed tasks are imported as active orders. Costs are recalculated from the production catalogue. Factory and partial MPF orders keep their quantities. The current faction filter is preserved.</div>
           <div class="work-list todolist-load-body">
             <label for="tl-load-input">Discord todolist</label>
             <textarea id="tl-load-input" class="import-textarea" placeholder="__**TODOLIST 02/03**__&#10;&#10;__Small arms__&#10;🇦・Argenti r.II Rifle – 100 Bmats (x2)"></textarea>

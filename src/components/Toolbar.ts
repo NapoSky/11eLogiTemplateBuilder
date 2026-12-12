@@ -31,8 +31,8 @@ export class Toolbar {
     if (!button) return;
     const failures = localSaveFailureCount();
     const lastWrite = latestLocalWrite();
-    button.textContent = failures ? `! Local data (${failures} save ${failures === 1 ? 'error' : 'errors'})` : lastWrite ? '✓ Local data' : 'Local data';
-    button.title = failures ? 'Some changes could not be saved. Open Local data for details.' : lastWrite ? `Last saved locally: ${lastWrite.name} — ${new Date(lastWrite.at).toLocaleString('en-GB')}` : 'Inspect documents and preferences saved in this browser';
+    button.textContent = failures ? `! Settings & data (${failures} save ${failures === 1 ? 'error' : 'errors'})` : lastWrite ? '✓ Settings & data' : 'Settings & data';
+    button.title = failures ? 'Some changes could not be saved. Open Settings & data for details.' : lastWrite ? `Last saved locally: ${lastWrite.name} — ${new Date(lastWrite.at).toLocaleString('en-GB')}` : 'Manage clear confirmations and inspect work saved in this browser';
     button.classList.toggle('local-data-save-error', failures > 0);
   };
   private onFacilityState = (event: Event) => {
@@ -111,7 +111,7 @@ export class Toolbar {
         <div data-mode-tabs class="app-mode-tabs">
           ${(['template', 'todolist', 'stockpile', 'facilities'] as const).map(mode => `<button id="btn-mode-${mode}" aria-current="${store.viewMode === mode ? 'page' : 'false'}" class="${activeTab(store.viewMode === mode)}"><span aria-hidden="true">${{ template: '🎨', todolist: '📋', stockpile: '📦', facilities: '🏭' }[mode]}</span> ${mode === 'todolist' ? 'Production' : mode === 'stockpile' ? 'Stockpiles' : mode === 'template' ? 'Template' : 'Facilities'}</button>`).join('')}
         </div>
-        <div class="app-utilities"><button id="btn-local-data" type="button" class="app-help" aria-haspopup="dialog">Local data</button><button id="btn-help" class="app-help" title="Help & Shortcuts (?)">? <span>Help & shortcuts</span></button></div>
+        <div class="app-utilities"><button id="btn-local-data" type="button" class="app-help" aria-haspopup="dialog">Settings &amp; data</button><button id="btn-help" class="app-help" title="Help & Shortcuts (?)">? <span>Help & shortcuts</span></button></div>
       </nav>
     `;
     const workspace = `
@@ -272,7 +272,7 @@ export class Toolbar {
           <span><kbd class="px-1.5 py-0.5 bg-gray-900 rounded font-mono">Ctrl / Cmd O</kbd> ${fr ? 'Charger' : 'Load'}</span>
           <span><kbd class="px-1.5 py-0.5 bg-gray-900 rounded font-mono">Esc</kbd> ${fr ? 'Fermer' : 'Close'}</span>
         </div>
-        <p class="text-xs text-gray-400 mt-2">${fr ? 'Local data affiche vos documents sauvegardés dans ce navigateur. L’historique Undo est propre à chaque espace et disparaît au rechargement.' : 'Local data shows your documents saved in this browser. Each workspace has its own Undo history, cleared on reload.'}</p>
+        <p class="text-xs text-gray-400 mt-2">${fr ? 'Settings & data affiche vos documents sauvegardés et permet de désactiver séparément les confirmations Clear dans ce navigateur. Vous pouvez aussi cocher « Don’t ask again for this action » en confirmant un nettoyage. L’historique Undo est propre à chaque espace et disparaît au rechargement.' : 'Settings & data shows your saved work and lets you turn off individual Clear confirmations in this browser. You can also select “Don’t ask again for this action” when confirming a clear. Each workspace has its own Undo history, cleared on reload.'}</p>
       </div>
     `;
 
@@ -282,7 +282,7 @@ export class Toolbar {
           <li>• ${fr ? 'Nommez la mission dans Task force name. Add objective ouvre le catalogue illustré dans une fenêtre : filtrez, choisissez un objet, puis réglez sa quantité selon son unité.' : 'Name the mission in Task force name. Add objective opens the illustrated catalogue in a dialog: filter, choose an item, then set its quantity in the displayed unit.'}</li>
           <li>• <span class="text-gray-200">Facility settings</span> ${fr ? 'dans la barre de travail ouvre les recettes et le lieu de dépôt dans une fenêtre compacte. Le bouton i détaille les ingrédients ; All materials affiche aussi les autres matériaux.' : 'in the workspace bar opens recipes and the delivery location in a compact window. The i button reveals ingredients; All materials includes other materials.'}</li>
           <li>• <span class="text-gray-200">Available stock</span> ${fr ? 'permet de déduire les quantités déjà affectées à cette mission. Les deux fenêtres proposent des filtres de matériaux et masquent les objectifs finaux.' : 'deducts quantities already allocated to this mission. Both dialogs offer material filters and hide final objectives.'}</li>
-          <li>• ${fr ? 'Reset recipes et Clear allocated stock demandent confirmation et proposent Undo dans leur fenêtre. Le nom de la task force accepte aussi Undo / Redo, y compris pendant sa saisie.' : 'Reset recipes and Clear allocated stock ask for confirmation and offer Undo inside their window. Task force name also supports Undo / Redo while typing.'}</li>
+          <li>• ${fr ? 'Reset recipes et Clear allocated stock demandent confirmation par défaut et proposent Undo dans leur fenêtre. Le nom de la task force accepte aussi Undo / Redo, y compris pendant sa saisie.' : 'Reset recipes and Clear allocated stock ask for confirmation by default and offer Undo inside their window. Task force name also supports Undo / Redo while typing.'}</li>
           <li>• <span class="text-gray-200">Required facilities</span> ${fr ? 'déplie les bâtiments, upgrades et prérequis technologiques du travail restant. Le récapitulatif suit vos recettes, stocks et pipelines ; les déblocages réels sont à vérifier en jeu.' : 'expands buildings, upgrades and technology requirements for the remaining work. It follows your recipes, stock and pipelines; check actual unlocks in game.'}</li>
           <li>• <span class="text-gray-200">Supply from outside</span> ${fr ? 'arrête le calcul de la chaîne pour cette ressource : elle sera demandée à l’approvisionnement.' : 'stops that production chain and adds the item to the supply list.'}</li>
           <li>• ${fr ? 'Le plan regroupe les besoins, calcule des lots complets et ordonne les étapes. Les surplus et coproduits sont affichés ; les coproduits ne sont pas déduits.' : 'The plan combines requirements, rounds whole batches and orders the stages. Surplus and byproducts are shown; byproducts are not deducted.'}</li>
@@ -301,10 +301,11 @@ export class Toolbar {
               <li><span class="text-blue-400 font-semibold">2.</span> ${fr ? 'Les sources affichent tous les dépôts, les noms des stockpiles et la date du relevé le plus ancien. Cliquez sur un dépôt ou sur Manage pour modifier son nom, son rôle Backline / Main / Front ou les relevés inclus.' : 'Sources show every depot, its stockpile names and its oldest recorded snapshot date. Click a depot or Manage to edit its name, Backline / Main / Front role, or included snapshots.'}</li>
               <li><span class="text-blue-400 font-semibold">3.</span> <span class="text-gray-200">Production needs</span> ${fr ? 'compare les stocks hors Front au template. Generate Todolist propose deux onglets MPF / Factory avec des aperçus Discord indépendants. Modifiez le titre et copiez le texte de l’onglet affiché. La Factory arrondit aux commandes de quatre caisses, avec un multiplicateur par objet.' : 'compares non-Front stock against the template. Generate Todolist has MPF / Factory tabs with independent Discord previews. Edit the title and copy the active tab’s text. Factory rounds up to four-crate orders, with one multiplier per item.'}</li>
               <li><span class="text-blue-400 font-semibold">4.</span> <span class="text-gray-200">Transport planning</span> ${fr ? 'compare les dépôts au Main. Les filtres et la readiness utilisent ses objectifs.' : 'compares depots against the Main depot. Filters and readiness use its targets.'}</li>
-              <li><span class="text-blue-400 font-semibold">5.</span> <span class="text-gray-200">Prepare transport</span> ${fr ? ': choisissez chaque route, planifiez-la automatiquement ou saisissez le chargement par trajet, puis ajoutez-la. Les routes précédentes restent dans la même liste.' : ': choose each route, plan it automatically or enter its load per trip, then add it. Previous routes remain in the same list.'}</li>
+              <li><span class="text-blue-400 font-semibold">5.</span> <span class="text-gray-200">Prepare transport</span> ${fr ? ': choisissez chaque route, planifiez-la automatiquement ou saisissez la quantité totale à transporter. Max prend le stock restant ; Fit couvre le manque à destination. Le nombre de véhicules est calculé automatiquement. Ajoutez le chargement. Les routes précédentes restent dans la même liste.' : ': choose each route, plan it automatically or enter the total quantity to transport. Max selects remaining stock; Fit covers the destination shortage. Vehicle count scales automatically. Add the load. Previous routes remain in the same list.'}</li>
             </ol>
           </div>
           <p class="text-xs text-gray-400">${fr ? 'Le plan de transport et ses notes restent disponibles après fermeture pendant cette session. Si les stocks ou objectifs changent, les réservations sont retirées avec un message ; les notes sont conservées. Recharger la page efface ce brouillon.' : 'The transport plan and notes remain available after closing during this session. Changed stocks or targets remove stale reservations with an explanation, retaining notes. Reloading clears this draft.'}</p>
+          <p class="text-xs text-gray-400">${fr ? 'Clear, à côté de Copy list, vide toutes les routes, les quantités en cours et les notes. Undo Clear les restaure jusqu’à la prochaine modification du plan. La confirmation est réglable dans Settings & data → Prepare transport.' : 'Clear, beside Copy list, empties all routes, draft quantities and notes. Undo Clear restores them until the next edit to the plan. Manage its confirmation in Settings & data → Prepare transport.'}</p>
           <p data-transport-scope-help class="text-xs text-gray-400">${fr ? 'Le transport couvre le ravitaillement des dépôts : produits finis, y compris les munitions de facility, matières classiques et carburants. Les ressources industrielles et en vrac restent dans Facilities. Sans objectif, seuls les stocks positifs apparaissent ; les objectifs exclus sont signalés.' : 'Transport covers depot replenishment: finished goods, including facility ammunition, standard materials and fuels. Industrial and bulk resources belong in Facilities. Supplies without targets appear only with positive stock; excluded template objectives are flagged.'}</p>
           <p class="rounded border border-amber-800/60 bg-amber-950/20 px-3 py-2 text-xs text-amber-300">${fr ? 'La jauge et la liste partagent le même remplissage : jusqu’à 60 caisses de types différents par conteneur. Les quantités précèdent les noms et décrivent un seul chargement, en caisses (en unités pour les véhicules assemblés). Le facteur (xN) répète les chargements identiques ; les véhicules et conteneurs incomplets restent distincts. Les dépôts Front restent exclus des totaux calculés.' : 'The meter and list share the same packing: up to 60 crates of mixed item types per container. Quantities precede names and describe one load, in crates (units for assembled shippables). The (xN) factor repeats identical loads; incomplete containers and vehicles remain distinct. Front depots remain excluded from calculated totals.'}</p>
           ${shortcuts}
@@ -330,6 +331,7 @@ export class Toolbar {
               <li>• ${fr ? 'Factory accepte plusieurs assets dans une même catégorie, pour un total de 4 caisses maximum. Réduisez une quantité pour ajouter un autre asset. MPF conserve un seul asset par catégorie.' : 'Factory accepts multiple assets in the same category, up to 4 crates total. Reduce a quantity to add another asset. MPF retains one asset per category.'}</li>
               <li>• <span class="text-gray-200">Loading</span> ${fr ? 'autorise le camion pour Factory et MPF ; le flatbed avec conteneur est réservé à la MPF.' : 'allows a truck for Factory and MPF; a flatbed with container is MPF-only.'}</li>
               <li>• <span class="text-gray-200">+ Text</span> ${fr ? 'ajoute une note Markdown Discord dans MPF Todolist.' : 'adds a Discord Markdown note in MPF Todolist.'}</li>
+              <li>• <span class="text-gray-200">Load</span> ${fr ? 'importe un export .txt ou un collage d’embed Discord, même sur une seule ligne. Les titres de catégorie et les lettres identifient les commandes ; le reste reste en text blocks. Les commandes barrées redeviennent actives, les notes gardent leur Markdown.' : 'imports a .txt export or pasted Discord embed, even on one line. Category headings and letter markers identify orders; other text stays in text blocks. Crossed-out orders become active again; notes keep their Markdown.'}</li>
               <li>• <span class="text-gray-200">Discord → Copy / .txt</span> ${fr ? 'exporte la todolist. Clear calculator efface uniquement le brouillon du bâtiment affiché.' : 'exports the todolist. Clear calculator clears only the displayed building’s draft.'}</li>
             </ul>
           </div>
@@ -420,7 +422,7 @@ export class Toolbar {
 
     // Stockpile CSV clear
     this.query('#btn-clear-csv')?.addEventListener('click', async () => {
-      if (await confirmDialog('Clear the loaded stockpile CSV?', { title: 'Clear stockpiles', confirmLabel: 'Clear CSV', variant: 'danger' }) && store.viewMode === 'stockpile') {
+      if (await confirmDialog('Clear the loaded stockpile CSV?', { title: 'Clear stockpiles', confirmLabel: 'Clear CSV', variant: 'danger', clearAction: 'stockpile-csv' }) && store.viewMode === 'stockpile') {
         window.dispatchEvent(new CustomEvent('stockpile:clear-csv'));
       }
     });
@@ -444,7 +446,7 @@ export class Toolbar {
 
     // Stockpile clear template
     this.query('#btn-clear-tpl')?.addEventListener('click', async () => {
-      if (await confirmDialog('Clear the loaded template file?', { title: 'Clear comparison template', confirmLabel: 'Clear template', variant: 'danger' }) && store.viewMode === 'stockpile') {
+      if (await confirmDialog('Clear the loaded template file?', { title: 'Clear comparison template', confirmLabel: 'Clear template', variant: 'danger', clearAction: 'comparison-template' }) && store.viewMode === 'stockpile') {
         window.dispatchEvent(new CustomEvent('stockpile:set-tpl-current'));
       }
     });
@@ -497,12 +499,12 @@ export class Toolbar {
         const source = store.productionRunSource;
         const profile = store.productionRunProfile;
         const building = store.productionRunSource === 'factory' ? `Factory ${store.productionRunProfile}` : 'MPF';
-        const confirmed = await confirmDialog(isRun ? `Clear your ${building} calculator draft? Your other calculator profiles and MPF Todolist will stay unchanged.` : 'Clear the entire MPF todolist? Your Logi Calculator drafts will stay unchanged.', { title: isRun ? 'Clear calculator' : 'Clear MPF todolist', confirmLabel: 'Clear', variant: 'danger' });
+        const confirmed = await confirmDialog(isRun ? `Clear your ${building} calculator draft? Your other calculator profiles and MPF Todolist will stay unchanged.` : 'Clear the entire MPF todolist? Your Logi Calculator drafts will stay unchanged.', { title: isRun ? 'Clear calculator' : 'Clear MPF todolist', confirmLabel: 'Clear', variant: 'danger', clearAction: isRun ? 'calculator' : 'mpf-todolist' });
         if (confirmed && store.viewMode === 'todolist' && store.productionWorkspace === (isRun ? 'run' : 'todolist') && (!isRun || (store.productionRunSource === source && store.productionRunProfile === profile))) {
           if (isRun) store.clearProductionRun(); else store.clearTodoList();
         }
       } else if (store.viewMode === 'template') {
-        if (await confirmDialog('Clear the entire template?', { title: 'Clear template', confirmLabel: 'Clear template', variant: 'danger' }) && store.viewMode === 'template') {
+        if (await confirmDialog('Clear the entire template?', { title: 'Clear template', confirmLabel: 'Clear template', variant: 'danger', clearAction: 'template' }) && store.viewMode === 'template') {
           store.clearTemplate();
         }
       }
