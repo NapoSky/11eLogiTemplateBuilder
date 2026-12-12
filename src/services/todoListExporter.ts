@@ -6,7 +6,7 @@ function formatMatPart(parts: string[]): string {
   return parts.join(' – ');
 }
 
-function formatItemLine(item: TodoListItem, letter: string): string {
+function formatItemLine(item: TodoListItem, letter: string, compactFactoryOrders = false): string {
   const cost = displayedCost(item);
   const matsParts: string[] = [];
   if (cost.bmat > 0) matsParts.push(`${cost.bmat} Bmats`);
@@ -18,8 +18,10 @@ function formatItemLine(item: TodoListItem, letter: string): string {
   const orderSuffix = item.orderCount > 1 ? ` (x${item.orderCount})` : '';
   const source = productionSource(item);
   const crates = orderCrateCount(item);
-  const details = source === 'factory' || crates !== item.maxCrates
-    ? ` [${source === 'factory' ? 'Factory' : 'MPF'}: ${crates} crates/order]` : '';
+  const details = source === 'factory' && compactFactoryOrders
+    ? crates !== item.maxCrates ? ` (${crates} crates)` : ''
+    : source === 'factory' || crates !== item.maxCrates
+      ? ` [${source === 'factory' ? 'Factory' : 'MPF'}: ${crates} crates/order]` : '';
   return `${letter}・${item.itemName}${details}${matsStr}${orderSuffix}`;
 }
 
@@ -32,7 +34,7 @@ function formatDateDDMM(d: Date): string {
 /**
  * Render the TodoList as a Discord-formatted string matching the example file.
  */
-export function renderTodoList(todolist: TodoList, now: Date = new Date()): string {
+export function renderTodoList(todolist: TodoList, now: Date = new Date(), compactFactoryOrders = false): string {
   const lines: string[] = [];
 
   // Header
@@ -77,7 +79,7 @@ export function renderTodoList(todolist: TodoList, now: Date = new Date()): stri
     for (const b of catBlocks) pushBlock(b);
     if (items && items.length > 0) {
       items.forEach((item, idx) => {
-        lines.push(formatItemLine(item, regionalIndicator(idx)));
+        lines.push(formatItemLine(item, regionalIndicator(idx), compactFactoryOrders));
       });
     }
     lines.push('');

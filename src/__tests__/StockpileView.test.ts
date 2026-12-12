@@ -874,7 +874,7 @@ describe('StockpileView – dépôts et transport', () => {
     expect(readiness?.textContent).toContain('✗ 1');
   });
 
-  test('affiche la répartition Back/Main/Front et le cumul Back+Main dans la vue MPF production needs', () => {
+  test('affiche la répartition Back/Main/Front et le cumul Back+Main dans la vue Production needs', () => {
     // Les deux items sont déjà à l'objectif (Backline + Main) : on désactive "Hide OK" pour les voir.
     (container.querySelector('#btn-hide-ok') as HTMLButtonElement).click();
 
@@ -952,7 +952,7 @@ describe('StockpileView – dépôts et transport', () => {
   test('le titre exporté suit le dépôt comptabilisé et conserve le titre saisi lors des recalculs', async () => {
     (container.querySelector('#btn-generate-todolist') as HTMLButtonElement).click();
     const title = () => document.querySelector<HTMLInputElement>('#todolist-export-title')!;
-    expect(title().value).toBe('TODOLIST Mercy');
+    expect(title().value).toBe('MPF TODOLIST Mercy');
     const deduct = document.querySelector<HTMLInputElement>('#deduct-backline-toggle')!;
     deduct.checked = false; deduct.dispatchEvent(new Event('change', { bubbles: true }));
     title().value = 'Basin — MPF orders'; title().dispatchEvent(new Event('input', { bubbles: true }));

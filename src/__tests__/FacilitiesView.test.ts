@@ -671,11 +671,38 @@ test('a changed saved recipe blocks copying and exposes an explicit replacement 
 test('faction filtering preserves the objectives and blocks an incompatible plan', () => {
   const goal = catalog.items.find(item => item.factions.length === 1 && item.factions[0] === 'warden' && item.recipes.some(recipe => recipe.source === 'Large Assembly Station'))!;
   addItem(goal.id);
+  expect(container.querySelector('[data-fc-faction]')).toBeNull();
+  openPicker();
   container.querySelector<HTMLButtonElement>('[data-fc-faction="colonial"]')!.click();
   expect(container.querySelectorAll('[data-fc-objective]')).toHaveLength(1);
   expect(container.querySelector('[role="alert"]')!.textContent).toContain('selected faction');
   openPicker();
   expect(Array.from(container.querySelectorAll<HTMLButtonElement>('[data-fc-add-item]')).some(button => button.dataset.fcAddItem === goal.id)).toBe(false);
+});
+
+test('objective picker groups faction with its filters, combines search and category, and preserves selection and focus', () => {
+  expect(container.querySelector('[data-fc-faction]')).toBeNull();
+  openPicker();
+  const picker = () => container.querySelector<HTMLDialogElement>('#fc-picker-panel')!;
+  expect(picker().querySelectorAll('[data-fc-faction]')).toHaveLength(3);
+  expect(picker().querySelector('.work-scope [aria-label="Faction"]')).not.toBeNull();
+  container.querySelector<HTMLButtonElement>('[data-fc-group="Vehicles"]')!.click();
+  input('#fc-search', 'Black Bolt', 'input');
+  const colonial = picker().querySelector<HTMLButtonElement>('#fc-faction-colonial')!;
+  colonial.focus(); colonial.click();
+  expect(document.activeElement?.id).toBe('fc-faction-colonial');
+  expect(picker().querySelector('#fc-faction-colonial')?.getAttribute('aria-pressed')).toBe('true');
+  expect(picker().querySelector('#fc-filter-Vehicles')?.getAttribute('aria-pressed')).toBe('true');
+  expect(picker().querySelector<HTMLInputElement>('#fc-search')!.value).toBe('Black Bolt');
+  expect(picker().querySelectorAll('[data-fc-add-item]')).toHaveLength(1);
+  expect(picker().querySelector<HTMLElement>('[data-fc-add-item]')!.dataset.fcAddItem).toBe(train.id);
+  expect(JSON.parse(localStorage.getItem(FACILITY_MISSION_KEY)!).faction).toBe('colonial');
+  picker().querySelector<HTMLButtonElement>('#fc-close-picker')!.click();
+  expect(container.querySelector('[data-fc-faction]')).toBeNull();
+  expect(document.activeElement?.id).toBe('fc-add-objective');
+  openPicker();
+  expect(picker().querySelector('#fc-faction-colonial')?.getAttribute('aria-pressed')).toBe('true');
+  expect(picker().querySelector<HTMLInputElement>('#fc-search')!.value).toBe('Black Bolt');
 });
 
 test('failed loading offers retry and an unmounted pending request cannot overwrite the next view', async () => {

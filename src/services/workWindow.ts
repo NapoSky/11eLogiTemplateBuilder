@@ -1,10 +1,11 @@
-export function workWindowIcon(kind: 'clipboard' | 'truck' | 'settings' | 'stock' | 'help'): string {
+export function workWindowIcon(kind: 'clipboard' | 'truck' | 'settings' | 'stock' | 'help' | 'warning'): string {
   const paths = {
     clipboard: '<path d="M8 5H5v16h14V5h-3M8 3h8v4H8zM8 11h8M8 15h8"/>',
     truck: '<path d="M2 5h12v12H2zM14 9h5l3 4v4h-8"/><circle cx="6" cy="19" r="2"/><circle cx="18" cy="19" r="2"/>',
     settings: '<path d="m9 3-1 3-3 1-2 4 2 3v4l4 2 3-1 3 1 4-2v-4l2-3-2-4-3-1-1-3z"/><circle cx="12" cy="12" r="3"/>',
     stock: '<path d="m3 7 9-4 9 4v11l-9 4-9-4zM3 7l9 5 9-5M12 12v10M7 5l10 5"/>',
     help: '<circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 0 1 6 0c0 2-3 2-3 4m0 3v1"/>',
+    warning: '<path d="m12 3 10 18H2zM12 9v5m0 3v1"/>',
   };
   return `<svg class="work-window-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">${paths[kind]}</svg>`;
 }

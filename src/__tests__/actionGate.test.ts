@@ -20,6 +20,8 @@ describe('actionGate (caution notice)', () => {
   });
 
   afterEach(() => {
+    jest.advanceTimersByTime(10_000);
+    document.querySelector<HTMLButtonElement>('#caution-notice-close')?.click();
     jest.runOnlyPendingTimers();
     jest.useRealTimers();
     document.body.innerHTML = '';
@@ -28,6 +30,59 @@ describe('actionGate (caution notice)', () => {
 
   test("n'est pas dismiss par défaut", () => {
     expect(isCautionNoticeDismissed()).toBe(false);
+  });
+
+  test('uses the common native dialog with a titled reading area and stable action footer', () => {
+    withActionGate('Prepare transport', RISK_PARAGRAPHS, jest.fn());
+    const dialog = document.querySelector<HTMLDialogElement>('#caution-notice-dialog')!;
+    expect(dialog.open).toBe(true);
+    expect(dialog.getAttribute('aria-labelledby')).toBe('caution-notice-title');
+    expect(dialog.querySelector('header.work-titlebar h2')?.textContent).toBe('Before you continue');
+    expect(dialog.querySelector('.work-list #caution-notice-paragraphs')?.textContent).toContain(RISK_PARAGRAPHS[0].en);
+    expect(dialog.querySelector('.work-footer #caution-notice-dismiss-link')).not.toBeNull();
+    expect(dialog.querySelector('.work-footer #caution-notice-close-zone')).not.toBeNull();
+    expect(document.activeElement?.id).toBe('caution-notice-title');
+    const en = dialog.querySelector<HTMLButtonElement>('#caution-notice-lang-en')!;
+    en.focus(); en.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', shiftKey: true, bubbles: true, cancelable: true }));
+    expect(document.activeElement?.id).toBe('caution-notice-dismiss-link');
+    document.activeElement?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true }));
+    expect(document.activeElement).toBe(en);
+  });
+
+  test('native cancellation respects the reading delay, restores trigger focus and proceeds only once', () => {
+    const trigger = document.createElement('button'); document.body.append(trigger); trigger.focus();
+    const action = jest.fn(); withActionGate('Prepare transport', RISK_PARAGRAPHS, action);
+    const dialog = document.querySelector<HTMLDialogElement>('#caution-notice-dialog')!;
+    const cancel = new Event('cancel', { cancelable: true });
+    dialog.dispatchEvent(cancel);
+    expect(cancel.defaultPrevented).toBe(true);
+    expect(action).not.toHaveBeenCalled();
+    jest.advanceTimersByTime(10_000);
+    const close = document.querySelector<HTMLButtonElement>('#caution-notice-close')!;
+    close.click(); close.click();
+    expect(action).toHaveBeenCalledTimes(1);
+    expect(document.activeElement).toBe(trigger);
+    expect(document.querySelector('#caution-notice-dialog')).toBeNull();
+  });
+
+  test('password prompt keeps input and language state and Escape returns to its trigger without proceeding', () => {
+    const action = jest.fn(); withActionGate('Prepare transport', RISK_PARAGRAPHS, action);
+    document.querySelector<HTMLButtonElement>('#caution-notice-dismiss-link')!.click();
+    const password = document.querySelector<HTMLInputElement>('#caution-notice-password')!;
+    password.value = 'in progress'; password.focus();
+    jest.advanceTimersByTime(3_000);
+    expect(password.value).toBe('in progress');
+    expect(document.activeElement).toBe(password);
+    document.querySelector<HTMLButtonElement>('#caution-notice-lang-fr')!.click();
+    expect(password.value).toBe('in progress');
+    expect(password.placeholder).toBe('Mot de passe');
+    expect(document.querySelector('#caution-notice-language')?.getAttribute('aria-label')).toBe('Langue');
+    expect(document.querySelector('#caution-notice-lang-fr')?.getAttribute('aria-pressed')).toBe('true');
+    password.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+    expect(document.querySelector('#caution-notice-password')).toBeNull();
+    expect(document.activeElement?.id).toBe('caution-notice-dismiss-link');
+    expect(document.querySelector('#caution-notice-dismiss-link')?.getAttribute('aria-expanded')).toBe('false');
+    expect(action).not.toHaveBeenCalled();
   });
 
   test("spammer withActionGate (ex: touche Entrée qui reclique le bouton déclencheur) n'empile pas plusieurs notices", () => {

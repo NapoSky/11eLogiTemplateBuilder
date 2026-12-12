@@ -62,9 +62,13 @@ Use a CSV exported from a **Seaport or Storage Depot**.
 1. Open **Stockpile** and click **Load Stockpile CSV**. Paste successive exports with **Ctrl+V** in the import window, use **Paste from clipboard**, or add/drop several `.csv` / `.txt` files. The window stays open as the basket grows.
 2. Choose a comparison template: **Current**, **Official (W)**, **Official (C)** or **Load file** for a JSON template.
 3. Filter by **Missing / Partial / OK**, search for an item, or use **Sort by gap**.
-4. Click **Generate Todolist** to prepare MPF orders for eligible missing items.
+4. In **Production needs**, click **Generate Todolist** to prepare MPF and Factory production for eligible missing items.
 
-**Generate Todolist** shows a formatted Discord preview beside available Backline items and needs outside MPF. Its editable title initially follows the counted depot. Role selection and Backline deduction still control the calculation; **Copy Discord text** copies the matching Markdown.
+**Generate Todolist** has **MPF** and **Factory** tabs in its header. Each tab has its own Discord preview, editable title and material total. **Copy Discord text** copies only the active tab. The MPF Discord format stays unchanged. Factory uses the same line format, rounded up to four-crate orders: **40 crates of Barbed Wire** becomes one line **×10**; **11 crates** becomes **×3**, producing **12 crates**. Each line shows the cost of one order, and the total includes the multiplier. Factory includes items with a Factory recipe that cannot be made at MPF, including Medical supplies, barbed wire, sandbags, metal beams and tripods, even when they have another production source.
+
+The window shows available Backline stock for the active tab and other needs to source separately. Titles initially follow the counted depot, prefixed with **MPF** or **FACTORY**, and can be edited independently. Shared role selection and Backline deduction apply to both MPF and Factory; Backline is never deducted twice when already included in the counted stock. These exports do not change the Production workspace drafts.
+
+In the MPF tab, **Edit MPF** opens the preview in **Production → MPF Todolist**. A confirmation warns that the existing title and production orders will be replaced. Existing text blocks keep their content and positions, including category notes. Cancel keeps the current list; confirming opens the generated list for editing with those text blocks preserved. Calculator drafts remain independent.
 
 Before clicking **Import**, select the snapshots to apply and check **Backline / Main / Front** once per depot. Known depots keep their saved role. Only one depot can be **Main**; moving an existing Main to Backline requires explicitly checking the confirmation in the import window.
 
@@ -105,8 +109,8 @@ Older templates offer **Use crate equivalents** to switch their comparison rules
 
 ## Facilities: plan a mission
 
-1. Name the mission in the **Task force name** block. Its reusable facility profile and delivery location appear below the name; choose a faction beside **Objectives**.
-2. Click **Add objective** to open the illustrated catalogue in a dialog. Browse or search, then choose an item and set its quantity in the objective card. Adding the same item increases its quantity. Escape, the close button or the backdrop closes the picker.
+1. Name the mission in the **Task force name** block. Its reusable facility profile and delivery location appear below the name.
+2. Click **Add objective** to open the illustrated catalogue in a dialog. Choose **All / Warden / Colonial** in its filter area, alongside search and categories, then choose an item and set its quantity in the objective card. The faction selection is saved and retained when reopening the picker. Adding the same item increases its quantity. Escape, the close button or the backdrop closes the picker.
 3. Open **Facility Settings** to name the reusable profile, set the delivery location and choose production recipes matching your buildings. **All materials** also shows core materials beyond the current mission.
 4. Choose **Supply from outside** for an ingredient you will bring rather than produce. Raw resources and base vehicles are supplied by default; refinery recipes can be selected explicitly.
 5. Open **Available Stock** to enter materials already allocated to the mission. These quantities are entered manually and are separate from Stockpile CSVs.
@@ -146,7 +150,7 @@ Discord exports are copied manually. They do not post messages or track particip
 
 In Facilities, **Task force name** also supports Undo / Redo. Continuous typing is grouped into one step; leaving the field or pausing for more than a second starts another step. Ctrl/Cmd+Z and Ctrl+Y or Cmd+Shift+Z work while editing the name. Restoring a name updates the saved mission and Discord preview while retaining objectives and stock.
 
-**On demand** targets retain their existing OK status in MPF production needs and remain hidden by **Hide OK**. The target label replaces the infinity symbol; it does not add a new category or change quantities.
+**On demand** targets retain their existing OK status in Production needs and remain hidden by **Hide OK**. The target label replaces the infinity symbol; it does not add a new category or change quantities.
 
 In **Generate Todolist**, **Prepare transport**, **Facility Settings** and **Available Stock**, drag the title bar to move the window within the viewport. Focus that bar to use arrow keys; hold Shift for larger steps and press Home to center it. Recalculating, filtering or editing retains the window position. Clicking title-bar buttons or editing the contents does not start a drag. Movement is disabled when space is insufficient. Tab stays inside the open window, Escape closes it and focus returns to its opening button.
 
