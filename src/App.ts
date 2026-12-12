@@ -69,12 +69,15 @@ export class App {
     store.load();
 
     // Build layout
-    this.container.className = 'h-screen flex flex-col bg-gray-900 text-white overflow-hidden';
+    this.container.className = 'app-shell h-screen flex flex-col bg-gray-900 text-white overflow-hidden';
     this.container.innerHTML = `
       <header id="toolbar" class="shrink-0"></header>
-      <main class="flex flex-1 overflow-hidden">
+      <main class="flex flex-1 min-h-0 overflow-hidden">
         <aside id="sidebar" class="w-72 shrink-0 border-r border-gray-700 overflow-hidden flex flex-col"></aside>
-        <div id="main-view" class="flex-1 overflow-hidden relative"></div>
+        <div id="workspace-column" class="flex flex-col flex-1 min-w-0 min-h-0 overflow-hidden">
+          <header id="workspace-toolbar" class="shrink-0"></header>
+          <div id="main-view" class="flex-1 min-w-0 min-h-0 overflow-hidden relative"></div>
+        </div>
       </main>
       <div id="modal-container"></div>
       <div id="tl-load-modal-container"></div>
@@ -85,7 +88,7 @@ export class App {
     `;
 
     // Mount persistent components
-    this.toolbar.mount(this.container.querySelector('#toolbar')!);
+    this.toolbar.mount(this.container.querySelector('#toolbar')!, this.container.querySelector('#workspace-toolbar')!);
     this.sidebar.mount(this.container.querySelector('#sidebar')!);
     this.modal.mount(this.container.querySelector('#modal-container')!);
     this.todolistLoadModal.mount(this.container.querySelector('#tl-load-modal-container')!);
@@ -127,6 +130,7 @@ export class App {
     }
 
     mainView.innerHTML = '';
+    mainView.className = 'flex-1 min-w-0 min-h-0 overflow-hidden relative';
 
     // Sidebar is only useful in template / todolist modes
     if (sidebar) {

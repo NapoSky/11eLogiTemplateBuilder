@@ -1,8 +1,9 @@
 import { store } from '../store';
-import { TodoListItem, TODO_CATEGORIES, TODO_CATEGORY_LABELS, TodoCategory, TextBlock, TextAnchor, ProductionSource, ProductionRunProfile, ProductionWorkspace } from '../types';
+import { TodoListItem, TODO_CATEGORIES, TODO_CATEGORY_LABELS, TodoCategory, TextBlock, TextAnchor, ProductionSource, ProductionRunProfile } from '../types';
 import { categoryLabel, displayedCost, orderCrateCount, productionSource } from '../services/mpfCalculator';
 import { renderTodoList } from '../services/todoListExporter';
 import { regionalIndicator, renderDiscordPreviewHtml } from '../services/discordPreview';
+import { FORGE_EMOJIS, discordEmojiAssetUrl } from '../services/discordEmojis';
 import { getBaseUrl } from '../config';
 import { showToast } from '../services/toast';
 import { iconAssetUrl } from '../services/iconPaths';
@@ -20,6 +21,17 @@ export class TodoListView {
   private unsubscribe: (() => void) | null = null;
   private focusBlockHandler: ((e: Event) => void) | null = null;
   private pendingFocusBlockId: string | null = null;
+  private onEmojiOutsideClick = (event: Event) => {
+    if (event.target instanceof Element && event.target.closest('.emoji-picker-wrapper')) return;
+    this.closeEmojiPickers();
+  };
+  private onEmojiKeydown = (event: KeyboardEvent) => {
+    if (event.key !== 'Escape') return;
+    const picker = this.container?.querySelector('[data-emoji-dropdown]:not(.hidden)')?.closest('.emoji-picker-wrapper');
+    if (!picker) return;
+    this.closeEmojiPickers();
+    if (event.target instanceof Node && picker.contains(event.target)) picker.querySelector<HTMLButtonElement>('[data-action="toggle-emoji"]')?.focus();
+  };
   private transportOpen = true;
   private renderedContext: ProductionContext | null = null;
   private scrollByContext: Record<ProductionContext, number> = { todolist: 0, 'factory-1': 0, 'factory-2': 0, 'mpf-1': 0, 'mpf-2': 0 };
@@ -29,6 +41,8 @@ export class TodoListView {
     this.render();
     this.unsubscribe?.();
     this.unsubscribe = store.subscribe(() => this.render());
+    document.addEventListener('click', this.onEmojiOutsideClick);
+    document.addEventListener('keydown', this.onEmojiKeydown);
 
     // Listen for focus requests from the toolbar "+ Texte" button.
     this.focusBlockHandler = (e: Event) => {
@@ -41,6 +55,8 @@ export class TodoListView {
   }
 
   unmount(): void {
+    document.removeEventListener('click', this.onEmojiOutsideClick);
+    document.removeEventListener('keydown', this.onEmojiKeydown);
     this.rememberScroll();
     this.renderedContext = null;
     this.unsubscribe?.();
@@ -76,6 +92,7 @@ export class TodoListView {
       { source: 'mpf', profile: store.getProductionRunProfile('mpf'), label: 'MPF' },
     ];
     const combinedFactory = source === 'factory' && store.factoryCombinedLoading;
+    const factoryCopySource = store.factoryCopySource;
     const loadingItems = isRun ? store.productionLoadingItems : [];
     const context: ProductionContext = isRun ? `${source}-${store.productionRunProfile}` : 'todolist';
 
@@ -111,25 +128,16 @@ export class TodoListView {
     this.renderedContext = context;
 
     // Wrapper interne : ne jamais toucher this.container.className (partagé avec Canvas)
-    this.container.innerHTML = `<div class="h-full overflow-auto p-3 sm:p-6 bg-gray-900 text-gray-100">
-      <div class="max-w-6xl mx-auto mb-5 py-2 sticky top-0 z-20 bg-gray-900 flex flex-wrap items-center justify-between gap-3">
-        <div role="tablist" aria-label="Production workspace" class="inline-flex bg-gray-800 border border-gray-700 rounded-lg p-1 gap-1">
-          ${(['todolist', 'run'] as const).map(workspace => `<button type="button" id="tl-workspace-${workspace}" data-workspace="${workspace}"
-            role="tab" aria-selected="${store.productionWorkspace === workspace}" aria-controls="tl-workspace-content"
-            tabindex="${store.productionWorkspace === workspace ? 0 : -1}"
-            class="px-4 py-1.5 rounded text-sm transition-colors ${store.productionWorkspace === workspace ? 'bg-blue-600 text-white' : 'text-gray-400 hover:text-gray-200 hover:bg-gray-700'}">${workspace === 'run' ? 'Logi Calculator' : 'MPF Todolist'}</button>`).join('')}
-        </div>
-        ${!isRun ? '<span class="text-xs text-gray-500">Regiment list</span>' : ''}
-      </div>
-      <div id="tl-workspace-content" role="tabpanel" aria-labelledby="tl-workspace-${store.productionWorkspace}">
-      <div class="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-[minmax(0,2fr)_minmax(260px,1fr)] gap-6">
+    this.container.innerHTML = `<div class="production-view ${isRun ? 'production-run' : ''} h-full overflow-hidden p-3 sm:p-6 bg-gray-900 text-gray-100">
+      <div id="tl-workspace-content" class="production-content" role="tabpanel" aria-labelledby="tl-workspace-${store.productionWorkspace}">
+      <div class="production-layout">
 
         <!-- LEFT: builder -->
-        <div id="todolist-dropzone" class="space-y-4 min-w-0">
+        <div id="todolist-dropzone" class="production-editor space-y-4 min-w-0">
           <!-- Header controls -->
           <div class="bg-gray-800 rounded-lg border border-gray-700 p-4 flex flex-wrap gap-4 items-end">
             ${!isRun ? `<div class="flex-1 min-w-[180px]">
-              <label class="block text-xs text-gray-400 mb-1">Title</label>
+              <label for="tl-title" class="block text-xs text-gray-400 mb-1">Title</label>
               <input id="tl-title" type="text" value="${escapeHtml(tl.title)}"
                 class="w-full bg-gray-900 border border-gray-700 rounded px-2 py-1 text-sm focus:outline-none focus:border-blue-500" />
             </div>` : ''}
@@ -137,7 +145,7 @@ export class TodoListView {
               <input id="tl-autodate" type="checkbox" ${tl.autoDate ? 'checked' : ''} class="accent-blue-500" />
               <span>Auto date (DD/MM)</span>
             </label>` : ''}
-            ${isRun ? `<div role="group" aria-label="Production building" class="grid grid-cols-3 gap-2 sm:gap-3 w-full">
+            ${isRun ? `<div role="group" aria-label="Production building" class="production-buildings grid grid-cols-3 gap-2 sm:gap-3 w-full">
                 ${buildingButtons.map(button => {
                   const selected = source === button.source && store.productionRunProfile === button.profile;
                   return `<button type="button" data-production-source="${button.source}" data-production-profile="${button.profile}" aria-pressed="${selected}"
@@ -151,22 +159,23 @@ export class TodoListView {
           ${tl.items.length === 0 && tl.textBlocks.length === 0 ? `
             <div class="text-center py-12 text-gray-500 italic border-2 border-dashed border-gray-700 rounded-lg">
               ${isRun ? 'No items. Drag an icon here or double-click an icon in the sidebar.' : 'No items. Drag an icon here, or click &ldquo;+ Text&rdquo;.'}
+              ${factoryCopySource ? `<p class="production-copy-hint">Or <button type="button" data-action="copy-other-factory">copy everything from Factory ${factoryCopySource}</button>.</p>` : ''}
             </div>
           ` : TODO_CATEGORIES.map(cat => {
             const items = grouped[cat];
             const catBlocks = blocksByCategory[cat];
             if ((!items || items.length === 0) && catBlocks.length === 0) return '';
             return `
-              <section class="bg-gray-800 rounded-lg border border-gray-700">
+              <section class="production-category bg-gray-800 rounded-lg border border-gray-700" aria-labelledby="production-category-${cat}">
                 <header class="px-4 py-2 border-b border-gray-700 font-semibold text-gray-200">
-                  ${categoryLabel(cat)}
+                  <h2 id="production-category-${cat}">${categoryLabel(cat)}</h2>
                   ${(() => {
                     const assetCount = items.length;
                     const lineCount = items.reduce((s, i) => s + i.orderCount, 0);
                     const assetLabel = assetCount !== 1 ? 'assets' : 'asset';
-                    if (isRun && source === 'factory') return `<span class="text-xs text-gray-400 ml-2">(${assetCount} ${assetLabel}, ${producedCrates(items)} / ${FACTORY_QUEUE_CAPACITY} crates${combinedFactory ? ` · ${producedCrates(loadingItems.filter(item => item.category === cat))} / ${FACTORY_QUEUE_CAPACITY * 2} across both factories` : ''})</span>`;
+                    if (isRun && source === 'factory') return `<span class="text-xs text-gray-400">(${assetCount} ${assetLabel}, ${producedCrates(items)} / ${FACTORY_QUEUE_CAPACITY} crates${combinedFactory ? ` · ${producedCrates(loadingItems.filter(item => item.category === cat))} / ${FACTORY_QUEUE_CAPACITY * 2} across both factories` : ''})</span>`;
                     const lineLabel = isRun ? (lineCount !== 1 ? 'queues' : 'queue') : (lineCount !== 1 ? 'orders' : 'order');
-                    return `<span class="text-xs text-gray-500 ml-2">(${assetCount} ${assetLabel}, ${lineCount} ${lineLabel})</span>`;
+                    return `<span class="text-xs text-gray-500">(${assetCount} ${assetLabel}, ${lineCount} ${lineLabel})</span>`;
                   })()}
                 </header>
                 ${catBlocks.length > 0 ? `<div class="p-3 space-y-3 border-b border-gray-700/60">${catBlocks.map(b => this.renderTextBlock(b)).join('')}</div>` : ''}
@@ -186,7 +195,7 @@ export class TodoListView {
         </div>
 
           <!-- Each workspace has its own document and purpose. -->
-        <div class="space-y-3 lg:sticky lg:top-20 self-start min-w-0">
+        <div class="production-output space-y-3 self-start min-w-0">
           <div class="bg-gray-800 rounded-lg border border-gray-700">
             <h2 class="px-4 py-3 border-b border-gray-700 text-sm">${isRun ? `Loading <span class="ml-2 text-xs text-gray-400">${combinedFactory ? 'Both factories' : buildingName}</span>` : 'Discord Preview'}</h2>
             ${isRun ? `<div id="tl-panel-loading">
@@ -197,7 +206,7 @@ export class TodoListView {
                 <button id="tl-copy" class="ml-auto px-2 py-1 bg-blue-600 hover:bg-blue-700 rounded text-xs">📋 Copy</button>
                 <button id="tl-download" class="px-2 py-1 bg-gray-700 hover:bg-gray-600 rounded text-xs">⬇️ .txt</button>
               </div>
-              <pre id="tl-preview" data-raw="${escapeHtml(exportText)}" class="p-4 text-xs whitespace-pre-wrap break-words font-mono text-gray-200 max-h-[65vh] overflow-auto">${renderDiscordPreviewHtml(exportText)}</pre>
+              <pre id="tl-preview" data-raw="${escapeHtml(exportText)}" class="p-4 text-xs whitespace-pre-wrap break-words font-mono text-gray-200 overflow-auto">${renderDiscordPreviewHtml(exportText)}</pre>
             </div>`}
           </div>
           ${isRun && loadingItems.length ? `<div class="text-xs text-gray-500">Produces ${producedCrates(loadingItems)} ${producedCrates(loadingItems) === 1 ? 'crate' : 'crates'}${combinedFactory ? ' across both factories' : ''}</div>` : ''}
@@ -209,7 +218,7 @@ export class TodoListView {
 
     // Restaurer la position de scroll après le re-rendu
     if (prevScrollTop > 0) {
-      const scrollEl = this.container.firstElementChild as HTMLElement | null;
+      const scrollEl = this.container.querySelector<HTMLElement>('#todolist-dropzone');
       if (scrollEl) scrollEl.scrollTop = prevScrollTop;
     }
 
@@ -217,9 +226,8 @@ export class TodoListView {
   }
 
   private rememberScroll(): void {
-    if (this.renderedContext && this.container?.firstElementChild) {
-      this.scrollByContext[this.renderedContext] = (this.container.firstElementChild as HTMLElement).scrollTop;
-    }
+    const editor = this.container?.querySelector<HTMLElement>('#todolist-dropzone');
+    if (this.renderedContext && editor) this.scrollByContext[this.renderedContext] = editor.scrollTop;
   }
 
   private renderItemRow(item: TodoListItem, idx: number, warnFaction: boolean): string {
@@ -242,8 +250,8 @@ export class TodoListView {
       : '';
 
     return `
-      <li class="flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2 hover:bg-gray-700/30" data-item-id="${item.id}" data-category="${item.category}" draggable="${!isRun}">
-        ${!isRun ? `<span class="cursor-grab text-gray-500 hover:text-gray-300 select-none text-base leading-none px-0.5" title="Drag to reorder">⠿</span>
+      <li class="production-item flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2 hover:bg-gray-700/30" data-item-id="${item.id}" data-category="${item.category}" draggable="${!isRun}">
+        <div class="production-asset">${!isRun ? `<span class="cursor-grab text-gray-500 hover:text-gray-300 select-none text-base leading-none px-0.5" title="Drag to reorder">⠿</span>
         <span class="text-lg select-none w-7 text-center">${letter}</span>` : ''}
         <div class="relative w-8 h-8 shrink-0" title="${item.numberProduced} items/crate">
           <img src="${iconAssetUrl(item.iconFilename, BASE_URL)}" alt="" draggable="false"
@@ -259,11 +267,12 @@ export class TodoListView {
             <span class="font-medium text-sm truncate">${escapeHtml(item.itemName)}</span>
             ${factionBadge}
           </div>
-          <div class="text-xs text-gray-400 truncate">${matsHtml || '<span class="italic text-gray-600">no cost data</span>'}</div>
+
           ${!isRun && (crates < item.maxCrates || source === 'factory')
             ? `<div class="text-xs text-gray-400">Saved order: ${crates} crates</div>` : ''}
         </div>
-        ${isRun ? `<div class="shrink-0 ml-auto">
+        </div>
+        ${isRun ? `<div class="production-count shrink-0 ml-auto">
           <label for="tl-crates-${item.id}" class="block text-xs text-gray-400 mb-1">Crates</label>
           <div class="inline-flex items-center rounded border border-gray-600 bg-gray-900" role="group" aria-label="Crates of ${escapeHtml(item.itemName)}">
             <button type="button" data-action="decrease-crates" ${crates <= minimumCrates ? 'disabled' : ''}
@@ -276,14 +285,17 @@ export class TodoListView {
               aria-label="Increase ${escapeHtml(item.itemName)} crates"
               class="px-2 py-1 hover:bg-gray-700 rounded-r disabled:opacity-40 disabled:cursor-not-allowed">+</button>
           </div>
-        </div>` : `<label class="text-xs text-gray-400 flex items-center gap-1">
-          x
+        </div>` : `<label class="production-count production-order-count text-xs text-gray-400">
+          <span class="production-count-label">Orders</span>
+          <span class="production-order-control"><span aria-hidden="true">×</span>
           <input type="number" min="1" value="${item.orderCount}"
             data-action="set-count"
             aria-label="Number of ${escapeHtml(item.itemName)} orders"
-            class="w-14 bg-gray-900 border border-gray-700 rounded px-1 py-0.5 text-sm" />
+            class="w-14 bg-gray-900 border border-gray-700 rounded px-1 py-0.5 text-sm" /></span>
         </label>`}
-        <button data-action="delete" class="text-red-400 hover:text-red-300 text-sm" title="Delete">✕</button>
+        <div class="production-amount"><strong>${crates}</strong><span> crates${item.numberProduced ? ` · ${crates * item.numberProduced} items` : ''}</span></div>
+        <div class="production-materials">${matsHtml || '<span class="italic text-gray-400">No cost data</span>'}</div>
+        <button data-action="delete" aria-label="Remove ${escapeHtml(item.itemName)}" class="text-red-400 hover:text-red-300 text-sm" title="Delete">✕</button>
       </li>
     `;
   }
@@ -292,6 +304,13 @@ export class TodoListView {
     if (a.kind === 'top') return 'top';
     if (a.kind === 'footer') return 'footer';
     return `cat:${a.category}`;
+  }
+
+  private closeEmojiPickers(): void {
+    this.container?.querySelectorAll('.emoji-picker-wrapper').forEach(wrapper => {
+      wrapper.querySelector('[data-emoji-dropdown]')?.classList.add('hidden');
+      wrapper.querySelector('[data-action="toggle-emoji"]')?.setAttribute('aria-expanded', 'false');
+    });
   }
 
   private renderTextBlock(block: TextBlock): string {
@@ -307,19 +326,19 @@ export class TodoListView {
 
     // Dropdown emoji picker items
     const emojiItems = [
-      { insert: '💡', label: ':bulb:' },
-      { insert: '❗', label: ':exclamation:' },
-      { insert: '❕', label: ':grey_exclamation:' },
-      { insert: '⚠️', label: ':warning:' },
+      { insert: '💡', label: ':bulb:', name: 'Light bulb' },
+      { insert: '❗', label: ':exclamation:', name: 'Exclamation' },
+      { insert: '❕', label: ':grey_exclamation:', name: 'Notice' },
+      { insert: '⚠️', label: ':warning:', name: 'Warning' },
     ].map(e =>
-      `<button type="button" data-insert="${e.insert}" title="${e.label}" class="emoji-btn flex items-center gap-2 w-full px-3 py-1.5 text-sm hover:bg-gray-600 transition-colors text-left">
-        <span>${e.insert}</span><span class="text-gray-400 font-mono text-xs">${e.label}</span>
+      `<button type="button" data-insert="${e.insert}" title="${e.label}" class="emoji-btn">
+        <span>${e.insert}</span><span>${e.name}</span>
       </button>`
     ).join('');
-    const alarmItem = `<button type="button" data-insert="<a:alarm:1308239734618984508>" title="<a:alarm:...>" class="emoji-btn flex items-center gap-2 w-full px-3 py-1.5 text-sm hover:bg-gray-600 transition-colors text-left">
-      <img src="${BASE_URL}assets/emojis/alarm_icon.gif" alt="alarm" class="w-5 h-5" onerror="this.outerHTML='⏰'" />
-      <span class="text-gray-400 font-mono text-xs">&#x3C;a:alarm:...&#x3E;</span>
-    </button>`;
+    const forgeItems = FORGE_EMOJIS.map(emoji => `<button type="button" data-insert=":${emoji.name}:" title=":${emoji.name}:" class="emoji-btn">
+      <img src="${discordEmojiAssetUrl(emoji)}" alt="" width="24" height="24" loading="lazy" />
+      <span>${emoji.label}</span>
+    </button>`).join('');
 
     return `
       <div class="bg-gray-800 border border-gray-700 rounded-lg p-3" data-block-id="${block.id}">
@@ -340,13 +359,15 @@ export class TodoListView {
             </button>
           </div>
           <div class="relative emoji-picker-wrapper">
-            <button type="button" data-action="toggle-emoji" title="Insert emoji"
+            <button type="button" data-action="toggle-emoji" title="Insert emoji" aria-label="Insert emoji" aria-expanded="false"
               class="px-2 py-0.5 bg-gray-700 hover:bg-blue-600 rounded text-sm transition-colors leading-none">
               😀 ▾
             </button>
-            <div data-emoji-dropdown class="hidden absolute left-0 top-full mt-1 z-20 bg-gray-800 border border-gray-600 rounded-lg shadow-xl min-w-max py-1">
-              ${emojiItems}
-              ${alarmItem}
+            <div data-emoji-dropdown class="emoji-dropdown hidden" role="group" aria-label="Emojis">
+              <p class="emoji-group-label">11eForge</p>
+              <div class="emoji-options">${forgeItems}</div>
+              <p class="emoji-group-label">Symbols</p>
+              <div class="emoji-options">${emojiItems}</div>
             </div>
           </div>
           <select data-action="set-anchor" class="ml-auto bg-gray-900 border border-gray-700 rounded px-2 py-0.5 text-xs">
@@ -438,18 +459,10 @@ export class TodoListView {
     if (!this.container) return;
     const workspace = store.productionWorkspace;
 
-    const selectWorkspace = (target: ProductionWorkspace) => {
-      store.setProductionWorkspace(target);
-      this.container?.querySelector<HTMLButtonElement>(`#tl-workspace-${target}`)?.focus();
-    };
-    this.container.querySelectorAll<HTMLButtonElement>('[data-workspace]').forEach(button => {
-      button.addEventListener('click', () => selectWorkspace(button.dataset.workspace as ProductionWorkspace));
-      button.addEventListener('keydown', event => {
-        if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
-        event.preventDefault();
-        selectWorkspace(event.key === 'Home' ? 'todolist' : event.key === 'End' ? 'run' : workspace === 'todolist' ? 'run' : 'todolist');
-      });
+    this.container.querySelector('[data-action="copy-other-factory"]')?.addEventListener('click', () => {
+      if (store.copyOtherFactoryProfile()) this.container?.querySelector<HTMLInputElement>('[data-action="set-crates"]')?.focus();
     });
+
     this.container.querySelectorAll<HTMLButtonElement>('[data-production-source]').forEach(button => {
       button.addEventListener('click', () => {
         const source = button.dataset.productionSource as ProductionSource;
@@ -705,6 +718,8 @@ export class TodoListView {
       // Emoji dropdown toggle
       const toggleBtn = wrapper.querySelector('[data-action="toggle-emoji"]');
       const dropdown = wrapper.querySelector('[data-emoji-dropdown]') as HTMLElement | null;
+      // Keep textarea focus and selection: blurring a changed textarea commits and re-renders it.
+      wrapper.querySelector('.emoji-picker-wrapper')?.addEventListener('mousedown', event => event.preventDefault());
 
       // Save cursor position before the textarea loses focus on button click
       let savedSelectionStart = 0;
@@ -716,7 +731,16 @@ export class TodoListView {
 
       toggleBtn?.addEventListener('click', (e) => {
         e.stopPropagation();
-        dropdown?.classList.toggle('hidden');
+        const opening = dropdown?.classList.contains('hidden');
+        this.closeEmojiPickers();
+        if (!opening || !dropdown) return;
+        dropdown.classList.remove('hidden');
+        toggleBtn.setAttribute('aria-expanded', 'true');
+        dropdown.classList.remove('emoji-dropdown-above');
+        const editor = this.container?.querySelector('#todolist-dropzone')?.getBoundingClientRect();
+        const menu = dropdown.getBoundingClientRect();
+        const button = toggleBtn.getBoundingClientRect();
+        if (editor && menu.bottom > editor.bottom && button.top - editor.top > menu.height) dropdown.classList.add('emoji-dropdown-above');
       });
 
       // Emoji quick-insert: insert at saved cursor position then close dropdown
@@ -726,13 +750,17 @@ export class TodoListView {
           dropdown?.classList.add('hidden');
           if (!ta) return;
           const text = (btn as HTMLElement).dataset.insert!;
-          const start = savedSelectionStart;
-          const end = savedSelectionEnd;
+          const start = document.activeElement === ta ? ta.selectionStart : savedSelectionStart;
+          const end = document.activeElement === ta ? ta.selectionEnd : savedSelectionEnd;
           ta.value = ta.value.slice(0, start) + text + ta.value.slice(end);
           ta.focus();
           ta.selectionStart = ta.selectionEnd = start + text.length;
           savedSelectionStart = savedSelectionEnd = start + text.length;
           ta.dispatchEvent(new Event('input', { bubbles: true }));
+          store.updateTextBlock(id, { content: ta.value });
+          const updated = this.container?.querySelector<HTMLTextAreaElement>(`textarea[data-block-id="${id}"]`);
+          updated?.focus();
+          updated?.setSelectionRange(start + text.length, start + text.length);
         });
       });
 
@@ -773,13 +801,6 @@ export class TodoListView {
         });
       });
     });
-
-    // Close any open emoji dropdown on outside click
-    document.addEventListener('click', () => {
-      this.container?.querySelectorAll('[data-emoji-dropdown]').forEach(d => {
-        (d as HTMLElement).classList.add('hidden');
-      });
-    }, { capture: true, once: false });
 
     // If a focus was requested before render, apply now
     this.applyPendingFocus();

@@ -298,7 +298,7 @@ describe('compact production UI', () => {
     const container = mount();
     expect(container.querySelector('#tl-preview')).not.toBeNull();
     expect(container.querySelector('#tl-panel-loading')).toBeNull();
-    container.querySelector<HTMLButtonElement>('#tl-workspace-run')!.click();
+    store.setProductionWorkspace('run');
     expect(container.querySelector('#tl-preview')).toBeNull();
     expect(container.querySelector('#tl-title')).toBeNull();
     expect(container.textContent).not.toContain('Personal draft');
@@ -307,9 +307,7 @@ describe('compact production UI', () => {
     store.addTodoListItemFromIcon(tank.iconFilename, 'run');
     store.setTodoListOrderCount(tank.id, 2);
     expect(container.querySelector('#tl-total-load')!.textContent).toBe('84');
-    container.querySelector('#tl-workspace-run')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft' }));
-    expect(container.querySelector('#tl-workspace-todolist')!.getAttribute('aria-selected')).toBe('true');
-    expect(document.activeElement?.id).toBe('tl-workspace-todolist');
+    store.setProductionWorkspace('todolist');
     expect(container.querySelector('#tl-preview')!.textContent).toContain('(x2)');
     expect(store.productionRun.items[0].orderCount).toBe(1);
   });
@@ -318,7 +316,7 @@ describe('compact production UI', () => {
     store.replaceTodoList(list([tank]));
     const saved = localStorage.getItem('todolist');
     const container = mount();
-    expect(container.querySelector('#tl-workspace-todolist')!.textContent).toBe('MPF Todolist');
+    expect(container.querySelector('#tl-workspace-content')!.getAttribute('aria-labelledby')).toBe('tl-workspace-todolist');
     expect(container.querySelector('[data-production-source]')).toBeNull();
     expect(container.querySelector('[data-action="toggle-crates"]')).toBeNull();
     expect(container.querySelector('[data-action="set-crates"]')).toBeNull();
@@ -387,7 +385,7 @@ describe('compact production UI', () => {
     factory(2).click();
     expect(document.activeElement).toBe(factory(2));
     expect(container.querySelector('#tl-total-load')!.textContent).toBe('0');
-    expect(container.querySelector('h2')!.textContent).toContain('Factory 2');
+    expect(container.querySelector('.production-output h2')!.textContent).toContain('Factory 2');
     store.addTodoListItemFromIcon(shirts.iconFilename, 'run');
     expect(container.textContent).not.toContain('Havoc Charge');
     factory(1).click();
@@ -395,7 +393,7 @@ describe('compact production UI', () => {
     expect(container.textContent).toContain('Havoc Charge');
     expect(container.textContent).not.toContain('Soldier Supplies');
     container.querySelector<HTMLButtonElement>('[data-production-source="mpf"]')!.click();
-    expect(container.querySelector('h2')!.textContent?.trim()).toBe('Loading MPF');
+    expect(container.querySelector('.production-output h2')!.textContent?.trim()).toBe('Loading MPF');
     // Previously saved MPF profiles remain intact; the single MPF button opens the last active one.
     store.setProductionRunProfile(2); store.addTodoListItemFromIcon(tank.iconFilename, 'run');
     factory(2).click();
@@ -418,7 +416,7 @@ describe('compact production UI', () => {
     expect(toggle().checked).toBe(false);
     toggle().checked = true; toggle().dispatchEvent(new Event('change'));
     expect(document.activeElement).toBe(toggle());
-    expect(container.querySelector('h2')!.textContent).toContain('Both factories');
+    expect(container.querySelector('.production-output h2')!.textContent).toContain('Both factories');
     expect(container.querySelector('[data-loading-material="bmat"]')!.textContent).toContain('640');
     // Eight crates of shirts cost 640 Bmats: pool them before rounding to 100-unit stacks.
     expect(container.querySelector('#tl-total-load')!.textContent).toBe('7');

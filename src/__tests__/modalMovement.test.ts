@@ -1,9 +1,10 @@
 import { attachModalMovement } from '../services/modalMovement';
 
-function pointer(target: HTMLElement, type: string, clientX: number, clientY: number, pointerId = 1, button = 0): void {
-  const event = new MouseEvent(type, { bubbles: true, clientX, clientY, button });
+function pointer(target: HTMLElement, type: string, clientX: number, clientY: number, pointerId = 1, button = 0): MouseEvent {
+  const event = new MouseEvent(type, { bubbles: true, cancelable: true, clientX, clientY, button });
   Object.defineProperty(event, 'pointerId', { value: pointerId });
   target.dispatchEvent(event);
+  return event;
 }
 
 describe('modal movement', () => {
@@ -43,7 +44,7 @@ describe('modal movement', () => {
 
   test('only the dedicated handle moves the panel; text selection and its arrow keys stay available', () => {
     const textarea = panel.querySelector('textarea')!;
-    pointer(textarea, 'pointerdown', 300, 200);
+    expect(pointer(textarea, 'pointerdown', 300, 200).defaultPrevented).toBe(false);
     pointer(textarea, 'pointermove', 500, 300);
     pointer(textarea, 'pointerup', 500, 300);
     const event = new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true });
@@ -51,7 +52,8 @@ describe('modal movement', () => {
     expect(event.defaultPrevented).toBe(false);
     expect(panel.style.transform).toBe('translate(0px, 0px)');
 
-    pointer(handle, 'pointerdown', 1100, 180);
+    expect(pointer(handle, 'pointerdown', 1100, 180).defaultPrevented).toBe(true);
+    expect(document.activeElement).toBe(handle);
     pointer(handle, 'pointermove', 1200, 230);
     pointer(handle, 'pointerup', 1200, 230);
     handle.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
@@ -70,6 +72,35 @@ describe('modal movement', () => {
     rect = panel.getBoundingClientRect();
     expect(rect.left).toBe(16);
     expect(rect.top).toBe(16);
+  });
+
+  test('a title bar drags from its title or empty space and leaves nested buttons independent', () => {
+    movement.destroy();
+    panel.innerHTML = '<header data-modal-move tabindex="0"><h2>PNG preview</h2><button>Expand</button><button>Close</button></header>';
+    const bar = panel.querySelector<HTMLElement>('header')!;
+    const title = panel.querySelector<HTMLElement>('h2')!;
+    const expand = panel.querySelector<HTMLButtonElement>('button')!;
+    const action = jest.fn();
+    expand.addEventListener('click', action);
+    movement = attachModalMovement(panel);
+    movement.refresh();
+    expect(pointer(title, 'pointerdown', 300, 200).defaultPrevented).toBe(true);
+    expect(document.activeElement).toBe(bar);
+    pointer(bar, 'pointermove', 380, 240);
+    pointer(bar, 'pointerup', 380, 240);
+    bar.click();
+    expect(panel.style.transform).toBe('translate(80px, 40px)');
+
+    expect(pointer(expand, 'pointerdown', 400, 200).defaultPrevented).toBe(false);
+    pointer(expand, 'pointermove', 500, 300);
+    pointer(expand, 'pointerup', 500, 300);
+    expand.click();
+    expect(action).toHaveBeenCalledTimes(1);
+    expect(panel.style.transform).toBe('translate(80px, 40px)');
+    const arrow = new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true });
+    expand.dispatchEvent(arrow);
+    expect(arrow.defaultPrevented).toBe(false);
+    expect(panel.style.transform).toBe('translate(80px, 40px)');
   });
 
   test('ignores secondary buttons and other pointers, and stops on cancellation or lost capture', () => {
@@ -138,6 +169,20 @@ describe('modal movement', () => {
     panelHeight = 600;
     movement.refresh();
     expect(handle.disabled).toBe(false);
+  });
+
+  test('preserves a window corner across content resizing and clamps a restored window to the viewport', () => {
+    const before = panel.getBoundingClientRect();
+    panelWidth = 240; panelHeight = 56;
+    movement.placeAt(before.left, before.top);
+    expect(panel.getBoundingClientRect().left).toBe(before.left);
+    expect(panel.getBoundingClientRect().top).toBe(before.top);
+    movement.placeAt(1300, 800);
+    panelWidth = 896; panelHeight = 600;
+    const collapsed = panel.getBoundingClientRect();
+    movement.placeAt(collapsed.left, collapsed.top);
+    expect(panel.getBoundingClientRect().right).toBe(window.innerWidth - 16);
+    expect(panel.getBoundingClientRect().bottom).toBe(window.innerHeight - 16);
   });
 
   test('removes listeners and releases capture when destroyed', () => {

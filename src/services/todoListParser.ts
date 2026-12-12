@@ -10,6 +10,7 @@ import {
   generateId,
 } from '../types';
 import { normalizeGameName } from './gameData';
+import { normalizeDiscordEmojiNames } from './discordEmojis';
 
 export interface ParseTodoListResult {
   result: Omit<TodoList, 'faction'>;
@@ -59,27 +60,6 @@ function extractCategoryText(line: string): string | null {
   return null;
 }
 
-const EMOJI_NAME_MAP: Record<string, string> = {
-  'grey_exclamation': '⚠️',
-  'warning': '⚠️',
-  'alarm': '⏰',
-  'checkmark': '✅',
-  'x': '❌',
-  'information_source': 'ℹ️',
-  'question': '❓',
-  'heavy_check_mark': '✔️',
-  'white_check_mark': '✅',
-  'negative_squared_cross_mark': '❎',
-  'exclamation': '❗',
-  'bulb': '💡',
-};
-
-function convertEmojiNames(text: string): string {
-  return text.replace(/:([a-z_]+):/gi, (match, name) => {
-    return EMOJI_NAME_MAP[name.toLowerCase()] ?? match;
-  });
-}
-
 /**
  * Parse a Discord-formatted todolist text back into a TodoList structure.
  * Costs are ignored (recomputed from mpfData). Faction is not deduced.
@@ -117,7 +97,7 @@ export function parseTodoList(raw: string, mpfData: MpfDataEntry[], factoryData:
 
   const flushTextBuffer = (): void => {
     if (textBuffer.length === 0) return;
-    const content = convertEmojiNames(textBuffer.join('\n').replace(/\s+$/, ''));
+    const content = normalizeDiscordEmojiNames(textBuffer.join('\n').replace(/\s+$/, ''));
     textBuffer = [];
     if (!content.trim()) return;
     tl.textBlocks.push({

@@ -22,7 +22,7 @@ export class Canvas {
   private lastBackgroundKey: string = '';
   private resizeHandler: (() => void) | null = null;
   private resizeObserver: ResizeObserver | null = null;
-  private resizeDebounceTimer: ReturnType<typeof setTimeout> | null = null;
+  private resizeFrame: number | null = null;
   private currentScale: number = 1;
 
   mount(container: HTMLElement): void {
@@ -64,7 +64,7 @@ export class Canvas {
     // Fit-to-screen : ajuste le canvas à la taille du conteneur, recalculé au resize.
     // Différé via rAF pour laisser le browser calculer les dimensions du conteneur
     // après insertion dans le DOM (notamment lors du switch de vue TodoList → Template).
-    requestAnimationFrame(() => this.applyFitScale());
+    this.scheduleFitScale();
     this.resizeHandler = () => this.scheduleFitScale();
     window.addEventListener('resize', this.resizeHandler);
     if (typeof ResizeObserver !== 'undefined') {
@@ -88,14 +88,16 @@ export class Canvas {
   }
 
   private scheduleFitScale(): void {
-    if (this.resizeDebounceTimer) clearTimeout(this.resizeDebounceTimer);
-    this.resizeDebounceTimer = setTimeout(() => this.applyFitScale(), 80);
+    if (this.resizeFrame !== null) cancelAnimationFrame(this.resizeFrame);
+    this.resizeFrame = requestAnimationFrame(() => {
+      this.resizeFrame = null;
+      this.applyFitScale();
+    });
   }
 
   private applyFitScale(): void {
     if (!this.container || !this.canvas) return;
-    const availW = this.container.clientWidth;
-    const availH = this.container.clientHeight;
+    const { width: availW, height: availH } = this.container.getBoundingClientRect();
     if (availW <= 0 || availH <= 0) return;
     // Scale uniforme : on prend le plus petit des deux ratios pour que le canvas
     // tienne entièrement dans le conteneur sans déformation (WYSIWYG avec l'export
@@ -240,9 +242,9 @@ export class Canvas {
     }
     this.resizeObserver?.disconnect();
     this.resizeObserver = null;
-    if (this.resizeDebounceTimer) {
-      clearTimeout(this.resizeDebounceTimer);
-      this.resizeDebounceTimer = null;
+    if (this.resizeFrame !== null) {
+      cancelAnimationFrame(this.resizeFrame);
+      this.resizeFrame = null;
     }
     for (const component of this.sectionComponents.values()) {
       component.destroy();

@@ -96,7 +96,9 @@ describe('Stockpile transport scope with real item metadata', () => {
     expect(readiness).toContain('0%');
     expect(readiness).toContain('✗ 3');
     expect(readiness).toContain('✓ 0');
-    expect(container.querySelector('[data-role-card="backline"] .text-lg')?.textContent).toBe('89');
+    container.querySelector<HTMLButtonElement>('[data-source-role="backline"] [data-manage-depot]')!.click();
+    expect(document.querySelector('[data-role-card="backline"] .text-lg')?.textContent).toBe('89');
+    document.querySelector<HTMLButtonElement>('[data-source-close]')!.click();
     const notice = container.querySelector('[data-transport-scope-notice]')!;
     expect(notice.textContent).toContain('1 template objective outside transport scope');
     expect(notice.textContent).toContain('Construction Materials');
@@ -105,7 +107,7 @@ describe('Stockpile transport scope with real item metadata', () => {
   test('keeps an explicit unlimited target distinct from an unconfigured target', async () => {
     store.sections[0].icons[0].quantity = -1;
     await open();
-    expect(targetCell('Bandages')?.textContent).toBe('∞');
+    expect(targetCell('Bandages')?.textContent).toBe('On demand');
     expect(targetCell('Unknown supply')?.textContent).toBe('—');
   });
 

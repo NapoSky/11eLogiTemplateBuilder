@@ -531,8 +531,7 @@ describe('Canvas - Composant réel', () => {
   });
 
   test('applique un scale uniforme (sans déformation) basé sur le ratio le plus contraignant', async () => {
-    Object.defineProperty(container, 'clientWidth', { value: 960, configurable: true });
-    Object.defineProperty(container, 'clientHeight', { value: 1080, configurable: true });
+    container.getBoundingClientRect = () => ({ width: 960, height: 1080 } as DOMRect);
 
     const canvas = new Canvas();
     canvas.mount(container);
@@ -582,6 +581,40 @@ describe('Toolbar - Composant réel', () => {
   afterEach(() => {
     document.body.removeChild(container);
     store.sections.forEach(s => store.deleteSection(s.id));
+  });
+
+  test('sépare la navigation et les actions locales sans perdre les interactions', async () => {
+    const { store: toolbarStore } = await import('../store');
+    toolbarStore.setViewMode('template');
+    const workspace = document.createElement('header');
+    document.body.appendChild(workspace);
+    try {
+      const toolbar = new Toolbar();
+      toolbar.mount(container, workspace);
+      expect(container.querySelector('#btn-mode-template')).not.toBeNull();
+      expect(container.querySelector('.workspace-header')).toBeNull();
+      expect(workspace.querySelector('#btn-new-section')).not.toBeNull();
+      const openSection = jest.fn();
+      window.addEventListener('open-section-modal', openSection, { once: true });
+      workspace.querySelector<HTMLButtonElement>('#btn-new-section')!.click();
+      expect(openSection).toHaveBeenCalledTimes(1);
+      workspace.querySelector<HTMLButtonElement>('[data-scale="small"]')!.click();
+      expect(toolbarStore.iconScale).toBe('small');
+      expect(workspace.querySelector('[data-scale="small"]')!.getAttribute('aria-pressed')).toBe('true');
+      container.querySelector<HTMLButtonElement>('#btn-mode-todolist')!.click();
+      expect(toolbarStore.viewMode).toBe('todolist');
+      toolbarStore.setProductionWorkspace('run');
+      expect(workspace.querySelector('.production-tools')).not.toBeNull();
+      expect(workspace.querySelector('#btn-add-text')).toBeNull();
+      workspace.querySelector('#tl-workspace-run')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft' }));
+      expect(toolbarStore.productionWorkspace).toBe('todolist');
+      expect(workspace.querySelector('#tl-workspace-todolist')!.getAttribute('aria-selected')).toBe('true');
+      expect(document.activeElement?.id).toBe('tl-workspace-todolist');
+      workspace.querySelector<HTMLButtonElement>('#tl-workspace-run')!.click();
+      expect(toolbarStore.productionWorkspace).toBe('run');
+      container.querySelector<HTMLButtonElement>('#btn-help')!.click();
+      expect(container.querySelector('#help-modal')!.classList.contains('hidden')).toBe(false);
+    } finally { workspace.remove(); }
   });
 
   test('mount crée la structure complète', () => {
@@ -644,6 +677,44 @@ describe('Toolbar - Composant réel', () => {
     expect(helpBody).not.toContain('Template Mode');
     const headings = [...container.querySelectorAll('#help-body h3')].map(heading => heading.textContent?.trim());
     expect(headings).not.toContain('📋 MPF Todolist');
+  });
+
+  test('help topics and language can change without navigating the workspace; shortcuts stay separate', () => {
+    const toolbar = new Toolbar(); toolbar.mount(container);
+    container.querySelector<HTMLButtonElement>('#btn-help')!.focus();
+    container.querySelector<HTMLButtonElement>('#btn-help')!.click();
+    const dialog = container.querySelector<HTMLDialogElement>('#help-modal')!;
+    expect(dialog.open).toBe(true);
+    expect(dialog.contains(document.activeElement)).toBe(true);
+    container.querySelector<HTMLButtonElement>('[data-help-topic="facilities"]')!.click();
+    expect(container.querySelector('#help-body')!.textContent).toContain('Reset recipes');
+    expect(container.querySelector('#help-body')!.textContent).not.toContain('Export JSON');
+    expect(container.querySelector('#help-shortcuts')!.textContent).toContain('Export JSON');
+    container.querySelector<HTMLButtonElement>('#btn-help-lang-fr')!.click();
+    expect(dialog.lang).toBe('fr');
+    expect(container.querySelector('#help-body')!.textContent).toContain('demandent confirmation');
+    expect(container.querySelector('#btn-help-lang-fr')!.getAttribute('aria-pressed')).toBe('true');
+    expect(container.querySelector('[data-help-topic="facilities"]')!.getAttribute('aria-pressed')).toBe('true');
+    expect(container.querySelector('#btn-mode-template')!.getAttribute('aria-current')).toBe('page');
+    container.querySelector<HTMLButtonElement>('#btn-help-done')!.click();
+    expect(dialog.open).toBe(false);
+    expect(document.activeElement?.id).toBe('btn-help');
+  });
+
+  test('help traps Tab, prevents workspace export behind it and closes with the question-mark shortcut', () => {
+    const toolbar = new Toolbar(); toolbar.mount(container);
+    container.querySelector<HTMLButtonElement>('#btn-help')!.click();
+    const titlebar = container.querySelector<HTMLElement>('#help-titlebar')!;
+    const done = container.querySelector<HTMLButtonElement>('#btn-help-done')!;
+    done.focus(); done.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true }));
+    expect(document.activeElement).toBe(titlebar);
+    titlebar.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', shiftKey: true, bubbles: true, cancelable: true }));
+    expect(document.activeElement).toBe(done);
+    const exportFile = jest.fn(); URL.createObjectURL = exportFile;
+    done.dispatchEvent(new KeyboardEvent('keydown', { key: 's', ctrlKey: true, bubbles: true, cancelable: true }));
+    expect(exportFile).not.toHaveBeenCalled();
+    done.dispatchEvent(new KeyboardEvent('keydown', { key: '?', bubbles: true, cancelable: true }));
+    expect(container.querySelector<HTMLDialogElement>('#help-modal')!.open).toBe(false);
   });
 
   test('export JSON déclenche le téléchargement', () => {
@@ -767,7 +838,7 @@ describe('Toolbar - Composant réel', () => {
     expect(modal.classList.contains('hidden')).toBe(false);
 
     // Clic sur le modal lui-même (backdrop)
-    modal.click();
+    modal.dispatchEvent(new MouseEvent('click', { clientX: -1, clientY: -1, bubbles: true }));
 
     expect(modal.classList.contains('hidden')).toBe(true);
   });
@@ -793,23 +864,30 @@ describe('Toolbar - Composant réel', () => {
 
 describe('PreviewPanel - Composant réel', () => {
   let container: HTMLElement;
+  let mountedPanels: InstanceType<typeof PreviewPanel>[];
   let PreviewPanel: typeof import('../components/PreviewPanel').PreviewPanel;
 
   beforeEach(async () => {
     jest.resetModules();
+    mountedPanels = [];
     container = document.createElement('div');
+    container.id = 'app';
     document.body.appendChild(container);
     
     const module = await import('../components/PreviewPanel');
     PreviewPanel = module.PreviewPanel;
+    const { store: panelStore } = await import('../store');
+    panelStore.setViewMode('template');
   });
 
   afterEach(() => {
+    mountedPanels.forEach(panel => panel.destroy());
     document.body.removeChild(container);
   });
 
   test('mount initialise le panel', () => {
     const panel = new PreviewPanel();
+    mountedPanels.push(panel);
     panel.mount(container);
     
     expect(container.querySelector('#preview-panel')).toBeTruthy();
@@ -819,22 +897,24 @@ describe('PreviewPanel - Composant réel', () => {
 
   test('toggle ouvre et ferme le panel', () => {
     const panel = new PreviewPanel();
+    mountedPanels.push(panel);
     panel.mount(container);
 
     const toggleBtn = container.querySelector('#preview-toggle') as HTMLElement;
-    const content = container.querySelector('#preview-content') as HTMLElement;
-
-    // Clic pour ouvrir
+    const preview = container.querySelector('#preview-panel') as HTMLElement;
+    expect(preview.hidden).toBe(true);
+    window.dispatchEvent(new Event('toggle-template-preview'));
+    expect(preview.hidden).toBe(false);
+    expect(container.classList.contains('template-preview-open')).toBe(false);
+    expect(preview.getAttribute('aria-modal')).toBe('false');
     toggleBtn.click();
-    expect(content.style.width).toBe('720px');
-
-    // Clic pour fermer
-    toggleBtn.click();
-    expect(content.style.width).toBe('0px');
+    expect(preview.hidden).toBe(true);
+    expect(container.classList.contains('template-preview-open')).toBe(false);
   });
 
   test('destroy nettoie les subscriptions', () => {
     const panel = new PreviewPanel();
+    mountedPanels.push(panel);
     panel.mount(container);
     panel.destroy();
     
@@ -844,6 +924,7 @@ describe('PreviewPanel - Composant réel', () => {
 
   test('updatePreview appelé quand panel ouvert et store change', async () => {
     const panel = new PreviewPanel();
+    mountedPanels.push(panel);
     panel.mount(container);
 
     // Ouvrir le panel
@@ -875,6 +956,7 @@ describe('PreviewPanel - Composant réel', () => {
 
   test('renderPreview ne crash pas sans canvas', async () => {
     const panel = new PreviewPanel();
+    mountedPanels.push(panel);
     panel.mount(container);
 
     // Ouvrir le panel sans canvas source
@@ -888,24 +970,23 @@ describe('PreviewPanel - Composant réel', () => {
     expect(container.querySelector('#preview-panel')).toBeTruthy();
   });
 
-  test('arrow se retourne quand panel ouvert', () => {
+  test('quitter Template ferme la fenêtre flottante', async () => {
     const panel = new PreviewPanel();
+    mountedPanels.push(panel);
     panel.mount(container);
-
-    const toggleBtn = container.querySelector('#preview-toggle') as HTMLElement;
-    const arrow = container.querySelector('#preview-arrow') as HTMLElement;
-
-    // Ouvrir
-    toggleBtn.click();
-    expect(arrow.style.transform).toBe('rotate(180deg)');
-
-    // Fermer
-    toggleBtn.click();
-    expect(arrow.style.transform).toBe('');
+    window.dispatchEvent(new Event('toggle-template-preview'));
+    expect((container.querySelector('#preview-panel') as HTMLElement).hidden).toBe(false);
+    const { store: panelStore } = await import('../store');
+    panelStore.setViewMode('stockpile');
+    expect((container.querySelector('#preview-panel') as HTMLElement).hidden).toBe(true);
+    expect(container.classList.contains('template-preview-open')).toBe(false);
+    panelStore.setViewMode('template');
+    expect((container.querySelector('#preview-panel') as HTMLElement).hidden).toBe(true);
   });
 
   test('debounce empêche trop de mises à jour', async () => {
     const panel = new PreviewPanel();
+    mountedPanels.push(panel);
     panel.mount(container);
 
     // Ouvrir le panel

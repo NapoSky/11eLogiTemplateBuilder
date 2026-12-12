@@ -6,6 +6,7 @@ import type { FacilitiesCatalog } from '../services/facilitiesCatalog';
 import { defaultFacilityRecipe } from '../services/facilitiesCatalog';
 import { emptyFacilityMission, emptyFacilityProfile } from '../services/facilitiesPlanner';
 import { FACILITY_MISSION_KEY, FACILITY_PROFILE_KEY } from '../services/facilitiesStorage';
+import { clearUndoHistory, setUndoScope, undoAction, undoState } from '../services/undo';
 
 const catalog = JSON.parse(readFileSync('public/facilitiesData.json', 'utf8')) as FacilitiesCatalog;
 const train = catalog.items.find(item => item.name === 'BMS Black Bolt')!;
@@ -24,7 +25,7 @@ const addItem = (itemId: string) => {
   candidate.click();
 };
 const addTrain = () => addItem(train.id);
-const settings = (tab: 'recipes' | 'stock' = 'recipes') => container.querySelector<HTMLButtonElement>(tab === 'stock' ? '#fc-open-stock' : '#fc-open-settings')!.click();
+const settings = (tab: 'recipes' | 'stock' = 'recipes') => window.dispatchEvent(new Event(tab === 'stock' ? 'facilities:open-stock' : 'facilities:open-settings'));
 
 beforeEach(async () => {
   global.fetch = jest.fn().mockResolvedValue({ ok: true, json: async () => catalog });
@@ -33,9 +34,11 @@ beforeEach(async () => {
   view = new FacilitiesView(); view.mount(container); await settle();
 });
 
-afterEach(() => { view.unmount(); document.body.innerHTML = ''; store.setViewMode('template'); });
+afterEach(() => { document.querySelector<HTMLButtonElement>('#confirm-dialog-cancel')?.click(); view.unmount(); document.body.innerHTML = ''; store.setViewMode('template'); });
 
 test('opens its own objectives, collapsed settings and preview without legacy controls', () => {
+  expect(container.querySelector('dialog')).toBeNull();
+  openPicker();
   expect(container.querySelector('[data-fc-add-item] img')).not.toBeNull();
   expect(container.querySelector('#fc-settings')).toBeNull();
   expect(container.querySelector('#fc-discord')!.textContent).toContain('Add objectives');
@@ -109,6 +112,7 @@ test('adds goals, updates quantities live and persists without altering other mo
 });
 
 test('recipe packaging determines the quantity input and briefing without a unit selector', async () => {
+  openPicker();
   const sniper = catalog.items.find(item => item.name === 'Clancy-Raca M4' && item.unit === 'crates')!;
   const candidates = Array.from(container.querySelectorAll<HTMLButtonElement>('[data-fc-add-item]'))
     .filter(button => button.getAttribute('aria-label')!.includes('Clancy-Raca M4'));
@@ -305,6 +309,7 @@ test('long briefings retain full Markdown copy alongside the optional message co
 });
 
 test('search keeps typing focus and adding the same objective increases its quantity', () => {
+  openPicker();
   const search = container.querySelector<HTMLInputElement>('#fc-search')!;
   search.focus(); input('#fc-search', 'Black Bolt', 'input');
   expect(document.activeElement).toBe(search);
@@ -312,6 +317,61 @@ test('search keeps typing focus and adding the same objective increases its quan
   addTrain(); addTrain();
   expect(container.querySelectorAll('[data-fc-objective]')).toHaveLength(1);
   expect(container.querySelector<HTMLInputElement>('#fc-goal-0')!.value).toBe('2');
+});
+
+test('closing the objective picker preserves the mission, plan and scroll and returns focus to Add objective', () => {
+  addTrain();
+  const mission = localStorage.getItem(FACILITY_MISSION_KEY);
+  const briefing = container.querySelector<HTMLElement>('#fc-discord')!.dataset.raw;
+  const plan = container.querySelector('.fc-plan-layout')!.innerHTML;
+  container.querySelector('#fc-scroll')!.scrollTop = 300;
+  openPicker();
+  expect(container.querySelector<HTMLDialogElement>('#fc-picker-panel')!.open).toBe(true);
+  expect(document.activeElement?.id).toBe('fc-search');
+  input('#fc-search', 'Black Bolt', 'input');
+  container.querySelector('#fc-search')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+  expect(container.querySelector('#fc-picker-panel')).toBeNull();
+  expect(document.activeElement?.id).toBe('fc-add-objective');
+  expect(container.querySelector('#fc-scroll')!.scrollTop).toBe(300);
+  expect(container.querySelector('.fc-plan-layout')!.innerHTML).toBe(plan);
+  expect(container.querySelector<HTMLElement>('#fc-discord')!.dataset.raw).toBe(briefing);
+  expect(localStorage.getItem(FACILITY_MISSION_KEY)).toBe(mission);
+  openPicker();
+  container.querySelector<HTMLDialogElement>('#fc-picker-panel')!.dispatchEvent(new Event('cancel', { cancelable: true }));
+  expect(container.querySelector('#fc-picker-panel')).toBeNull();
+  expect(document.activeElement?.id).toBe('fc-add-objective');
+});
+
+test('workspace stock action follows real allocations, survives toolbar rendering and disables after unmount', async () => {
+  addTrain();
+  store.setViewMode('facilities');
+  const toolbarHost = document.createElement('header'); document.body.prepend(toolbarHost);
+  new Toolbar().mount(toolbarHost);
+  const action = () => toolbarHost.querySelector<HTMLButtonElement>('#fc-open-stock')!;
+  expect(action().disabled).toBe(false);
+  action().click();
+  const stock = Array.from(container.querySelectorAll<HTMLInputElement>('[data-fc-stock]')).find(element => element.dataset.fcStock === cmat.id)!;
+  stock.value = '10'; stock.dispatchEvent(new Event('input', { bubbles: true }));
+  expect(action().textContent).toBe('Available Stock (1)');
+  container.querySelector<HTMLButtonElement>('#fc-close-stock')!.click();
+  expect(document.activeElement).toBe(action());
+  store.setViewMode('template');
+  expect(toolbarHost.querySelector('#fc-open-stock')).toBeNull();
+  store.setViewMode('facilities');
+  expect(action().textContent).toBe('Available Stock (1)');
+  expect(action().disabled).toBe(false);
+  action().click();
+  container.querySelector<HTMLButtonElement>('#fc-clear-stock')!.click();
+  document.querySelector<HTMLButtonElement>('#confirm-dialog-ok')!.click(); await settle();
+  expect(action().textContent).toBe('Available Stock');
+  view.unmount();
+  expect(action().disabled).toBe(true);
+  window.dispatchEvent(new Event('facilities:open-stock'));
+  expect(container.querySelector('dialog')).toBeNull();
+  view = new FacilitiesView(); view.mount(container); await settle();
+  expect(action().disabled).toBe(false);
+  action().click();
+  expect(container.querySelectorAll('dialog[open]')).toHaveLength(1);
 });
 
 test('visual category filters keep the catalogue and mission data unchanged', () => {
@@ -388,6 +448,7 @@ test('both dialogs filter materials without modifying data, combine search and r
 });
 
 test('Assembly Materials grades use the shared icon with a distinct I–V badge throughout the page', () => {
+  openPicker();
   input('#fc-search', 'Assembly Materials', 'input');
   expect(container.querySelectorAll('[data-fc-add-item] [data-assembly-grade]')).toHaveLength(5);
   for (const grade of ['I', 'II', 'III', 'IV', 'V']) {
@@ -401,9 +462,12 @@ test('Assembly Materials grades use the shared icon with a distinct I–V badge 
 });
 
 test('Facility Settings and Available Stock have separate dialogs, no internal navigation and restore their own trigger focus', () => {
+  store.setViewMode('facilities');
+  const toolbarHost = document.createElement('header'); document.body.prepend(toolbarHost);
+  new Toolbar().mount(toolbarHost);
   addTrain();
   expect(container.querySelectorAll('[data-fc-recipe]')).toHaveLength(0);
-  settings();
+  toolbarHost.querySelector<HTMLButtonElement>('#fc-open-settings')!.click();
   const dialog = container.querySelector<HTMLDialogElement>('#fc-settings')!;
   expect(dialog.open).toBe(true);
   expect(container.querySelector('#fc-settings-title')!.textContent).toBe('Facility Settings');
@@ -481,7 +545,7 @@ test('available stock supports direct replacement, paste and editing in the midd
   expect(JSON.parse(localStorage.getItem(FACILITY_MISSION_KEY)!).available[cmat.id]).toBe(12945);
 });
 
-test('recipe and stock choices recalculate the plan and clear only resets the mission', () => {
+test('recipe and stock choices recalculate the plan and clear only resets the mission', async () => {
   addTrain();
   settings();
   const choice = Array.from(container.querySelectorAll<HTMLSelectElement>('[data-fc-recipe]')).find(select => select.dataset.fcRecipe === cmat.id)!;
@@ -495,6 +559,7 @@ test('recipe and stock choices recalculate the plan and clear only resets the mi
   expect(container.querySelector('#fc-discord')!.textContent).toContain('Already allocated');
   container.querySelector<HTMLButtonElement>('#fc-close-stock')!.click();
   window.dispatchEvent(new CustomEvent('facilities:clear-mission'));
+  document.querySelector<HTMLButtonElement>('#confirm-dialog-ok')!.click(); await settle();
   expect(container.querySelectorAll('[data-fc-objective]')).toHaveLength(0);
   expect(JSON.parse(localStorage.getItem(FACILITY_PROFILE_KEY)!).recipes[cmat.id]).toBe('supply');
 });
@@ -510,13 +575,17 @@ test('Recipes Clear resets every recipe choice while retaining stocks, objective
   settings(); input('#fc-settings-search', 'Construction Materials', 'input');
   expect(Array.from(container.querySelectorAll<HTMLElement>('[data-fc-settings-item]')).some(row => row.dataset.fcSettingsItem === hidden.id)).toBe(false);
   const clear = container.querySelector<HTMLButtonElement>('#fc-clear-recipes')!;
-  expect(clear.classList.contains('bg-red-600/50')).toBe(true);
+  expect(clear.classList.contains('work-danger')).toBe(true);
   clear.click();
+  document.querySelector<HTMLButtonElement>('#confirm-dialog-ok')!.click(); await settle();
   const saved = JSON.parse(localStorage.getItem(FACILITY_PROFILE_KEY)!);
   expect(saved.recipes[cmat.id]).toBe(defaultFacilityRecipe(cmat)!.id);
   expect(saved.recipes[hidden.id]).toBeUndefined();
   expect(saved).toMatchObject({ name: profile.name, location: profile.location, piped: [oil.id] });
   expect(JSON.parse(localStorage.getItem(FACILITY_MISSION_KEY)!)).toEqual(mission);
+  expect(container.querySelector<HTMLDialogElement>('#fc-settings')!.open).toBe(true);
+  container.querySelector<HTMLButtonElement>('[data-fc-action="undo-dialog"]')!.click();
+  expect(JSON.parse(localStorage.getItem(FACILITY_PROFILE_KEY)!)).toEqual(profile);
   expect(container.querySelector<HTMLDialogElement>('#fc-settings')!.open).toBe(true);
 });
 
@@ -529,13 +598,39 @@ test('Available stock Clear empties all quantities including filtered entries wi
   view = new FacilitiesView(); view.mount(container); await settle();
   settings('stock'); input('#fc-stock-search', 'Construction Materials', 'input');
   const clear = container.querySelector<HTMLButtonElement>('#fc-clear-stock')!;
-  expect(clear.classList.contains('bg-red-600/50')).toBe(true);
+  expect(clear.classList.contains('work-danger')).toBe(true);
   clear.click();
+  document.querySelector<HTMLButtonElement>('#confirm-dialog-ok')!.click(); await settle();
   const saved = JSON.parse(localStorage.getItem(FACILITY_MISSION_KEY)!);
   expect(saved.available).toEqual({}); expect(saved.objectives).toEqual(mission.objectives);
   expect(JSON.parse(localStorage.getItem(FACILITY_PROFILE_KEY)!)).toMatchObject(profile);
   expect(Array.from(container.querySelectorAll<HTMLInputElement>('[data-fc-stock]')).every(input => input.value === '0')).toBe(true);
   expect(container.querySelector<HTMLDialogElement>('#fc-stock')!.open).toBe(true);
+  container.querySelector<HTMLButtonElement>('[data-fc-action="undo-dialog"]')!.click();
+  expect(JSON.parse(localStorage.getItem(FACILITY_MISSION_KEY)!)).toEqual(mission);
+  expect(container.querySelector<HTMLDialogElement>('#fc-stock')!.open).toBe(true);
+});
+
+test.each(['recipes', 'stock'] as const)('cancelling %s reset preserves saved work and Escape closes only its confirmation', async tab => {
+  addTrain(); settings(tab);
+  const missionBefore = localStorage.getItem(FACILITY_MISSION_KEY);
+  const profileBefore = localStorage.getItem(FACILITY_PROFILE_KEY);
+  const reset = () => container.querySelector<HTMLButtonElement>(tab === 'recipes' ? '#fc-clear-recipes' : '#fc-clear-stock')!;
+  const parent = () => container.querySelector<HTMLDialogElement>(tab === 'recipes' ? '#fc-settings' : '#fc-stock')!;
+  for (const cancel of ['button', 'escape']) {
+    reset().focus(); reset().click();
+    expect(document.activeElement?.id).toBe('confirm-dialog-cancel');
+    expect(localStorage.getItem(FACILITY_MISSION_KEY)).toBe(missionBefore);
+    expect(localStorage.getItem(FACILITY_PROFILE_KEY)).toBe(profileBefore);
+    if (cancel === 'button') document.querySelector<HTMLButtonElement>('#confirm-dialog-cancel')!.click();
+    else document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    await settle();
+    expect(document.querySelector('#confirm-dialog-ok')).toBeNull();
+    expect(parent().open).toBe(true);
+    expect(document.activeElement).toBe(reset());
+    expect(localStorage.getItem(FACILITY_MISSION_KEY)).toBe(missionBefore);
+    expect(localStorage.getItem(FACILITY_PROFILE_KEY)).toBe(profileBefore);
+  }
 });
 
 test('Callahan external Assembly Materials II can be switched back to a production stage from the supply list', async () => {
@@ -589,6 +684,7 @@ test('failed loading offers retry and an unmounted pending request cannot overwr
   view = new FacilitiesView(); view.mount(container); await settle();
   expect(container.textContent).toContain('could not be loaded');
   container.querySelector<HTMLButtonElement>('[data-fc-action="retry"]')!.click(); await settle();
+  openPicker();
   expect(container.querySelector('[data-fc-add-item] img')).not.toBeNull();
   view.unmount();
   let resolve: (response: unknown) => void;
@@ -606,4 +702,101 @@ test('the fourth main tab selects Facilities and restores it after reloading the
   expect(toolbarContainer.querySelector('#btn-clear')!.textContent).toContain('Clear mission');
   store.viewMode = 'template'; store.load();
   expect(store.viewMode).toBe('facilities');
+});
+
+test('undo restores a removed objective without resetting its task force name or later quantity edits', () => {
+  addTrain(); addItem(catalog.items.find(item => item.name === 'Callahan')!.id);
+  input('#fc-title', 'New mission title', 'input');
+  input('#fc-goal-0', '3', 'input'); clearUndoHistory(); setUndoScope('facilities');
+  container.querySelector<HTMLButtonElement>('[data-fc-remove="0"]')!.click();
+  input('#fc-goal-0', '2', 'input');
+  expect(undoAction()).toBe(true);
+  const mission = JSON.parse(localStorage.getItem(FACILITY_MISSION_KEY)!);
+  expect(mission.title).toBe('New mission title');
+  expect(mission.objectives).toEqual([{ itemId: train.id, quantity: 3 }, { itemId: catalog.items.find(item => item.name === 'Callahan')!.id, quantity: 2 }]);
+  expect(container.querySelector<HTMLInputElement>('#fc-goal-0')!.value).toBe('3');
+});
+
+test('task force typing forms one silent Undo step and Redo updates the saved name and Discord preview only', () => {
+  addTrain(); clearUndoHistory();
+  const before = JSON.parse(localStorage.getItem(FACILITY_MISSION_KEY)!);
+  for (const title of ['T', 'Tw', 'Two trains']) input('#fc-title', title, 'input');
+  expect(undoState('facilities').undo).toBe('Rename task force');
+  expect(document.querySelector('#workspace-undo-toast')).toBeNull();
+  input('#fc-goal-0', '3', 'input');
+  expect(undoAction('facilities')).toBe(true);
+  expect(JSON.parse(localStorage.getItem(FACILITY_MISSION_KEY)!)).toMatchObject({ title: before.title, objectives: [{ itemId: train.id, quantity: 3 }] });
+  expect(container.querySelector<HTMLInputElement>('#fc-title')!.value).toBe(before.title);
+  expect(container.querySelector('#fc-discord')!.textContent).not.toContain('Two trains');
+  expect(undoState('facilities').undo).toBeNull();
+  expect(undoAction('facilities', true)).toBe(true);
+  expect(container.querySelector<HTMLInputElement>('#fc-title')!.value).toBe('Two trains');
+  expect(container.querySelector('#fc-discord')!.textContent).toContain('Two trains');
+  expect(JSON.parse(localStorage.getItem(FACILITY_MISSION_KEY)!).objectives[0].quantity).toBe(3);
+});
+
+test('leaving the name field or pausing starts a separate rename step', () => {
+  const clock = jest.spyOn(Date, 'now').mockReturnValue(1000);
+  try {
+    clearUndoHistory();
+    input('#fc-title', 'First', 'input');
+    container.querySelector<HTMLInputElement>('#fc-title')!.dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
+    input('#fc-title', 'Second', 'input');
+    clock.mockReturnValue(2501);
+    input('#fc-title', 'Third', 'input');
+    expect(undoAction('facilities')).toBe(true);
+    expect(container.querySelector<HTMLInputElement>('#fc-title')!.value).toBe('Second');
+    expect(undoAction('facilities')).toBe(true);
+    expect(container.querySelector<HTMLInputElement>('#fc-title')!.value).toBe('First');
+  } finally { clock.mockRestore(); }
+});
+
+test.each([
+  { undo: { key: 'z', ctrlKey: true }, redo: { key: 'y', ctrlKey: true } },
+  { undo: { key: 'z', metaKey: true }, redo: { key: 'Z', metaKey: true, shiftKey: true } },
+])('supports keyboard Undo and Redo while the task force name is focused: $undo', ({ undo, redo }) => {
+  addTrain(); clearUndoHistory();
+  const original = container.querySelector<HTMLInputElement>('#fc-title')!.value;
+  input('#fc-title', 'Renamed mission', 'input');
+  const shortcut = (keys: KeyboardEventInit) => {
+    const field = container.querySelector<HTMLInputElement>('#fc-title')!; field.focus();
+    const event = new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...keys });
+    field.dispatchEvent(event); expect(event.defaultPrevented).toBe(true);
+  };
+  shortcut(undo);
+  expect(container.querySelector<HTMLInputElement>('#fc-title')!.value).toBe(original);
+  shortcut(redo);
+  expect(container.querySelector<HTMLInputElement>('#fc-title')!.value).toBe('Renamed mission');
+});
+
+test('Undo restores an imported mission with missing recipe choices exactly, without freezing new defaults', async () => {
+  view.unmount();
+  const mission = { ...emptyFacilityMission(), title: 'Imported legacy mission', objectives: [{ itemId: train.id, quantity: 3 }] };
+  const profile = { ...emptyFacilityProfile(), name: 'Legacy facility' };
+  localStorage.setItem(FACILITY_MISSION_KEY, JSON.stringify(mission)); localStorage.setItem(FACILITY_PROFILE_KEY, JSON.stringify(profile));
+  view.mount(container); await settle(); clearUndoHistory(); setUndoScope('facilities');
+  const preview = container.querySelector<HTMLElement>('#fc-discord')!.dataset.raw;
+  container.querySelector<HTMLButtonElement>('[data-fc-remove]')!.click();
+  expect(undoAction()).toBe(true);
+  expect(JSON.parse(localStorage.getItem(FACILITY_MISSION_KEY)!)).toEqual(mission);
+  expect(JSON.parse(localStorage.getItem(FACILITY_PROFILE_KEY)!)).toEqual(profile);
+  expect(container.querySelector<HTMLElement>('#fc-discord')!.dataset.raw).toBe(preview);
+  expect(undoAction('facilities', true)).toBe(true); expect(container.querySelector('[data-fc-remove]')).toBeNull();
+});
+
+test('the mission import action still opens its file picker and loads a complete mission', async () => {
+  const picker = container.querySelector<HTMLInputElement>('#fc-load-mission')!;
+  expect(picker).not.toBeNull();
+  const click = jest.spyOn(picker, 'click').mockImplementation(() => {});
+  window.dispatchEvent(new Event('facilities:import-mission'));
+  expect(click).toHaveBeenCalledTimes(1);
+  const mission = { ...emptyFacilityMission(), title: 'Imported trains', objectives: [{ itemId: train.id, quantity: 2 }] };
+  const file = new File(['mission'], 'mission.json', { type: 'application/json' });
+  Object.defineProperty(file, 'text', { value: async () => JSON.stringify({ version: 1, mission, profile: emptyFacilityProfile() }) });
+  Object.defineProperty(picker, 'files', { value: [file] });
+  picker.dispatchEvent(new Event('change', { bubbles: true }));
+  await settle();
+  expect(container.querySelector<HTMLInputElement>('#fc-title')!.value).toBe('Imported trains');
+  expect(container.querySelector<HTMLInputElement>('#fc-goal-0')!.value).toBe('2');
+  expect(container.querySelector('#fc-discord')!.textContent).toContain('2 BMS Black Bolt');
 });

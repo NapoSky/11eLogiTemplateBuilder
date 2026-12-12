@@ -16,6 +16,23 @@ import { localStorageMock } from './setup';
 import { dismissCautionNotice } from '../services/actionGate';
 import { TextDecoder, TextEncoder } from 'util';
 
+test('a clear requested before storage finishes loading preserves the saved snapshots and late loading cannot overwrite the next view', async () => {
+  const previousFetch = global.fetch;
+  let resolve!: (value: unknown) => void;
+  global.fetch = jest.fn(() => new Promise(done => { resolve = done; })) as unknown as typeof fetch;
+  const saved = '[{"id":"keep","depotName":"Main","role":"intermediate","items":{},"label":"Stock"}]';
+  localStorage.setItem('stockpile_csv_entries', saved);
+  const host = document.createElement('div'); document.body.append(host);
+  const pending = new StockpileView(); pending.mount(host);
+  window.dispatchEvent(new Event('stockpile:clear-csv'));
+  expect(localStorage.getItem('stockpile_csv_entries')).toBe(saved);
+  pending.unmount(); host.textContent = 'Next workspace';
+  resolve({ ok: true, json: async () => ({}) });
+  await new Promise(done => setTimeout(done, 10));
+  expect(host.textContent).toBe('Next workspace');
+  host.remove(); global.fetch = previousFetch;
+});
+
 // ─── Polyfills jsdom ──────────────────────────────────────────────────────────
 
 // TextDecoder / TextEncoder ne sont pas injectés par défaut dans jsdom
@@ -58,25 +75,26 @@ if (typeof Blob.prototype.text === 'undefined') {
 /** Vide la file de microtâches + un tick de macrotâche */
 const flushPromises = () => new Promise(r => setTimeout(r, 10));
 
-/**
- * Change le rôle d'un dépôt via sa card. Si plusieurs dépôts partagent déjà
- * son rôle, clique d'abord l'onglet correspondant pour l'activer (seul le
- * dépôt actif d'une card affiche son `.depot-role-select`).
- */
+/** Open the selected depot's real settings window. */
+const openDepot = (container: HTMLElement, depotName: string): HTMLElement => {
+  [...container.querySelectorAll<HTMLButtonElement>('[data-manage-depot]')]
+    .find(button => button.dataset.manageDepot === depotName)?.click();
+  return document.querySelector<HTMLElement>('#stockpile-source-modal')!;
+};
+
 const setDepotRole = (container: HTMLElement, depotName: string, role: string): void => {
-  const tab = [...container.querySelectorAll<HTMLButtonElement>('.depot-tab-btn')]
-    .find(btn => btn.textContent === depotName);
-  tab?.click();
-  const select = container.querySelector(`.depot-role-select[data-depot-name="${depotName}"]`) as HTMLSelectElement;
+  const modal = openDepot(container, depotName);
+  const select = modal.querySelector<HTMLSelectElement>('.depot-role-select')!;
   select.value = role;
-  select.dispatchEvent(new Event('change'));
+  select.dispatchEvent(new Event('change', { bubbles: true }));
+  document.querySelector<HTMLButtonElement>('[data-source-close]')?.click();
 };
 
 /** Sélectionne un hauler dans la modale Transport ouverte (défaut : 'container', abstrait tout véhicule). */
 const selectHaulerMode = (mode: string): void => {
   const select = document.querySelector<HTMLSelectElement>('#transport-mode')!;
   select.value = mode;
-  select.dispatchEvent(new Event('change'));
+  select.dispatchEvent(new Event('change', { bubbles: true }));
 };
 
 // ─── Fixtures ────────────────────────────────────────────────────────────────
@@ -553,7 +571,7 @@ describe('StockpileView – import cumulatif', () => {
     expect(localStorageMock.setItem.mock.calls.filter(([key]) => key === 'stockpile_csv_entries')).toHaveLength(1);
     expect(document.querySelector('#assign-role-modal')).toBeNull();
     expect(document.querySelector('#csv-load-modal')).toBeNull();
-    expect(container.querySelector('[data-depot-name="Lochan"]')).not.toBeNull();
+    expect(container.querySelector('[data-manage-depot="Lochan"]')).not.toBeNull();
     window.dispatchEvent(new CustomEvent('stockpile:open-load-modal'));
     pasteIntoModal('LOC-2');
     expect(document.querySelector<HTMLInputElement>('[data-candidate]')!.disabled).toBe(true);
@@ -575,6 +593,38 @@ describe('StockpileView – import cumulatif', () => {
 describe('StockpileView – persistance localStorage', () => {
   afterEach(() => {
     document.body.innerHTML = '';
+  });
+
+  test('la vue d’ensemble montre les stockpiles et dates de tous les dépôts sans ouvrir les réglages', async () => {
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    const entries = [
+      ['Ashtown', '11e-ASH-A'], ['Ashtown', '11e-ASH-AMMO'], ['Saltbrook', 'Public'],
+    ].map(([depotName, name], index) => {
+      const location = `Region - ${depotName} - Storage Depot - ${name} - X: 0,1 Y : 0,2`;
+      return { id: `source-${index}`, depotName, role: 'backline', label: location,
+        header: { location, date: '2026.12.12-12.00.00' }, items: { 'Argenti r.II Rifle (Crate)': 10 } };
+    });
+    localStorageMock.setItem('stockpile_csv_entries', JSON.stringify(entries));
+    global.fetch = jest.fn().mockResolvedValue({ ok: true, json: async () => ({ sections: [] }) } as unknown as Response);
+    const view = new StockpileView();
+    try {
+      view.mount(container);
+      await flushPromises();
+      const summary = container.querySelector<HTMLElement>('[data-source-role="backline"]')!;
+      expect(document.querySelector('#stockpile-source-modal')).toBeNull();
+      expect([...summary.querySelectorAll('.source-depot-name')].map(el => el.textContent)).toEqual(['Ashtown', 'Saltbrook']);
+      expect([...summary.querySelectorAll('.source-stockpile')].map(el => el.textContent)).toEqual(['11e-ASH-A', '11e-ASH-AMMO', 'Public']);
+      expect(summary.querySelectorAll('.source-date')).toHaveLength(2);
+      expect(summary.textContent).toContain('12 Dec 2026');
+      expect(summary.textContent).not.toContain('crates');
+      expect(summary.textContent).not.toContain('X:');
+      expect(summary.querySelector('.source-stockpile')!.getAttribute('title')).toBe('Region - Storage Depot - 11e-ASH-A');
+      expect([...summary.querySelectorAll('.source-stockpile')].every(el => !/[XY]\s*:/.test(el.textContent + ' ' + el.getAttribute('title')))).toBe(true);
+      expect(JSON.parse(localStorageMock.getItem('stockpile_csv_entries')!)[0].header.location).toBe(entries[0].header.location);
+    } finally {
+      view.unmount();
+    }
   });
 
   test('charge un CSV et persiste les données dans localStorage', async () => {
@@ -865,7 +915,7 @@ describe('StockpileView – dépôts et transport', () => {
     const deductToggle = document.querySelector<HTMLInputElement>('#deduct-backline-toggle');
     if (deductToggle?.checked) {
       deductToggle.checked = false;
-      deductToggle.dispatchEvent(new Event('change'));
+      deductToggle.dispatchEvent(new Event('change', { bubbles: true }));
     }
     let backline = document.querySelector<HTMLInputElement>('.todolist-role-toggle[value="backline"]')!;
     let intermediate = document.querySelector<HTMLInputElement>('.todolist-role-toggle[value="intermediate"]')!;
@@ -877,17 +927,17 @@ describe('StockpileView – dépôts et transport', () => {
     expect((document.querySelector('#discord-textarea') as HTMLTextAreaElement).value).toContain('Dunne Transport');
 
     backline.checked = true;
-    backline.dispatchEvent(new Event('change'));
+    backline.dispatchEvent(new Event('change', { bubbles: true }));
     expect((document.querySelector('#discord-textarea') as HTMLTextAreaElement).value).toBe('*(nothing to order)*');
 
     backline = document.querySelector<HTMLInputElement>('.todolist-role-toggle[value="backline"]')!;
     backline.checked = false;
-    backline.dispatchEvent(new Event('change'));
+    backline.dispatchEvent(new Event('change', { bubbles: true }));
     expect((document.querySelector('#discord-textarea') as HTMLTextAreaElement).value).toContain('Dunne Transport');
 
     front = document.querySelector<HTMLInputElement>('.todolist-role-toggle[value="front"]')!;
     front.checked = true;
-    front.dispatchEvent(new Event('change'));
+    front.dispatchEvent(new Event('change', { bubbles: true }));
     expect((document.querySelector('#discord-textarea') as HTMLTextAreaElement).value).toBe('*(nothing to order)*');
     expect(JSON.parse(localStorageMock.getItem('stockpile_calculation_roles')!)).toEqual(['intermediate', 'front']);
 
@@ -897,6 +947,25 @@ describe('StockpileView – dépôts et transport', () => {
     intermediate = document.querySelector<HTMLInputElement>('.todolist-role-toggle[value="intermediate"]')!;
     front = document.querySelector<HTMLInputElement>('.todolist-role-toggle[value="front"]')!;
     expect([backline.checked, intermediate.checked, front.checked]).toEqual([false, true, true]);
+  });
+
+  test('le titre exporté suit le dépôt comptabilisé et conserve le titre saisi lors des recalculs', async () => {
+    (container.querySelector('#btn-generate-todolist') as HTMLButtonElement).click();
+    const title = () => document.querySelector<HTMLInputElement>('#todolist-export-title')!;
+    expect(title().value).toBe('TODOLIST Mercy');
+    const deduct = document.querySelector<HTMLInputElement>('#deduct-backline-toggle')!;
+    deduct.checked = false; deduct.dispatchEvent(new Event('change', { bubbles: true }));
+    title().value = 'Basin — MPF orders'; title().dispatchEvent(new Event('input', { bubbles: true }));
+    const toggle = document.querySelector<HTMLInputElement>('.todolist-role-toggle[value="front"]')!;
+    toggle.checked = true; toggle.dispatchEvent(new Event('change', { bubbles: true }));
+    expect(title().value).toBe('Basin — MPF orders');
+    const raw = document.querySelector<HTMLTextAreaElement>('#discord-textarea')!.value;
+    expect(raw).toContain('__**Basin — MPF orders');
+    expect(document.querySelector('#shortage-preview u')?.textContent).toContain('Basin — MPF orders');
+    const writeText = jest.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
+    document.querySelector<HTMLButtonElement>('#copy-discord-text')!.click(); await flushPromises();
+    expect(writeText).toHaveBeenCalledWith(raw);
   });
 
   test('déduit le stock Backline disponible de la production MPF requise', () => {
@@ -918,7 +987,7 @@ describe('StockpileView – dépôts et transport', () => {
 
     // Désactiver la déduction : la production MPF redevient nécessaire.
     deductToggle!.checked = false;
-    deductToggle!.dispatchEvent(new Event('change'));
+    deductToggle!.dispatchEvent(new Event('change', { bubbles: true }));
     expect((document.querySelector('#discord-textarea') as HTMLTextAreaElement).value).toContain('Dunne Transport');
     expect(localStorageMock.getItem('stockpile_deduct_backline')).toBe('0');
   });
@@ -932,24 +1001,24 @@ describe('StockpileView – dépôts et transport', () => {
       (container.querySelector('#btn-generate-todolist') as HTMLButtonElement).click();
       const panel = document.querySelector<HTMLElement>('#shortage-modal [role="dialog"]')!;
       const handle = panel.querySelector<HTMLButtonElement>('[data-modal-move]')!;
-      expect(handle.disabled).toBe(false);
+      expect(handle.getAttribute('aria-disabled')).toBe('false');
       handle.focus();
       handle.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
       expect(panel.style.transform).toBe('translate(10px, 0px)');
       const deduct = panel.querySelector<HTMLInputElement>('#deduct-backline-toggle')!;
       deduct.checked = !deduct.checked;
-      deduct.dispatchEvent(new Event('change'));
+      deduct.dispatchEvent(new Event('change', { bubbles: true }));
       expect(document.querySelector('#shortage-modal [role="dialog"]')).toBe(panel);
       expect(panel.style.transform).toBe('translate(10px, 0px)');
       const backline = panel.querySelector<HTMLInputElement>('.todolist-role-toggle[value="backline"]')!;
       backline.checked = true;
-      backline.dispatchEvent(new Event('change'));
+      backline.dispatchEvent(new Event('change', { bubbles: true }));
       expect(panel.style.transform).toBe('translate(10px, 0px)');
       panel.querySelector<HTMLButtonElement>('#close-shortage-modal')!.click();
       expect(document.querySelector('#shortage-modal')).toBeNull();
       (container.querySelector('#btn-generate-todolist') as HTMLButtonElement).click();
       expect(document.querySelector<HTMLElement>('#shortage-modal [role="dialog"]')!.style.transform).toBe('translate(0px, 0px)');
-      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+      document.activeElement?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
       expect(document.querySelector('#shortage-modal')).toBeNull();
     } finally {
       geometry.mockRestore();
@@ -965,7 +1034,7 @@ describe('StockpileView – dépôts et transport', () => {
     view.unmount();
     expect(document.querySelector('#shortage-modal')).toBeNull();
     expect(remove).toHaveBeenCalledWith('resize', expect.any(Function));
-    expect(remove).toHaveBeenCalledWith('keydown', expect.any(Function));
+    expect(document.querySelector('dialog.work-dialog[open]')).toBeNull();
     remove.mockRestore();
   });
 
@@ -979,7 +1048,7 @@ describe('StockpileView – dépôts et transport', () => {
     const deductToggle = document.querySelector<HTMLInputElement>('#deduct-backline-toggle');
     if (deductToggle?.checked) {
       deductToggle.checked = false;
-      deductToggle.dispatchEvent(new Event('change'));
+      deductToggle.dispatchEvent(new Event('change', { bubbles: true }));
     }
 
     // Dunne Transport : 100 Bmats/crate x 5 crates dégressifs (90+80+70+60+50) = 350 Bmats pour 1 ordre.
@@ -994,7 +1063,7 @@ describe('StockpileView – dépôts et transport', () => {
     expect(document.querySelector('#transport-modal')).toBeTruthy();
     expect((document.querySelector('#transport-preview') as HTMLTextAreaElement).value).toBe('');
     expect((document.querySelector('#transport-add-line') as HTMLButtonElement).disabled).toBe(true);
-    expect(document.querySelector('#transport-modal')?.textContent).toContain('Load for this transport');
+    expect(document.querySelector('#transport-modal')?.textContent).toContain('Cargo for this route');
   });
 
   test('garde la position du préparateur pendant les changements de chargement, de véhicule et de trajet', () => {
@@ -1009,7 +1078,7 @@ describe('StockpileView – dépôts et transport', () => {
       (container.querySelector('#btn-prepare-transport') as HTMLButtonElement).click();
       const panel = document.querySelector<HTMLElement>('#transport-modal [role="dialog"]')!;
       const handle = panel.querySelector<HTMLButtonElement>('[data-modal-move]')!;
-      expect(handle.disabled).toBe(false);
+      expect(handle.getAttribute('aria-disabled')).toBe('false');
       handle.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
       const expectPosition = (): void => {
         expect(document.querySelector('#transport-modal [role="dialog"]')).toBe(panel);
@@ -1026,18 +1095,18 @@ describe('StockpileView – dépôts et transport', () => {
       expectPosition();
       const notes = panel.querySelector<HTMLTextAreaElement>('#transport-global-notes')!;
       notes.value = 'Keep this transport note';
-      notes.dispatchEvent(new Event('change'));
+      notes.dispatchEvent(new Event('change', { bubbles: true }));
       expectPosition();
       expect(panel.querySelector<HTMLTextAreaElement>('#transport-preview')!.value).toContain('Keep this transport note');
       const source = panel.querySelector<HTMLSelectElement>('#transport-source')!;
       source.value = 'Mercy';
-      source.dispatchEvent(new Event('change'));
+      source.dispatchEvent(new Event('change', { bubbles: true }));
       expectPosition();
       panel.querySelector<HTMLButtonElement>('#transport-close')!.click();
       expect(document.querySelector('#transport-slot-tooltip')).toBeNull();
       (container.querySelector('#btn-prepare-transport') as HTMLButtonElement).click();
       expect(document.querySelector<HTMLElement>('#transport-modal [role="dialog"]')!.style.transform).toBe('translate(0px, 0px)');
-      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+      document.activeElement?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
       expect(document.querySelector('#transport-modal')).toBeNull();
       expect(document.querySelector('#transport-slot-tooltip')).toBeNull();
     } finally {
@@ -1058,7 +1127,7 @@ describe('StockpileView – dépôts et transport', () => {
     expect(document.querySelector('#transport-modal')).toBeNull();
     expect(document.querySelector('#transport-slot-tooltip')).toBeNull();
     expect(remove).toHaveBeenCalledWith('resize', expect.any(Function));
-    expect(remove).toHaveBeenCalledWith('keydown', expect.any(Function));
+    expect(document.querySelector('dialog.work-dialog[open]')).toBeNull();
     remove.mockRestore();
   });
 
@@ -1129,7 +1198,7 @@ describe('StockpileView – dépôts et transport', () => {
     selectHaulerMode('train');
     const cars = document.querySelector<HTMLInputElement>('#transport-train-cars')!;
     cars.value = '3';
-    cars.dispatchEvent(new Event('change'));
+    cars.dispatchEvent(new Event('change', { bubbles: true }));
     const row = [...document.querySelectorAll('#transport-cargo-rows tr')].find(row => row.textContent?.includes('Basic Materials'))!;
     const quantity = row.querySelector<HTMLInputElement>('.transport-qty')!;
     quantity.value = '400';
@@ -1202,19 +1271,19 @@ describe('StockpileView – dépôts et transport', () => {
     const categorySelect = document.querySelector<HTMLSelectElement>('#transport-category-filter')!;
 
     categorySelect.value = 'assembled';
-    categorySelect.dispatchEvent(new Event('change'));
+    categorySelect.dispatchEvent(new Event('change', { bubbles: true }));
     expect(rowNames()).toHaveLength(1);
     expect(rowNames()[0]).toContain('Dunne Transport');
     expect(rowNames()[0]).toContain('Assembled shippable');
 
     categorySelect.value = 'container-crate';
-    categorySelect.dispatchEvent(new Event('change'));
+    categorySelect.dispatchEvent(new Event('change', { bubbles: true }));
     expect(rowNames().some(text => text.includes('7.92mm'))).toBe(true);
     expect(rowNames().some(text => text.includes('Unlisted Cargo'))).toBe(true);
     expect(rowNames().every(text => !text.includes('Assembled shippable') && !text.includes('Crated shippable'))).toBe(true);
 
     categorySelect.value = 'all';
-    categorySelect.dispatchEvent(new Event('change'));
+    categorySelect.dispatchEvent(new Event('change', { bubbles: true }));
     expect(rowNames().some(text => text.includes('Dunne Transport'))).toBe(true);
     expect(rowNames().some(text => text.includes('7.92mm'))).toBe(true);
   });
@@ -1236,17 +1305,17 @@ describe('StockpileView – dépôts et transport', () => {
     expect(optionValues).not.toContain('Naval');
 
     categorySelect.value = 'Small Arms';
-    categorySelect.dispatchEvent(new Event('change'));
+    categorySelect.dispatchEvent(new Event('change', { bubbles: true }));
     expect(rowNames().every(text => text.includes('7.92mm'))).toBe(true);
     expect(rowNames().some(text => text.includes('Dunne Transport'))).toBe(false);
 
     categorySelect.value = 'Vehicles';
-    categorySelect.dispatchEvent(new Event('change'));
+    categorySelect.dispatchEvent(new Event('change', { bubbles: true }));
     expect(rowNames().every(text => text.includes('Dunne Transport'))).toBe(true);
     expect(rowNames().some(text => text.includes('7.92mm'))).toBe(false);
 
     categorySelect.value = 'all';
-    categorySelect.dispatchEvent(new Event('change'));
+    categorySelect.dispatchEvent(new Event('change', { bubbles: true }));
     expect(rowNames().some(text => text.includes('Dunne Transport'))).toBe(true);
     expect(rowNames().some(text => text.includes('7.92mm'))).toBe(true);
   });
@@ -1265,7 +1334,7 @@ describe('StockpileView – dépôts et transport', () => {
     expect([...document.querySelectorAll('#transport-modal tbody tr')].some(row => row.textContent?.includes('Heavy Explosive Powder'))).toBe(false);
 
     bmatToggle.checked = true;
-    bmatToggle.dispatchEvent(new Event('change'));
+    bmatToggle.dispatchEvent(new Event('change', { bubbles: true }));
 
     expect([...document.querySelectorAll('#transport-modal tbody tr')].some(row => row.textContent?.includes('Basic Materials'))).toBe(false);
     expect(JSON.parse(localStorageMock.getItem('stockpile_transport_exclusions')!)).toContain('Basic Materials');
@@ -1295,6 +1364,38 @@ describe('StockpileView – dépôts et transport', () => {
     expect((document.querySelector('#transport-add-line') as HTMLButtonElement).disabled).toBe(false);
   });
 
+  test.each([false, true])('conserve le plan et ses notes à la réouverture ; stock modifié = %s', changedStock => {
+    (container.querySelector('[data-stock-view="depots"]') as HTMLButtonElement).click();
+    const open = () => container.querySelector<HTMLButtonElement>('#btn-prepare-transport')!.click();
+    const preview = () => document.querySelector<HTMLTextAreaElement>('#transport-preview')!.value;
+    open(); selectHaulerMode('freighter');
+    document.querySelector<HTMLButtonElement>('#transport-auto-fill-all')!.click();
+    for (const [id, value] of [['transport-global-notes', 'Global unloading instruction'], ['transport-route-notes', 'Keep the route note']]) {
+      const field = document.getElementById(id) as HTMLTextAreaElement;
+      field.value = value; field.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+    const before = preview();
+    expect(before).toContain('Global unloading instruction');
+    expect(before).toContain('Keep the route note');
+    document.querySelector<HTMLButtonElement>('#transport-close')!.click();
+    if (changedStock) window.dispatchEvent(new CustomEvent('stockpile:paste-csv', {
+      detail: { text: 'Basin - Kirknell - Storage Depot - 11e,now\n7.92mm,1' },
+    }));
+    open();
+    expect(document.querySelector<HTMLTextAreaElement>('#transport-global-notes')!.value).toBe('Global unloading instruction');
+    expect(document.querySelector<HTMLTextAreaElement>('#transport-route-notes')!.value).toBe('Keep the route note');
+    if (changedStock) {
+      expect(preview()).toBe('');
+      expect(document.querySelectorAll('.transport-remove-line')).toHaveLength(0);
+      expect(document.querySelector('.work-alert')?.textContent).toContain('changed');
+    } else {
+      expect(preview()).toBe(before);
+      expect(document.querySelector('.work-alert')).toBeNull();
+      document.querySelector<HTMLButtonElement>('#transport-undo-auto-fill')!.click();
+      expect(preview()).toBe('');
+    }
+  });
+
   test('planifie automatiquement tout le cargo sur plusieurs lignes', () => {
     (container.querySelector('[data-stock-view="depots"]') as HTMLButtonElement).click();
     (container.querySelector('#btn-prepare-transport') as HTMLButtonElement).click();
@@ -1311,6 +1412,44 @@ describe('StockpileView – dépôts et transport', () => {
     expect(slots.filter(slot => slot.textContent?.includes('60/60'))).toHaveLength(3);
     expect(slots.filter(slot => slot.textContent?.includes('4/60'))).toHaveLength(1);
     expect(document.querySelector('#transport-current-capacity')?.textContent).toContain('7/10 slots');
+  });
+
+  test('les deux actions automatiques restent accessibles hors de la liste des chargements', () => {
+    (container.querySelector('[data-stock-view="depots"]') as HTMLButtonElement).click();
+    container.querySelector<HTMLButtonElement>('#btn-prepare-transport')!.click();
+    const actions = () => document.querySelector<HTMLElement>('.transport-plan-actions')!;
+    const list = () => document.querySelector<HTMLElement>('.transport-planned-list')!;
+    for (const id of ['transport-auto-fill-all', 'transport-auto-fill-gap']) {
+      const button = actions().querySelector<HTMLButtonElement>(`#${id}`)!;
+      expect(button.disabled).toBe(false);
+      expect(button.closest('details, .transport-planned-list')).toBeNull();
+    }
+    document.querySelector<HTMLButtonElement>('#transport-auto-fill-all')!.click();
+    expect(list().querySelectorAll('.transport-remove-line').length).toBeGreaterThan(0);
+    expect(actions().querySelectorAll('button')).toHaveLength(2);
+    document.querySelector<HTMLButtonElement>('#transport-undo-auto-fill')!.click();
+    expect(list().textContent).toContain('No loads planned yet.');
+    expect(actions().querySelectorAll('button')).toHaveLength(2);
+  });
+
+  test.each(['', '<img src=x data-codeql-probe onerror="window.transportProbe=true">'])('rejette un mode de transport DOM invalide sans le réinjecter en HTML : %s', invalidMode => {
+    (container.querySelector('[data-stock-view="depots"]') as HTMLButtonElement).click();
+    container.querySelector<HTMLButtonElement>('#btn-prepare-transport')!.click();
+    selectHaulerMode('freighter');
+    document.querySelector<HTMLButtonElement>('#transport-auto-fill-gap')!.click();
+    const preview = document.querySelector<HTMLTextAreaElement>('#transport-preview')!.value;
+    const select = document.querySelector<HTMLSelectElement>('#transport-mode')!;
+    const option = document.createElement('option'); option.value = invalidMode; option.textContent = 'Invalid mode'; select.append(option);
+    select.value = invalidMode; select.dispatchEvent(new Event('change', { bubbles: true }));
+    expect(select.value).toBe('freighter');
+    const quantity = document.querySelector<HTMLInputElement>('.transport-qty')!;
+    quantity.value = '0'; quantity.dispatchEvent(new Event('input'));
+    expect(document.querySelector('[data-codeql-probe]')).toBeNull();
+    expect(document.querySelector<HTMLTextAreaElement>('#transport-preview')!.value).toBe(preview);
+    expect(document.querySelector('#transport-load-meter')!.textContent).toContain('Transport slots');
+    document.querySelector<HTMLButtonElement>('#transport-auto-fill-gap')!.click();
+    expect(document.querySelector('[data-codeql-probe]')).toBeNull();
+    expect(document.querySelector<HTMLSelectElement>('#transport-mode')!.value).toBe('freighter');
   });
 
   test.each(['flatbed', 'train'])('replanifie les manquants en %s après un premier plan en freighter', mode => {
@@ -1474,14 +1613,14 @@ describe('StockpileView – dépôts et transport', () => {
     selectHaulerMode('freighter');
     const destination = document.querySelector<HTMLSelectElement>('#transport-destination')!;
     destination.value = 'Cinderwick';
-    destination.dispatchEvent(new Event('change'));
+    destination.dispatchEvent(new Event('change', { bubbles: true }));
     const input = document.querySelector<HTMLInputElement>('.transport-qty')!;
     input.value = '120';
     input.dispatchEvent(new Event('input'));
     (document.querySelector('#transport-add-line') as HTMLButtonElement).click();
     const main = document.querySelector<HTMLSelectElement>('#transport-destination')!;
     main.value = 'Mercy';
-    main.dispatchEvent(new Event('change'));
+    main.dispatchEvent(new Event('change', { bubbles: true }));
     selectHaulerMode('train');
     (document.querySelector('#transport-auto-fill-gap') as HTMLButtonElement).click();
     const preview = (document.querySelector('#transport-preview') as HTMLTextAreaElement).value;
@@ -1504,12 +1643,12 @@ describe('StockpileView – dépôts et transport', () => {
     (container.querySelector('#btn-prepare-transport') as HTMLButtonElement).click();
     const other = document.querySelector<HTMLSelectElement>('#transport-source')!;
     other.value = 'SecondSource';
-    other.dispatchEvent(new Event('change'));
+    other.dispatchEvent(new Event('change', { bubbles: true }));
     selectHaulerMode('freighter');
     (document.querySelector('#transport-auto-fill-all') as HTMLButtonElement).click();
     const source = document.querySelector<HTMLSelectElement>('#transport-source')!;
     source.value = 'Kirknell';
-    source.dispatchEvent(new Event('change'));
+    source.dispatchEvent(new Event('change', { bubbles: true }));
     selectHaulerMode('train');
     (document.querySelector('#transport-auto-fill-gap') as HTMLButtonElement).click();
     const preview = (document.querySelector('#transport-preview') as HTMLTextAreaElement).value;
@@ -1577,7 +1716,7 @@ describe('StockpileView – dépôts et transport', () => {
     expect(document.querySelector('#transport-load-meter')?.textContent).toContain('2/5 used');
     expect(document.querySelector('[data-container-warning]')?.textContent).toContain('Incomplete container: 1/60 crates.');
     expect((document.querySelector('#transport-add-line') as HTMLButtonElement).disabled).toBe(false);
-    expect(document.querySelector('#transport-load-meter')?.previousElementSibling?.classList.contains('overflow-y-auto')).toBe(true);
+    expect(document.querySelector('#transport-load-meter')?.previousElementSibling?.classList.contains('transport-cargo-scroll')).toBe(true);
   });
 
   test('affiche le contenu de chaque slot au survol via un tooltip custom (pas le title natif)', () => {
@@ -1635,10 +1774,10 @@ describe('StockpileView – dépôts et transport', () => {
 
     const source = document.querySelector('#transport-source') as HTMLSelectElement;
     source.value = 'Mercy';
-    source.dispatchEvent(new Event('change'));
+    source.dispatchEvent(new Event('change', { bubbles: true }));
     const destination = document.querySelector('#transport-destination') as HTMLSelectElement;
     destination.value = 'Cinderwick';
-    destination.dispatchEvent(new Event('change'));
+    destination.dispatchEvent(new Event('change', { bubbles: true }));
 
     const quantity = document.querySelector<HTMLInputElement>('.transport-qty')!;
     quantity.value = '10';
@@ -1652,39 +1791,150 @@ describe('StockpileView – dépôts et transport', () => {
   });
 
   test('demande confirmation avant de rétrograder l’ancien dépôt intermédiaire', async () => {
-    const tab = [...container.querySelectorAll<HTMLButtonElement>('.depot-tab-btn')]
-      .find(btn => btn.textContent === 'Kirknell');
-    tab?.click();
-    const select = container.querySelector('.depot-role-select[data-depot-name="Kirknell"]') as HTMLSelectElement;
+    const modal = openDepot(container, 'Kirknell');
+    const select = modal.querySelector<HTMLSelectElement>('.depot-role-select')!;
     select.value = 'intermediate';
-    select.dispatchEvent(new Event('change'));
+    select.dispatchEvent(new Event('change', { bubbles: true }));
 
     const confirmDialogEl = document.querySelector('#confirm-dialog-ok') as HTMLButtonElement;
     expect(confirmDialogEl).toBeTruthy();
     confirmDialogEl.click();
     await flushPromises();
 
-    const intermediateRoles = [...container.querySelectorAll<HTMLSelectElement>('.depot-role-select')]
-      .filter(s => s.value === 'intermediate');
-    expect(intermediateRoles).toHaveLength(1);
-    expect(intermediateRoles[0].getAttribute('data-depot-name')).toBe('Kirknell');
+    const saved = JSON.parse(localStorageMock.getItem('stockpile_csv_entries')!);
+    expect([...new Set(saved.filter((entry: { role: string }) => entry.role === 'intermediate').map((entry: { depotName: string }) => entry.depotName))]).toEqual(['Kirknell']);
+    expect(modal.querySelector<HTMLSelectElement>('.depot-role-select')!.value).toBe('intermediate');
   });
 
   test('annuler la confirmation ne modifie aucun rôle', async () => {
-    const tab = [...container.querySelectorAll<HTMLButtonElement>('.depot-tab-btn')]
-      .find(btn => btn.textContent === 'Kirknell');
-    tab?.click();
-    const select = container.querySelector('.depot-role-select[data-depot-name="Kirknell"]') as HTMLSelectElement;
+    const modal = openDepot(container, 'Kirknell');
+    const select = modal.querySelector<HTMLSelectElement>('.depot-role-select')!;
     select.value = 'intermediate';
-    select.dispatchEvent(new Event('change'));
+    select.dispatchEvent(new Event('change', { bubbles: true }));
 
     (document.querySelector('#confirm-dialog-cancel') as HTMLButtonElement).click();
     await flushPromises();
 
     expect(select.value).toBe('backline');
-    const intermediateRoles = [...container.querySelectorAll<HTMLSelectElement>('.depot-role-select')]
-      .filter(s => s.value === 'intermediate');
-    expect(intermediateRoles).toHaveLength(1);
-    expect(intermediateRoles[0].getAttribute('data-depot-name')).toBe('Mercy');
+    expect(container.querySelector('[data-source-role="intermediate"] .source-depot-name')?.textContent).toBe('Mercy');
+  });
+});
+
+describe('StockpileView – réglages des sources', () => {
+  let container: HTMLElement;
+  let view: StockpileView;
+  const snapshots = () => [
+    { id: 'quietus-new', depotName: 'Quietus', role: 'front', label: 'Region - Quietus - Seaport - 11e-QUI-2', header: { location: 'Region - Quietus - Seaport - 11e-QUI-2', date: '2026.06.03-23.07.00' }, items: { 'Argenti r.II Rifle (Crate)': 20 } },
+    { id: 'quietus-old', depotName: 'Quietus', role: 'front', label: 'Region - Quietus - Storage Depot - 11e-QUI-1', header: { location: 'Region - Quietus - Storage Depot - 11e-QUI-1', date: '2026.05.30-15.09.00' }, items: { 'Argenti r.II Rifle (Crate)': 10 } },
+    { id: 'public', depotName: 'Longstone', role: 'front', label: 'Region - Longstone - Storage Depot - Public', header: { location: 'Region - Longstone - Storage Depot - Public', date: 'unknown' }, items: { 'Argenti r.II Rifle (Crate)': 5 } },
+    { id: 'main', depotName: 'Ashtown', role: 'intermediate', label: 'Region - Ashtown - Seaport - 11e-ASH-A', header: { location: 'Region - Ashtown - Seaport - 11e-ASH-A', date: '2026.09.20-01.31.00' }, items: { 'Argenti r.II Rifle (Crate)': 30 } },
+  ];
+  const saved = () => JSON.parse(localStorageMock.getItem('stockpile_csv_entries')!) as ReturnType<typeof snapshots>;
+  const modal = () => document.querySelector<HTMLElement>('#stockpile-source-modal')!;
+  const date = (depotName: string) => [...container.querySelectorAll<HTMLButtonElement>('[data-manage-depot]')]
+    .find(button => button.dataset.manageDepot === depotName)!.closest('.source-depot')!.querySelector('.source-date')!.textContent;
+  const removeOld = () => modal().querySelector<HTMLButtonElement>('[data-entry-id="quietus-old"]')!.click();
+
+  beforeEach(async () => {
+    container = document.createElement('div');
+    document.body.appendChild(container);
+    localStorageMock.setItem('stockpile_csv_entries', JSON.stringify(snapshots()));
+    global.fetch = jest.fn().mockResolvedValue({ ok: true, json: async () => ({ sections: [] }) } as unknown as Response);
+    view = new StockpileView();
+    view.mount(container);
+    await flushPromises();
+  });
+
+  afterEach(() => {
+    document.querySelector<HTMLButtonElement>('#confirm-dialog-cancel')?.click();
+    view.unmount();
+    document.body.innerHTML = '';
+    jest.restoreAllMocks();
+  });
+
+  test('affiche la date la plus ancienne, même si les snapshots sont chargés dans l’ordre inverse, et garde les dates inconnues explicites', () => {
+    expect(date('Quietus')).toBe('30 May 2026, 15:09');
+    expect(date('Longstone')).toBe('—');
+    openDepot(container, 'Quietus');
+    expect(modal().textContent).toContain('Oldest snapshot');
+    expect(modal().textContent).toContain('30 May 2026, 15:09');
+    expect(modal().textContent).not.toContain('03 Jun 2026');
+    expect(saved()).toEqual(snapshots());
+  });
+
+  test('renommer un dépôt met à jour la fenêtre et la vue d’ensemble, conserve le scroll et rend le focus au nouveau bouton', () => {
+    openDepot(container, 'Quietus');
+    container.querySelector('.stockpile-results')!.scrollTop = 180;
+    const input = modal().querySelector<HTMLInputElement>('.depot-group-name-input')!;
+    input.focus();
+    input.value = 'Quietus depot';
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+    expect(modal().querySelector('#stockpile-source-title')!.textContent).toBe('Sources · Quietus depot');
+    expect(document.activeElement).toBe(modal().querySelector('.depot-group-name-input'));
+    expect(saved().filter(entry => entry.depotName === 'Quietus depot')).toHaveLength(2);
+    expect(date('Quietus depot')).toBe('30 May 2026, 15:09');
+    expect(container.querySelector('.stockpile-results')!.scrollTop).toBe(180);
+    modal().querySelector<HTMLButtonElement>('[data-source-close]')!.click();
+    expect(document.activeElement?.getAttribute('data-manage-depot')).toBe('Quietus depot');
+  });
+
+  test('annuler puis confirmer le retrait d’un snapshot et Undo mettent correctement à jour la date et les données', async () => {
+    openDepot(container, 'Quietus');
+    removeOld();
+    document.querySelector<HTMLButtonElement>('#confirm-dialog-cancel')!.click();
+    await flushPromises();
+    expect(saved()).toEqual(snapshots());
+    expect(date('Quietus')).toBe('30 May 2026, 15:09');
+    removeOld();
+    document.querySelector<HTMLButtonElement>('#confirm-dialog-ok')!.click();
+    await flushPromises();
+    expect(saved().map(entry => entry.id)).not.toContain('quietus-old');
+    expect(date('Quietus')).toBe('03 Jun 2026, 23:07');
+    expect(modal().textContent).toContain('03 Jun 2026, 23:07');
+    [...document.querySelectorAll<HTMLButtonElement>('button')].find(button => button.textContent === 'Undo')!.click();
+    expect(saved()).toEqual(snapshots());
+    expect(date('Quietus')).toBe('30 May 2026, 15:09');
+  });
+
+  test('retirer le dernier snapshot ferme ses réglages et Undo restaure le dépôt', async () => {
+    openDepot(container, 'Longstone');
+    modal().querySelector<HTMLButtonElement>('[data-entry-id="public"]')!.click();
+    document.querySelector<HTMLButtonElement>('#confirm-dialog-ok')!.click();
+    await flushPromises();
+    expect(modal()).toBeNull();
+    expect(container.querySelector('[data-manage-depot="Longstone"]')).toBeNull();
+    [...document.querySelectorAll<HTMLButtonElement>('button')].find(button => button.textContent === 'Undo')!.click();
+    expect(container.querySelector('[data-manage-depot="Longstone"]')).not.toBeNull();
+    expect(saved()).toEqual(snapshots());
+  });
+
+  test('le clavier reste dans la fenêtre et Échap annule seulement la confirmation au premier appui', async () => {
+    openDepot(container, 'Quietus');
+    const closes = modal().querySelectorAll<HTMLButtonElement>('[data-source-close]');
+    closes[0].focus();
+    closes[0].dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', shiftKey: true, bubbles: true }));
+    expect(document.activeElement).toBe(closes[1]);
+    closes[1].dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }));
+    expect(document.activeElement).toBe(closes[0]);
+    removeOld();
+    document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    await flushPromises();
+    expect(document.querySelector('#confirm-dialog-ok')).toBeNull();
+    expect(modal()).not.toBeNull();
+    expect(saved()).toEqual(snapshots());
+    modal().querySelector<HTMLButtonElement>('[data-source-close]')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    expect(modal()).toBeNull();
+    expect(document.activeElement?.getAttribute('data-manage-depot')).toBe('Quietus');
+  });
+
+  test('la notice reste accessible et quitter la vue nettoie la fenêtre et son écouteur clavier', () => {
+    container.querySelector<HTMLButtonElement>('#btn-stockpile-about')!.click();
+    expect(modal().textContent).toContain('informational purposes only');
+    expect(modal().textContent).toContain('Front depots are excluded');
+    expect(saved()).toEqual(snapshots());
+    const removeListener = jest.spyOn(document, 'removeEventListener');
+    view.unmount();
+    expect(modal()).toBeNull();
+    expect(removeListener).toHaveBeenCalledWith('keydown', expect.any(Function));
   });
 });

@@ -149,9 +149,14 @@ export function compareWikiCatalogs(before: WikiCatalog, after: WikiCatalog): Wi
 /** Wiki text is untrusted: prevent tables, mentions, images or HTML from altering the report. */
 function markdown(input: string, limit: number): string {
   const text = input.length > limit ? `${input.slice(0, limit)}… [shortened]` : input;
-  return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-    .replace(/\\/g, '&#92;').replace(/\|/g, '&#124;').replace(/@/g, '&#64;').replace(/`/g, '&#96;')
-    .replace(/([\[\]*_!])/g, '\\$1').replace(/[\r\n]+/g, ' ');
+  // Encode Markdown punctuation and backslashes together: no input character can
+  // cancel another escape, and generated entities are not escaped a second time.
+  return text.replace(/[&<>\\|@`\[\]*_!]/g, character => {
+    if (character === '&') return '&amp;';
+    if (character === '<') return '&lt;';
+    if (character === '>') return '&gt;';
+    return `&#${character.charCodeAt(0)};`;
+  }).replace(/[\r\n]+/g, ' ');
 }
 
 export function renderWikiUpdateReport(report: WikiUpdateReport, options: { maxRows?: number; maxCellLength?: number; runUrl?: string } = {}): string {

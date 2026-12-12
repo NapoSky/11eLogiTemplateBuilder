@@ -1,3 +1,4 @@
+import { tryWriteLocalValue } from './localData';
 import { getBaseUrl } from '../config';
 import type { FacilitiesCatalog } from './facilitiesCatalog';
 import { emptyFacilityMission, emptyFacilityProfile, isFacilityMission, isFacilityProfile } from './facilitiesPlanner';
@@ -55,8 +56,9 @@ export class FacilitiesWorkspace {
   save(): void {
     try {
       if (!isFacilityMission(this.mission) || !isFacilityProfile(this.profile)) throw new Error('Invalid facilities state');
-      localStorage.setItem(FACILITY_MISSION_KEY, JSON.stringify(this.mission));
-      localStorage.setItem(FACILITY_PROFILE_KEY, JSON.stringify(this.profile));
+      const missionSaved = tryWriteLocalValue(FACILITY_MISSION_KEY, JSON.stringify(this.mission));
+      const profileSaved = tryWriteLocalValue(FACILITY_PROFILE_KEY, JSON.stringify(this.profile));
+      if (!missionSaved || !profileSaved) throw new Error('Storage unavailable');
       this.warning = '';
     } catch {
       this.warning = 'Your latest changes could not be saved in this browser. Export the mission to keep a copy.';

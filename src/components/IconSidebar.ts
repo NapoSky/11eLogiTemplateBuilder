@@ -40,6 +40,8 @@ export class IconSidebar {
       emptyState?.classList.toggle('hidden', store.filteredIcons.length > 0);
       (existingGrid as HTMLElement).classList.toggle('hidden', store.filteredIcons.length === 0);
       
+      const count = this.container.querySelector('#catalogue-count');
+      if (count) count.textContent = `${store.filteredIcons.length} icons`;
       // Update category button states
       this.container.querySelectorAll('[data-category]').forEach(btn => {
         const cat = btn.getAttribute('data-category');
@@ -57,18 +59,22 @@ export class IconSidebar {
         btn.setAttribute('aria-pressed', String(active));
       });
       
+      const footer = this.container.querySelector('#catalogue-item-name');
+      if (footer) footer.textContent = store.viewMode === 'todolist' ? 'Drag or double-click to add an item' : 'Drag an icon into a section';
       // Re-attach drag events for new icons
       this.attachIconDragEvents();
       return;
     }
 
     this.container.innerHTML = `
+<div class="catalogue-heading"><h2>Catalogue</h2><span id="catalogue-count">${store.filteredIcons.length} icons</span></div>
       <div class="p-3 border-b border-gray-700">
         <input
           type="text"
           id="search-input"
+          aria-label="Search catalogue"
           placeholder="Search icons..."
-          value="${store.searchQuery}"
+          value="${escapeHtml(store.searchQuery)}"
           class="w-full px-3 py-2 bg-gray-800 border border-gray-600 rounded text-sm focus:outline-none focus:border-blue-500"
         />
       </div>
@@ -102,6 +108,7 @@ export class IconSidebar {
           ${store.filteredIcons.map(icon => this.renderIcon(icon)).join('')}
         </div>
       </div>
+      <div id="catalogue-item-name" class="catalogue-footer">${store.viewMode === 'todolist' ? 'Drag or double-click to add an item' : 'Drag an icon into a section'}</div>
     `;
 
     this.attachEvents();
@@ -136,6 +143,10 @@ export class IconSidebar {
     
     // Drag start for icons
     this.container.querySelectorAll('.sidebar-icon').forEach(el => {
+      el.addEventListener('mouseenter', () => {
+        const footer = this.container?.querySelector('#catalogue-item-name');
+        if (footer) footer.textContent = (el as HTMLElement).dataset.iconName ?? '';
+      });
       if (store.viewMode === 'todolist') {
         el.addEventListener('dblclick', () => {
           const result = store.addTodoListItemFromIcon((el as HTMLElement).dataset.iconFilename!, store.productionWorkspace);

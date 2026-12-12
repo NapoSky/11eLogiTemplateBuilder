@@ -59,13 +59,24 @@ export function inferDepotName(location: string): string {
   return parts.length >= 2 ? parts[1] : location.trim();
 }
 
+// CSV coordinates vary by locale, including decimal commas and spaces in "Y :".
+const LOCATION_COORDINATES_RE = /\s*-\s*X\s*:\s*[-+]?[\d.,]+\s+Y\s*:\s*[-+]?[\d.,]+\s*$/i;
+
+/** Foxhole CSV locations use Region - City - Facility - Stockpile, then coordinates. */
+export function stockpileNameFromLocation(location: string): string {
+  const withoutCoords = location.replace(LOCATION_COORDINATES_RE, '').trim();
+  const parts = withoutCoords.split(' - ').map(part => part.trim()).filter(Boolean);
+  // Keep unfamiliar/older headers intact rather than guessing which part is the name.
+  return parts.length >= 4 ? parts.slice(3).join(' - ') : withoutCoords;
+}
+
 /**
  * Strips the trailing "X: ... Y: ..." coordinates and the depot's own city name (already shown
  * as the depot/tile name elsewhere) from a raw Foxhole location string, keeping the rest
  * (region, POI type, depot code...) for a less redundant/noisy display.
  */
 export function formatLocationLabel(location: string, depotName: string): string {
-  const withoutCoords = location.replace(/\s*-\s*X:\s*-?[\d.]+\s+Y:\s*-?[\d.]+\s*$/i, '');
+  const withoutCoords = location.replace(LOCATION_COORDINATES_RE, '');
   const parts = withoutCoords.split(' - ').map(part => part.trim()).filter(Boolean);
   const withoutCity = parts.filter(part => part.toLowerCase() !== depotName.trim().toLowerCase());
   const result = withoutCity.join(' - ');

@@ -1,0 +1,41 @@
+{
+  "applicationId": "1391413015190179840",
+  "emojis": [
+    {
+      "id": "1528448700534231262",
+      "name": "alarm",
+      "animated": true,
+      "label": "Alarm"
+    },
+    {
+      "id": "1560992846683840674",
+      "name": "todolist",
+      "animated": false,
+      "label": "Todolist"
+    },
+    {
+      "id": "1560993155070034032",
+      "name": "large_orange_diamond",
+      "animated": true,
+      "label": "Orange diamond"
+    },
+    {
+      "id": "1560993166075891832",
+      "name": "green_circle",
+      "animated": true,
+      "label": "Green circle"
+    },
+    {
+      "id": "1561000493486972998",
+      "name": "rx",
+      "animated": false,
+      "label": "Cross"
+    },
+    {
+      "id": "1561000532930338826",
+      "name": "red_square",
+      "animated": true,
+      "label": "Red square"
+    }
+  ]
+}

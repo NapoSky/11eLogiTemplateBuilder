@@ -14,6 +14,8 @@ Button names below match the English interface. The **?** help panel also offers
 5. Drag a section header to move it, or a corner to resize it. Use **Size** (S through XXL) and **Background** to adjust the appearance.
 6. Click **PNG** for a 1920 × 1080 image, or **Export JSON** for an editable file. **Load** reopens a JSON template.
 
+**PNG preview** opens a floating window that updates as you edit, without resizing the template. Use the expand button for a larger view, or drag the **PNG preview** title bar to move it within the screen. Focus the title bar and press **Home** to center it. Use the collapse button to park a small blue **PNG preview** bar at the bottom right of the screen. Click that bar to restore the previous window size and position. The editor remains usable behind the preview; close the window with its cross or **Escape** while it is focused. Clicking **PNG preview** in the editor toolbar always opens it at its initial centered position and normal size.
+
 Each grid cell holds one asset. Dropping a sidebar asset onto an occupied cell replaces its contents with the new asset's default quantity and no subtype. Moving an existing asset within the same section exchanges occupied cells; moving it between sections replaces the destination asset and retains the incoming quantity and subtype. Loading an older template with overlapping assets moves each duplicate to the next free cell, without changing its quantity or subtype. Existing distinct positions stay in place.
 
 For Stockpile comparisons, ordinary depot item targets represent crates. Vehicle and structure targets represent units unless you select the **Crate** subtype. See [stockpile units](calculations.md#stockpile-units) for examples and older-file behavior.
@@ -32,6 +34,8 @@ Use this workspace to prepare the regiment's orders for the Mass Production Fact
 3. Use **Text** to insert instructions or other free text. Discord Markdown is supported.
 4. Check **Discord Preview**, then click **Copy** or download **.txt**.
 
+The emoji picker in each text block includes 11eForge's **Alarm**, **Todolist**, animated **Orange diamond**, **Green circle**, **Red square**, and **Cross**, alongside the existing symbols. The preview shows the local images and animations; copied text keeps shortcodes such as `:alarm:` for 11eForge to resolve when publishing. Existing full Discord emoji codes remain supported. These application emojis are intended for publication through 11eForge.
+
 **Load** imports an existing Discord todolist into this workspace. **Clear** empties the regiment list.
 
 ### Logi Calculator
@@ -44,6 +48,7 @@ Use this workspace to calculate a personal production run and the materials to b
 4. When visiting both factories, enable **Load both factories** to combine their input materials into one truck load.
 
 Each Factory category shares a four-crate limit. Reduce an existing line to make room for another item.
+When a Factory is empty and the other has saved production, **copy everything from Factory 1/2** appears in the empty area. It copies the complete draft and its quantities into the displayed Factory. You can then edit each Factory independently or use **Undo** to cancel the copy.
 MPF allows one item per category; choosing another replaces the current one.
 See [production calculations](calculations.md#production-queues-and-loading) for crate ranges and transport capacities.
 
@@ -59,11 +64,13 @@ Use a CSV exported from a **Seaport or Storage Depot**.
 3. Filter by **Missing / Partial / OK**, search for an item, or use **Sort by gap**.
 4. Click **Generate Todolist** to prepare MPF orders for eligible missing items.
 
-On larger screens, drag the four-arrow handle beside the close button in **Generate Todolist** or **Prepare transport** to move the window within the viewport. You can also focus the handle and use the arrow keys (hold **Shift** for larger steps). Click the handle or press **Home** to center the window. Reopening starts centered; movement is disabled when space is insufficient.
+**Generate Todolist** shows a formatted Discord preview beside available Backline items and needs outside MPF. Its editable title initially follows the counted depot. Role selection and Backline deduction still control the calculation; **Copy Discord text** copies the matching Markdown.
 
 Before clicking **Import**, select the snapshots to apply and check **Backline / Main / Front** once per depot. Known depots keep their saved role. Only one depot can be **Main**; moving an existing Main to Backline requires explicitly checking the confirmation in the import window.
 
 The basket keeps the latest dated snapshot for each stockpile. Identical loaded snapshots are not selected. Older versions, or different contents with the same recorded date as a loaded snapshot, require explicit selection to replace it. Separate stockpiles within the same depot remain separate and contribute to its total. Closing the import window or **Clear basket** leaves loaded stocks unchanged.
+
+The compact source cards show every loaded depot and its stockpile names. Each depot displays its **oldest recorded snapshot date**. Depots sharing a role appear side by side when space allows. Click **Manage** or a depot name to rename or reassign it, remove a snapshot, or check totals in a dedicated window. Changes are saved automatically; closing the window returns to the comparison. The **Snapshot comparison** link explains the limitations of imported data.
 
 On Windows, focus the paste field and use **Win+V** to select previous copies one at a time (clipboard history must be enabled). The site only receives what you paste; it cannot browse Windows clipboard history. If clipboard access is refused, use the paste field instead.
 
@@ -74,6 +81,10 @@ The overview, Main readiness, depot totals and **Prepare transport** use this sa
 **Transport what's missing** retains the targets of facility-made finished goods. **Transport everything** also excludes industrial/bulk resources. The configurable exclusions apply within the transport scope; Refined Materials and Heavy Explosive Powder remain excluded from cargo by default and can be enabled explicitly.
 
 In **Prepare transport**, all four modes use quantity-first cargo labels, such as `20 Bandages, 20 Blood Plasma and 20 12.7mm`. A shared note specifies quantities in crates, or units for assembled shippables. Train tasks retain the number of flatbed cars, for example `One train (3 flatbed cars) with …`.
+
+The route selectors stay above the cargo list. Planned loads, optional notes and the formatted 11eForge preview appear on the right. Closing and reopening retains the plan and notes during the current session, including after switching workspace. Reloading the page clears this draft. If stocks, transport targets or exclusions change, stale reservations are removed at the next opening with an explanation; notes are retained for replanning.
+
+**Transport everything** and **Transport what's missing** are directly available above the planned loads. They apply to the selected route and hauler; **Undo automatic plan** restores the preceding plan. Only the load list scrolls in this block, keeping these actions visible.
 
 Each task describes **one load**; its final `(xN)` repeats identical loads. Different loads, including the last incomplete vehicle, are listed separately. For example, 130 crates on flatbeds become `One flatbed with 60 Bandages (x2)` and `One flatbed with 10 Bandages`.
 
@@ -94,21 +105,21 @@ Older templates offer **Use crate equivalents** to switch their comparison rules
 
 ## Facilities: plan a mission
 
-1. Name the task force and choose its faction.
-2. Browse or search the illustrated catalogue, then click an objective and set its quantity. **Add objective** reopens the picker; adding the same item increases its quantity.
+1. Name the mission in the **Task force name** block. Its reusable facility profile and delivery location appear below the name; choose a faction beside **Objectives**.
+2. Click **Add objective** to open the illustrated catalogue in a dialog. Browse or search, then choose an item and set its quantity in the objective card. Adding the same item increases its quantity. Escape, the close button or the backdrop closes the picker.
 3. Open **Facility Settings** to name the reusable profile, set the delivery location and choose production recipes matching your buildings. **All materials** also shows core materials beyond the current mission.
 4. Choose **Supply from outside** for an ingredient you will bring rather than produce. Raw resources and base vehicles are supplied by default; refinery recipes can be selected explicitly.
 5. Open **Available Stock** to enter materials already allocated to the mission. These quantities are entered manually and are separate from Stockpile CSVs.
 6. Use **Supplied by pipeline** for a liquid with a continuous external supply. Its finite stock input is disabled while checked, but its saved quantity is kept.
 7. Review **Supplies to bring** and the production stages, then copy the **Discord Preview** or download **.txt**. Long briefings also offer numbered message copies.
 
-**Facility Settings** and **Available Stock** open separately. Each has search and material filters; objectives are hidden from these ingredient lists.
+**Facility Settings** and **Available Stock** sit together in the workspace bar, before **Export JSON / Load**. They open separately. Each has search and material filters; objectives are hidden from these ingredient lists.
 Hidden rows keep their saved settings. Escape, Done or the backdrop closes the dialog.
 
-Expand **Required facilities** below the profile to see a separate row for each required building/upgrade configuration, with its base technology tier beside the name and illustrated products alongside. A building can have only one upgrade: Blast Furnace and Engineering Station therefore appear as two Metalworks rows. Base recipes remain usable in upgraded buildings and appear once; **Shared base production** can run in either compatible configuration, without adding a third unmodified building. Buildings sort by **T1 → T2 → T3**, alphabetically within each tier; buildings with independent research requirements follow separately. Extra tier/research requirements appear beside the relevant upgrade: Small Assembly Station stays T1, with **Requires Dry Dock** beside Naval Works; Metalworks stays T2, with T3 beside Engineering Station. Rows follow the page's normal scroll and update with your recipes, allocated stock and pipeline supplies. The panel starts collapsed and stays out of the Discord briefing. Check current building availability and item unlocks in game; production capacity is not estimated.
+Expand **Required facilities** below the objectives to see a separate row for each required building/upgrade configuration, with its base technology tier beside the name and illustrated products alongside. A building can have only one upgrade: Blast Furnace and Engineering Station therefore appear as two Metalworks rows. Base recipes remain usable in upgraded buildings and appear once; **Shared base production** can run in either compatible configuration, without adding a third unmodified building. Buildings sort by **T1 → T2 → T3**, alphabetically within each tier; buildings with independent research requirements follow separately. Extra tier/research requirements appear beside the relevant upgrade: Small Assembly Station stays T1, with **Requires Dry Dock** beside Naval Works; Metalworks stays T2, with T3 beside Engineering Station. Rows follow the page's normal scroll and update with your recipes, allocated stock and pipeline supplies. The panel starts collapsed and stays out of the Discord briefing. Check current building availability and item unlocks in game; production capacity is not estimated.
 
-**Clear** in Facility Settings resets all recipe choices. **Clear** in Available Stock removes all allocated quantities, including hidden rows.
-Both preserve objectives, profile details and pipeline connections. **Clear mission** preserves the reusable profile.
+**Reset recipes** in Facility Settings resets all recipe choices. **Clear allocated stock** in Available Stock removes all allocated quantities, including hidden rows. Both ask for confirmation and offer **Undo reset** inside the window afterward.
+Both preserve objectives, profile details and pipeline connections. Recipe resets also preserve allocated stock; stock resets preserve recipes. **Clear mission** preserves the reusable profile.
 
 The global **Export JSON / Load** buttons share a mission together with its profile.
 **Export profile / Import profile** in Facility Settings share only the settings.
@@ -129,7 +140,23 @@ Export files to keep a copy before clearing browser data or moving to another de
 
 Discord exports are copied manually. They do not post messages or track participants' progress automatically.
 
+**Local data**, beside **Help & shortcuts** in the global navigation, reads the saved copies for every workspace, calculator profile and preference. The **Saved work** window groups existing documents by workspace and shows their name, useful content summary and known save date. Settings are acknowledged in one line; their details appear only if they need attention. Missing copies and technical storage sizes are omitted. Older copies without a recorded date are explained once, rather than repeating an unknown date on every entry. These save dates are separate from dates inside imported stockpile snapshots. Save failures are shown in the navigation and in this view; a failed write preserves the previous saved copy.
+
+**Undo / Redo** in the workspace bar cover structural changes such as removals, replacements, imports and clears. Template history also includes icon placement/movement and background changes. Calculator histories are separate for each source and profile. Unrelated later edits are retained; a conflicting occupied icon cell, full production category or newer Main assignment prevents restoration rather than overwriting the new work. The history is bounded and stays in the current tab session; it resets on reload. Changes to the same saved document in another tab reset its history. While a transport or production-planning window is open, close it before using workspace history.
+
+In Facilities, **Task force name** also supports Undo / Redo. Continuous typing is grouped into one step; leaving the field or pausing for more than a second starts another step. Ctrl/Cmd+Z and Ctrl+Y or Cmd+Shift+Z work while editing the name. Restoring a name updates the saved mission and Discord preview while retaining objectives and stock.
+
+**On demand** targets retain their existing OK status in MPF production needs and remain hidden by **Hide OK**. The target label replaces the infinity symbol; it does not add a new category or change quantities.
+
+In **Generate Todolist**, **Prepare transport**, **Facility Settings** and **Available Stock**, drag the title bar to move the window within the viewport. Focus that bar to use arrow keys; hold Shift for larger steps and press Home to center it. Recalculating, filtering or editing retains the window position. Clicking title-bar buttons or editing the contents does not start a drag. Movement is disabled when space is insufficient. Tab stays inside the open window, Escape closes it and focus returns to its opening button.
+
 ## Keyboard shortcuts
+
+**Help & shortcuts** opens on your current workspace. Its topic buttons let you consult Template, Production, Stockpiles or Facilities without leaving your work. The guide and keyboard shortcuts have separate areas, and EN / FR changes the help language without resetting its position. Drag the title bar to move the window, or focus it and use the arrow keys / Home. Escape, Done or the backdrop closes the help and returns focus to its opening button. Workspace shortcuts do not run behind the open help.
+
+Confirmation windows initially focus **Cancel**. Escape closes only the confirmation in front, preserving an import window underneath; closing returns keyboard focus to the previous control. Tab stays inside the confirmation.
+
+Scrollbars use the application's dark palette and the browser's normal width. Windows forced-colors mode uses the system scrollbar colors.
 
 Shortcuts apply when you are not typing in an input field. On macOS, use **Cmd** instead of **Ctrl**.
 
@@ -138,5 +165,7 @@ Shortcuts apply when you are not typing in an input field. On macOS, use **Cmd**
 | Ctrl + S | Export template JSON; in Facilities, export the mission. |
 | Ctrl + O | Open template loading; in Facilities, load a mission. |
 | Ctrl + E | Export the template canvas as PNG. |
+| Ctrl + Z | Undo the last structural action in the current workspace, outside text inputs and native dialogs. |
+| Ctrl + Y / Ctrl + Shift + Z | Redo that action. |
 | ? | Toggle help. |
 | Escape | Close help, dialogs or active tooltips. |

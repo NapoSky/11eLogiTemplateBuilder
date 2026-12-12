@@ -53,6 +53,16 @@ describe('showToast', () => {
     expect(toast.querySelector('button')).toBeNull();
   });
 
+  test('une action refusée conserve son bouton pour permettre une nouvelle tentative', () => {
+    const onAction = jest.fn().mockReturnValueOnce(false).mockReturnValueOnce(true);
+    showToast('Remove order', { actionLabel: 'Undo', onAction });
+    const toast = document.body.lastElementChild as HTMLElement;
+    toast.querySelector<HTMLButtonElement>('button')!.click();
+    expect(toast.isConnected).toBe(true);
+    toast.querySelector<HTMLButtonElement>('button')!.click();
+    expect(toast.isConnected).toBe(false);
+  });
+
   test('retire automatiquement le toast après la durée par défaut', () => {
     showToast('Auto remove');
     const toast = document.body.lastElementChild as HTMLElement;

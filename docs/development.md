@@ -57,6 +57,12 @@ docs/                  User and maintenance guides
 The frontend uses TypeScript, Vite and Tailwind CSS v4. interact.js handles section dragging/resizing, SortableJS handles item ordering, and html2canvas-pro generates PNG exports.
 There is no application backend; drafts use browser storage. See [saved-file compatibility](calculations.md#saved-files-and-browser-storage) before changing document formats.
 
+## Discord emojis
+
+`src/data/forgeEmojis.json` records the six application emojis read from 11eForge's Discord application on 12 December 2026. Images are bundled under `public/assets/emojis/forge/` (GIF for animated emojis, PNG otherwise); the existing guild alarm image stays available for older documents.
+
+`src/services/discordEmojis.ts` shares this catalogue between the picker, Discord preview and importer. Forge shortcodes and complete custom emoji tokens remain intact in copied/downloaded text and imported notes, including Forge's `:x:` alias for `:rx:`. Application emoji shortcodes require publication through 11eForge. Update the catalogue and its local files together after changes to Forge's application emojis; the static frontend does not access the Discord API or contain bot credentials. The catalogue source is Discord's [List Application Emojis endpoint](https://discord.com/developers/docs/resources/emoji#list-application-emojis).
+
 ## CI and deployment
 
 [Tests CI](../.github/workflows/test.yml) runs on pushes and PRs targeting `main` or `develop`.

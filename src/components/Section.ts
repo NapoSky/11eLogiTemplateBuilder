@@ -1,7 +1,6 @@
 import interact from 'interactjs';
 import { store, ICON_SCALES } from '../store';
 import { Section as SectionType, SectionIcon } from '../types';
-import { showToast } from '../services/toast';
 import { resolveIconPath } from '../services/iconPaths';
 
 interface InteractMoveEvent {
@@ -113,13 +112,7 @@ export class SectionComponent {
     // Attach button events
     this.element.querySelector('.btn-delete')?.addEventListener('click', (e) => {
       e.stopPropagation();
-      const snapshot = this.section;
       this.onDelete(this.section.id);
-      showToast(`Section "${snapshot.title}" deleted`, {
-        type: 'info',
-        actionLabel: 'Undo',
-        onAction: () => store.addSection(snapshot),
-      });
     });
     this.element.querySelector('.btn-edit')?.addEventListener('click', (e) => {
       e.stopPropagation();
@@ -228,7 +221,8 @@ export class SectionComponent {
           <img src="${resolveIconPath(icon.path)}" alt="" style="width: ${imgSize}px; height: ${imgSize}px;" class="object-contain pointer-events-none select-none drop-shadow-sm" draggable="false" />
           ${subtypeHtml}
           ${quantityHtml}
-          <button class="icon-options-btn absolute -top-1 -right-1 w-4 h-4 flex items-center justify-center bg-gray-900/90 hover:bg-blue-600 rounded-full opacity-0 group-hover:opacity-100 transition-opacity ring-1 ring-white/30"
+          <button type="button" class="icon-options-btn absolute -top-1 -right-1 flex items-center justify-center rounded-full opacity-0 group-hover:opacity-100 transition-opacity"
+                  aria-label="Edit icon quantity and subtype"
                   data-icon-instance-id="${icon.id}" data-section-id="${this.section.id}" title="Quantity &amp; subtype options">
             <svg class="w-2.5 h-2.5 text-white pointer-events-none" fill="currentColor" viewBox="0 0 20 20">
               <path d="M10 6a2 2 0 100-4 2 2 0 000 4zm0 6a2 2 0 100-4 2 2 0 000 4zm0 6a2 2 0 100-4 2 2 0 000 4z"/>
