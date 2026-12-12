@@ -43,6 +43,36 @@ describe('TemplateLoadModal – mount & open', () => {
     jest.restoreAllMocks();
   });
 
+  test('uses native dialogs and keyboard-accessible sources, confines focus and returns it on cancel', () => {
+    const trigger = document.createElement('button'); document.body.append(trigger); trigger.focus();
+    const { container } = mountModal(); openModal();
+    const dialog = container.querySelector<HTMLDialogElement>('dialog')!;
+    expect(dialog.open).toBe(true);
+    expect(dialog.getAttribute('aria-labelledby')).toBe('tpl-load-title');
+    expect(container.querySelector('#tpl-load-reference')?.tagName).toBe('BUTTON');
+    expect(container.querySelector('#tpl-load-reference-colonial')?.tagName).toBe('BUTTON');
+    const cancel = container.querySelector<HTMLButtonElement>('#tpl-load-cancel')!;
+    cancel.focus(); cancel.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true }));
+    expect(document.activeElement).toBe(dialog.querySelector('[data-modal-move]'));
+    cancel.click(); expect(document.activeElement).toBe(trigger);
+    expect(container.innerHTML).toBe('');
+  });
+
+  test('ignores a reference response arriving after cancellation and reopening', async () => {
+    store.sections.forEach(section => store.deleteSection(section.id));
+    let resolve!: (value: Response) => void;
+    global.fetch = jest.fn(() => new Promise<Response>(done => { resolve = done; }));
+    const importSpy = jest.spyOn(store, 'importJSON');
+    const { container } = mountModal(); openModal();
+    container.querySelector<HTMLButtonElement>('#tpl-load-reference')!.click();
+    await Promise.resolve();
+    container.querySelector<HTMLButtonElement>('#tpl-load-close')!.click(); openModal();
+    resolve({ ok: true, text: async () => VALID_TEMPLATE_JSON } as Response);
+    await new Promise(done => setTimeout(done, 0));
+    expect(importSpy).not.toHaveBeenCalled();
+    expect(container.querySelector<HTMLDialogElement>('dialog')!.open).toBe(true);
+  });
+
   test('container is empty before the event', () => {
     const { container } = mountModal();
     expect(container.innerHTML).toBe('');

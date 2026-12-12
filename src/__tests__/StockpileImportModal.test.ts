@@ -238,7 +238,7 @@ describe('StockpileImportModal', () => {
     open();
     button('csv-modal-clear').focus();
     button('csv-modal-clear').dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true }));
-    expect(document.activeElement?.id).toBe('csv-modal-close');
+    expect(document.activeElement?.id).toBe('csv-modal-titlebar');
     button('csv-modal-close').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
     expect(document.activeElement).toBe(trigger);
     expect(onImport).not.toHaveBeenCalled();

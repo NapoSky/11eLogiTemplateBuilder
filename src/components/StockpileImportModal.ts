@@ -1,6 +1,8 @@
 import { generateId } from '../types';
 import { inferDepotName, suggestDepotRole, upsertStockpileSnapshot } from '../services/stockpileLogistics';
 import type { DepotRole, StockpileSnapshot } from '../services/stockpileLogistics';
+import { attachModalMovement } from '../services/modalMovement';
+import { openWorkDialog, workWindowIcon } from '../services/workWindow';
 
 type ParsedCsv = Pick<StockpileSnapshot, 'header' | 'items'> & { frenchDetected: boolean };
 type Candidate = { snapshot: StockpileSnapshot; selected: boolean; french: boolean };
@@ -47,19 +49,20 @@ export class StockpileImportModal {
   private closed = false;
   private replaceMain = false;
   private errors: string[] = [];
-  private previousFocus = document.activeElement as HTMLElement | null;
+  private closeDialog: (() => void) | null = null;
 
   constructor(private options: ImportOptions) {
     for (const entry of options.existing) this.roles.set(entry.depotName, entry.role);
     this.element.id = 'csv-load-modal';
-    this.element.className = 'fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-3';
+    this.element.className = 'work-dialog-host';
     this.element.innerHTML = `
-      <div role="dialog" aria-modal="true" aria-labelledby="csv-modal-title" class="bg-gray-800 border border-gray-700 rounded-xl shadow-2xl text-white w-full max-w-3xl flex flex-col max-h-[90vh] overflow-y-auto">
-        <div class="flex items-center justify-between px-5 py-4 border-b border-gray-700">
-          <h2 id="csv-modal-title" class="text-lg font-semibold">Load Stockpile CSV</h2>
-          <button id="csv-modal-close" aria-label="Close import" class="px-2 py-1 rounded hover:bg-gray-700">✕</button>
-        </div>
-        <div class="p-4 border-b border-gray-700 space-y-3" id="csv-modal-dropzone">
+      <dialog id="csv-import-dialog" class="work-dialog csv-import-dialog" aria-modal="true" aria-labelledby="csv-modal-title">
+        <header id="csv-modal-titlebar" class="work-titlebar modal-titlebar" data-modal-move tabindex="0">
+          ${workWindowIcon('stock')}<div><h2 id="csv-modal-title">Load Stockpile CSV</h2><p>Collect exports and review the import basket</p></div>
+          <button type="button" id="csv-modal-close" aria-label="Close import">×</button>
+        </header>
+        <div class="csv-import-body">
+        <section class="work-scope csv-import-source space-y-3" id="csv-modal-dropzone" aria-label="Add exports">
           <p class="text-sm text-gray-300">Add several exports, then import them together. Nothing is applied until you click Import.</p>
           <div class="flex flex-wrap gap-2">
             <button id="csv-modal-paste" class="px-3 py-2 bg-blue-600 hover:bg-blue-700 rounded text-sm">Paste from clipboard</button>
@@ -74,19 +77,19 @@ export class StockpileImportModal {
           </div>
           <p id="csv-modal-message" role="status" aria-live="polite" class="text-sm text-amber-300"></p>
           <ul id="csv-modal-errors" role="alert" class="text-sm text-red-300 max-h-24 overflow-y-auto list-disc pl-4"></ul>
+        </section>
+        <section class="csv-import-basket" aria-labelledby="csv-modal-basket-title"><h3 id="csv-modal-basket-title" class="work-section-heading">Import basket</h3><div id="csv-modal-list" class="work-list"></div></section>
         </div>
-        <div id="csv-modal-list" class="overflow-y-auto flex-1 min-h-0 p-4 space-y-3"></div>
-        <div id="csv-modal-main-warning" class="px-4 text-sm text-amber-300"></div>
-        <div class="px-4 py-3 border-t border-gray-700 flex flex-wrap items-center gap-3">
+        <div id="csv-modal-main-warning" class="csv-import-main-warning text-sm text-amber-300"></div>
+        <footer class="work-footer csv-import-footer">
           <p id="csv-modal-summary" role="status" class="text-sm text-gray-300 flex-1"></p>
           <button id="csv-modal-clear" class="px-3 py-2 rounded bg-gray-700 hover:bg-gray-600 text-sm">Clear basket</button>
-          <button id="csv-modal-import" class="px-3 py-2 rounded bg-blue-600 hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed text-sm font-semibold"></button>
-        </div>
-      </div>`;
+          <button id="csv-modal-import" class="work-primary disabled:opacity-50 disabled:cursor-not-allowed"></button>
+        </footer>
+      </dialog>`;
     document.body.appendChild(this.element);
     this.element.querySelector('#csv-modal-close')!.addEventListener('click', this.close);
     this.element.addEventListener('click', e => { if (e.target === this.element) this.close(); });
-    this.element.addEventListener('keydown', this.onKeyDown);
     this.element.addEventListener('paste', e => {
       const target = e.target as HTMLElement;
       if (target.closest('input, [contenteditable="true"]')) return;
@@ -127,6 +130,10 @@ export class StockpileImportModal {
     });
     this.element.querySelector('#csv-modal-import')!.addEventListener('click', () => this.commit());
     this.renderList();
+    const dialog = this.element.querySelector<HTMLDialogElement>('dialog')!;
+    const movement = attachModalMovement(dialog);
+    this.closeDialog = openWorkDialog(dialog, () => { this.closed = true; movement.destroy(); this.element.remove(); });
+    movement.refresh();
     this.textarea.focus();
   }
 
@@ -138,19 +145,7 @@ export class StockpileImportModal {
 
   close = (): void => {
     if (this.closed) return;
-    this.closed = true;
-    this.element.remove();
-    if (this.previousFocus?.isConnected) this.previousFocus.focus();
-  };
-
-  private onKeyDown = (event: KeyboardEvent): void => {
-    if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); this.close(); }
-    if (event.key !== 'Tab') return;
-    const controls = [...this.element.querySelectorAll<HTMLElement>('button:not(:disabled), select, textarea, input:not(.hidden):not(:disabled)')];
-    const first = controls[0];
-    const last = controls[controls.length - 1];
-    if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus(); }
-    else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
+    this.closeDialog?.();
   };
 
   private message(text: string): void {
@@ -274,16 +269,16 @@ export class StockpileImportModal {
     const list = this.element.querySelector('#csv-modal-list')!;
     const depots = [...new Set(this.candidates.map(entry => entry.snapshot.depotName))];
     list.innerHTML = depots.length ? depots.map((name, groupIndex) => `
-      <section class="border border-gray-600 rounded-lg p-3 space-y-2">
-        <div class="flex flex-wrap gap-2 items-center justify-between">
-          <h3 class="font-semibold break-words">${escapeHtml(name)}</h3>
+      <section class="work-group csv-import-depot">
+        <header class="work-section-heading flex flex-wrap gap-2 items-center justify-between">
+          <h4 class="font-semibold break-words">${escapeHtml(name)}</h4>
           <div class="flex flex-wrap gap-2 items-center">
             <span class="text-xs text-gray-400">${this.options.existing.some(entry => entry.depotName === name) ? 'Saved role' : 'Suggested role'}</span>
             <div data-role-group="${groupIndex}" role="group" aria-label="Role for ${escapeHtml(name)}" class="flex flex-wrap gap-1.5">
               ${(Object.entries(ROLES) as [DepotRole, string][]).map(([role, label]) => `<button type="button" data-depot-role="${role}" aria-pressed="${this.roles.get(name) === role}" class="${roleButtonClass(role, this.roles.get(name) === role)}">${label}</button>`).join('')}
             </div>
           </div>
-        </div>
+        </header>
         ${this.candidates.map((candidate, index) => {
           const entry = candidate.snapshot;
           if (entry.depotName !== name) return '';
@@ -293,7 +288,7 @@ export class StockpileImportModal {
           const conflict = loaded?.header && entry.header && entry.header.date === loaded.header.date && !identical;
           const status = identical ? 'Already loaded' : older ? 'Older than loaded — select to replace'
             : conflict ? 'Conflicting contents at the same date — select to replace' : loaded ? 'Update' : 'New';
-          return `<div class="flex gap-2 items-start border-t border-gray-700 pt-2">
+          return `<div class="csv-import-snapshot flex gap-2 items-start">
             <input type="checkbox" data-candidate="${index}" id="csv-candidate-${index}" ${candidate.selected ? 'checked' : ''} ${identical ? 'disabled' : ''} class="mt-1" />
             <label for="csv-candidate-${index}" class="flex-1 min-w-0 text-sm break-words">
               <span class="block">${escapeHtml(entry.label)}</span>

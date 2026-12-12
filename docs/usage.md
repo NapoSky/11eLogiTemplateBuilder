@@ -152,7 +152,7 @@ In Facilities, **Task force name** also supports Undo / Redo. Continuous typing 
 
 **On demand** targets retain their existing OK status in Production needs and remain hidden by **Hide OK**. The target label replaces the infinity symbol; it does not add a new category or change quantities.
 
-In **Generate Todolist**, **Prepare transport**, **Facility Settings** and **Available Stock**, drag the title bar to move the window within the viewport. Focus that bar to use arrow keys; hold Shift for larger steps and press Home to center it. Recalculating, filtering or editing retains the window position. Clicking title-bar buttons or editing the contents does not start a drag. Movement is disabled when space is insufficient. Tab stays inside the open window, Escape closes it and focus returns to its opening button.
+In **Load template**, **Import todolist**, **Load Stockpile CSV**, **Generate Todolist**, **Prepare transport**, **Facility Settings** and **Available Stock**, drag the title bar to move the window within the viewport. Focus that bar to use arrow keys; hold Shift for larger steps and press Home to center it. Recalculating, filtering or editing retains the window position. Clicking title-bar buttons or editing the contents does not start a drag. Movement is disabled when space is insufficient. Tab stays inside the open window, Escape closes it and focus returns to its opening button.
 
 ## Keyboard shortcuts
 

@@ -55,6 +55,21 @@ function openModal(): void {
 // ============================================================
 
 describe('TodoListLoadModal – mount & open', () => {
+  test('uses a native dialog, preserves typed content on repeated opening and returns focus on cancel', () => {
+    const trigger = document.createElement('button'); document.body.append(trigger); trigger.focus();
+    const { container } = mountModal(); openModal();
+    const dialog = container.querySelector<HTMLDialogElement>('dialog')!;
+    const textarea = container.querySelector<HTMLTextAreaElement>('#tl-load-input')!;
+    expect(dialog.open).toBe(true); expect(document.activeElement).toBe(textarea);
+    textarea.value = 'Draft import'; openModal();
+    expect(textarea.value).toBe('Draft import');
+    expect(container.querySelectorAll('dialog')).toHaveLength(1);
+    const submit = container.querySelector<HTMLButtonElement>('#tl-load-submit')!;
+    submit.focus(); submit.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true }));
+    expect(document.activeElement).toBe(dialog.querySelector('[data-modal-move]'));
+    container.querySelector<HTMLButtonElement>('#tl-load-cancel')!.click();
+    expect(document.activeElement).toBe(trigger);
+  });
   test('does not open a regiment import while the personal run is active', () => {
     const { container } = mountModal();
     store.setProductionWorkspace('run');

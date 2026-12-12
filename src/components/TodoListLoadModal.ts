@@ -1,6 +1,8 @@
 import { store } from '../store';
 import { parseTodoList } from '../services/todoListParser';
 import { confirmDialog } from '../services/confirmDialog';
+import { attachModalMovement } from '../services/modalMovement';
+import { openWorkDialog, workWindowIcon } from '../services/workWindow';
 
 const OPEN_EVENT = 'open-tl-load-modal';
 
@@ -8,6 +10,7 @@ export class TodoListLoadModal {
   private container: HTMLElement | null = null;
   private isOpen = false;
   private keydownHandler: ((e: KeyboardEvent) => void) | null = null;
+  private closeDialog: (() => void) | null = null;
 
   mount(container: HTMLElement): void {
     this.container = container;
@@ -16,24 +19,30 @@ export class TodoListLoadModal {
   }
 
   private open(): void {
-    if (!this.container) return;
+    if (!this.container?.isConnected) return;
     if (store.productionWorkspace === 'run') return;
+    if (this.isOpen) { this.container.querySelector<HTMLTextAreaElement>('#tl-load-input')?.focus(); return; }
     this.isOpen = true;
     this.render('');
     this.attachEvents();
+    const dialog = this.container.querySelector<HTMLDialogElement>('dialog')!;
+    const movement = attachModalMovement(dialog);
+    this.closeDialog = openWorkDialog(dialog, () => { movement.destroy(); this.cleanup(); });
+    movement.refresh();
     this.keydownHandler = (e: KeyboardEvent): void => {
       if (e.key === 'Escape' && this.isOpen) this.close();
     };
     window.addEventListener('keydown', this.keydownHandler);
-    // Focus textarea
-    requestAnimationFrame(() => {
-      const ta = this.container?.querySelector('#tl-load-input') as HTMLTextAreaElement | null;
-      ta?.focus();
-    });
+    this.container.querySelector<HTMLTextAreaElement>('#tl-load-input')?.focus();
   }
 
   private close(): void {
+    this.closeDialog?.();
+  }
+
+  private cleanup(): void {
     if (!this.container) return;
+    this.closeDialog = null;
     this.isOpen = false;
     this.container.innerHTML = '';
     if (this.keydownHandler) {
@@ -46,37 +55,25 @@ export class TodoListLoadModal {
     if (!this.container) return;
 
     this.container.innerHTML = `
-      <div id="tl-load-backdrop" class="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-        <div class="bg-gray-800 rounded-lg shadow-xl p-6 w-[700px] max-w-[95vw] max-h-[90vh] flex flex-col" id="tl-load-content">
-          <div class="flex items-center justify-between mb-4">
-            <h2 class="text-lg font-semibold">Import todolist</h2>
-            <button id="tl-load-close" class="text-gray-400 hover:text-white" title="Close">
-              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
-              </svg>
-            </button>
+      <div id="tl-load-backdrop" class="work-dialog-host">
+        <dialog id="tl-load-content" class="work-dialog todolist-load-dialog" aria-labelledby="tl-load-title" aria-modal="true">
+          <header class="work-titlebar modal-titlebar" data-modal-move tabindex="0">
+            ${workWindowIcon('clipboard')}<div><h2 id="tl-load-title">Import todolist</h2><p>Load a Discord todolist into MPF Todolist</p></div>
+            <button type="button" id="tl-load-close" aria-label="Close todolist import">×</button>
+          </header>
+          <div class="work-scope import-dialog-help">Paste the content of a Discord todolist (export format <code>.txt</code>). Costs are recalculated from the production catalogue. Factory and partial MPF orders keep their quantities. The current faction filter is preserved.</div>
+          <div class="work-list todolist-load-body">
+            <label for="tl-load-input">Discord todolist</label>
+            <textarea id="tl-load-input" class="import-textarea" placeholder="__**TODOLIST 02/03**__&#10;&#10;__Small arms__&#10;🇦・Argenti r.II Rifle – 100 Bmats (x2)"></textarea>
+            <div id="tl-load-warnings" role="alert" class="import-dialog-error">${warningsHtml}</div>
           </div>
+          <footer class="work-footer import-dialog-footer">
+            <button type="button" id="tl-load-cancel">Cancel</button>
+            <button type="button" id="tl-load-submit" class="work-primary">Import</button>
+          </footer>
+        </dialog>
+      </div>`;
 
-          <p class="text-xs text-gray-400 mb-2">
-            Paste the content of a Discord todolist here (export format <code>.txt</code>).
-            Costs are recalculated from the production catalogue. Factory and partial MPF orders keep their quantities. The current faction filter is preserved.
-          </p>
-
-          <textarea
-            id="tl-load-input"
-            class="flex-1 min-h-[280px] w-full bg-gray-900 border border-gray-700 rounded p-3 text-xs font-mono text-gray-200 focus:outline-none focus:border-blue-500"
-            placeholder="__**TODOLIST 02/03**__&#10;&#10;__Small arms__&#10;🇦・Argenti r.II Rifle – 100 Bmats (x2)"
-          ></textarea>
-
-          <div id="tl-load-warnings" class="mt-3 text-xs text-amber-400 max-h-32 overflow-auto">${warningsHtml}</div>
-
-          <div class="flex justify-end gap-2 mt-4">
-            <button id="tl-load-cancel" class="px-3 py-1.5 bg-gray-700 hover:bg-gray-600 rounded text-sm">Cancel</button>
-            <button id="tl-load-submit" class="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 rounded text-sm">Import</button>
-          </div>
-        </div>
-      </div>
-    `;
   }
 
   private attachEvents(): void {
@@ -90,6 +87,9 @@ export class TodoListLoadModal {
     });
 
     this.container.querySelector('#tl-load-submit')?.addEventListener('click', () => this.handleSubmit());
+    this.container.querySelector('#tl-load-input')?.addEventListener('input', () => {
+      this.container?.querySelector('#tl-load-warnings')?.replaceChildren();
+    });
   }
 
   private async handleSubmit(): Promise<void> {
