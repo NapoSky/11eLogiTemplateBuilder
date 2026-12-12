@@ -2256,8 +2256,15 @@ export class StockpileView {
     }
     const isCargoKind = (value: string): value is CargoKind =>
       value === 'container-crate' || value === 'direct-crate' || value === 'assembled';
-    const modeLabel = (value: TransportMode): string =>
-      value === 'container' ? 'Container/Shippable' : value[0].toUpperCase() + value.slice(1);
+    const modeLabel = (value: TransportMode): string => {
+      switch (value) {
+        case 'container': return 'Container/Shippable';
+        case 'flatbed': return 'Flatbed';
+        case 'freighter': return 'Freighter';
+        case 'train': return 'Train';
+        default: return 'Unknown hauler';
+      }
+    };
     const exclusionOptions = [
       'Heavy Explosive Powder',
       'Refined Materials',
@@ -2967,7 +2974,13 @@ export class StockpileView {
         renderModal();
       });
       modal.querySelector('#transport-mode')?.addEventListener('change', event => {
-        mode = (event.target as HTMLSelectElement).value as TransportMode;
+        const select = event.target as HTMLSelectElement;
+        const value = select.value;
+        if (value !== 'container' && value !== 'flatbed' && value !== 'freighter' && value !== 'train') {
+          select.value = mode;
+          return;
+        }
+        mode = value;
         showPlannedLoadMeter = false;
         quantities = new Map();
         renderModal();

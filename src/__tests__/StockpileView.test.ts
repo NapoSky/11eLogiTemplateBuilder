@@ -1432,6 +1432,26 @@ describe('StockpileView – dépôts et transport', () => {
     expect(actions().querySelectorAll('button')).toHaveLength(2);
   });
 
+  test.each(['', '<img src=x data-codeql-probe onerror="window.transportProbe=true">'])('rejette un mode de transport DOM invalide sans le réinjecter en HTML : %s', invalidMode => {
+    (container.querySelector('[data-stock-view="depots"]') as HTMLButtonElement).click();
+    container.querySelector<HTMLButtonElement>('#btn-prepare-transport')!.click();
+    selectHaulerMode('freighter');
+    document.querySelector<HTMLButtonElement>('#transport-auto-fill-gap')!.click();
+    const preview = document.querySelector<HTMLTextAreaElement>('#transport-preview')!.value;
+    const select = document.querySelector<HTMLSelectElement>('#transport-mode')!;
+    const option = document.createElement('option'); option.value = invalidMode; option.textContent = 'Invalid mode'; select.append(option);
+    select.value = invalidMode; select.dispatchEvent(new Event('change', { bubbles: true }));
+    expect(select.value).toBe('freighter');
+    const quantity = document.querySelector<HTMLInputElement>('.transport-qty')!;
+    quantity.value = '0'; quantity.dispatchEvent(new Event('input'));
+    expect(document.querySelector('[data-codeql-probe]')).toBeNull();
+    expect(document.querySelector<HTMLTextAreaElement>('#transport-preview')!.value).toBe(preview);
+    expect(document.querySelector('#transport-load-meter')!.textContent).toContain('Transport slots');
+    document.querySelector<HTMLButtonElement>('#transport-auto-fill-gap')!.click();
+    expect(document.querySelector('[data-codeql-probe]')).toBeNull();
+    expect(document.querySelector<HTMLSelectElement>('#transport-mode')!.value).toBe('freighter');
+  });
+
   test.each(['flatbed', 'train'])('replanifie les manquants en %s après un premier plan en freighter', mode => {
     window.dispatchEvent(new CustomEvent('stockpile:paste-csv', {
       detail: { text: 'Basin - Mercy - Seaport - 11e,now\n7.92mm,10\nDunne Transport,1' },

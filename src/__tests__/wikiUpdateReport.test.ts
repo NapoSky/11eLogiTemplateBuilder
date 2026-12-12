@@ -135,3 +135,20 @@ test('escapes wiki HTML, mentions and Markdown and preserves the complete report
   expect(renderWikiUpdateReport(report)).toContain('Equipment 199');
   expect(renderWikiUpdateReport(report)).toContain('B'.repeat(2000));
 });
+
+test('encodes backslashes and Markdown punctuation in one pass without activating escaped links or images', () => {
+  const updated = clone(original);
+  const name = String.raw`\[link](https://example.com) \\![image](https://example.com) **bold** _text_ @everyone | <img src=x> &lt;`;
+  maintenance(updated).name = name;
+  const rendered = renderWikiUpdateReport(compareWikiCatalogs(original, updated));
+  expect(rendered).toContain('&#92;&#91;link&#93;(https://example.com)');
+  expect(rendered).toContain('&#92;&#92;&#33;&#91;image&#93;(https://example.com)');
+  expect(rendered).toContain('&#42;&#42;bold&#42;&#42; &#95;text&#95; &#64;everyone &#124; &lt;img src=x&gt; &amp;lt;');
+  expect(rendered).not.toContain('![image]');
+  expect(rendered).not.toContain('\\[');
+  expect(rendered).not.toContain('@everyone');
+  const row = rendered.split('\n').find(line => line.startsWith('| &#92;'))!;
+  const cell = document.createElement('div'); cell.innerHTML = row.split('|')[1].trim();
+  expect(cell.textContent).toBe(name);
+  expect(cell.querySelector('img, a')).toBeNull();
+});
