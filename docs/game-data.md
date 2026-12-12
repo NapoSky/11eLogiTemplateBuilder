@@ -117,7 +117,7 @@ The controller runs trusted code from `main`; it never checks out or executes PR
 
 Immediately before approval and merge, it rechecks the head, current base, files, labels, reviews and checks. It submits its review for the validated commit and squash-merges with an expected-head SHA. Existing branch protection stays enabled; the automation does not override GitHub's merge decision. The separate token triggers normal push CI, CodeQL and Pages deployment after merging.
 
-The controller wakes when Wiki data update, Tests CI or CodeQL finishes, and hourly as a retry. Manual dispatch defaults to read-only mode. Without the following secret, every invocation is read-only.
+The controller runs when Wiki data update finishes on `main`, or when Tests CI or CodeQL finishes on `chore/wiki-data-update`. Other branches are filtered out; CI and CodeQL completions on `main` skip the merge job without starting a runner. A nightly retry runs at 02:17 UTC (03:17 in Paris in winter, 04:17 in summer). Manual dispatch defaults to read-only mode. Without the following secret, every invocation is read-only.
 
 #### Configure the dedicated token
 
