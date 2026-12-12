@@ -11,6 +11,7 @@ const template = (value: any) => value && array(value.sections) && value.section
 const count = (amount: number, label: string) => `${amount} ${label}${amount === 1 ? '' : 's'}`;
 const todoSummary = (value: any) => `${value.title ? `${value.title} · ` : ''}${count(value.items.length, 'order')}${value.textBlocks?.length ? ` · ${count(value.textBlocks.length, 'text block')}` : ''}`;
 export const LOCAL_DATA_ENTRIES: readonly LocalDataEntry[] = [
+  { key: '11e.clearConfirmations.v1', group: 'Preferences', name: 'Clear confirmations', json: true, shape: value => array(value) && value.every((entry: unknown) => typeof entry === 'string'), summary: value => value.length ? `${value.length} confirmations skipped` : 'All confirmations enabled' },
   { key: 'template', group: 'Template', name: 'Template', json: true, shape: template, summary: value => `${count(value.sections.length, 'section')} · ${count(value.sections.reduce((sum: number, section: any) => sum + section.icons.length, 0), 'icon')}` },
   { key: 'templateBackground', group: 'Template', name: 'Background', json: true, shape: isValidBackground, summary: value => value.kind === 'upload' ? 'Uploaded image' : value.kind === 'preset' ? 'Background preset' : value.kind === 'url' ? 'Image URL' : 'Solid color' },
   { key: 'todolist', group: 'Production', name: 'MPF Todolist', json: true, shape: document, summary: todoSummary },

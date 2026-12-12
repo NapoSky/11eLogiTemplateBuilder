@@ -142,6 +142,52 @@ describe('Stockpile transport scope with real item metadata', () => {
     expect(preview).not.toContain('Construction Materials');
   });
 
+  test.each(['flatbed', 'freighter'])('Fit covers a multi-vehicle shortage in %s without exceeding available stock', async mode => {
+    store.sections = [itemSection('Medical', { Bandages: 400 })];
+    const stock = snapshots();
+    stock[0].items['Bandages (Crate)'] = 0;
+    stock[1].items['Bandages (Crate)'] = 500;
+    localStorage.setItem('stockpile_csv_entries', JSON.stringify(stock));
+    await open(); click('#btn-prepare-transport');
+    const select = document.querySelector<HTMLSelectElement>('#transport-mode')!;
+    select.value = mode; select.dispatchEvent(new Event('change', { bubbles: true }));
+    const row = [...document.querySelectorAll('#transport-cargo-rows tr')].find(row => row.querySelector('td')?.textContent === 'Bandages')!;
+    row.querySelector<HTMLButtonElement>('.transport-qty-fit')!.click();
+    expect(row.querySelector<HTMLInputElement>('.transport-qty')!.value).toBe('400');
+    expect(row.querySelector('.transport-gap-cell')!.textContent).toBe('0');
+    const trips = mode === 'flatbed' ? 7 : 2;
+    expect(document.querySelector('#transport-summary')!.textContent).toContain(`400 units planned across ${trips} actions`);
+    click('#transport-add-line');
+    // A subsequent Max can select only the 100 crates not already reserved.
+    const remaining = document.querySelector<HTMLInputElement>('[data-cargo-key="container-crate:Bandages"].transport-qty')!;
+    remaining.closest('td')!.querySelector<HTMLButtonElement>('.transport-qty-max')!.click();
+    expect(remaining.value).toBe('100');
+    expect(document.querySelector('#transport-summary')!.textContent).toContain('500 units planned');
+  });
+
+  test.each([['Explosive Powder', 3], ['Diesel', 7]] as const)('optional %s exclusion filters manual and automatic cargo and can be restored', async (name, quantity) => {
+    await open();
+    click('#btn-prepare-transport');
+    const selector = `.transport-exclusion-toggle[value="${name}"]`;
+    const hasCargo = () => [...document.querySelectorAll<HTMLInputElement>('#transport-cargo-rows .transport-qty')]
+      .some(input => input.dataset.cargoKey?.endsWith(`:${name}`));
+    expect(document.querySelector<HTMLInputElement>(selector)!.checked).toBe(false);
+    expect(hasCargo()).toBe(true);
+
+    click(selector);
+    expect(hasCargo()).toBe(false);
+    expect(JSON.parse(localStorage.getItem('stockpile_transport_exclusions')!)).toContain(name);
+    click('#transport-auto-fill-all');
+    expect(document.querySelector<HTMLTextAreaElement>('#transport-preview')!.value).not.toContain(`${quantity} ${name}`);
+
+    click('#transport-close');
+    click('#btn-prepare-transport');
+    expect(document.querySelector<HTMLInputElement>(selector)!.checked).toBe(true);
+    click(selector);
+    expect(hasCargo()).toBe(true);
+    expect(JSON.parse(localStorage.getItem('stockpile_transport_exclusions')!)).not.toContain(name);
+  });
+
   test.each(['public/referenceTemplate.json', 'public/referenceTemplateColonial.json'])('preserves 120/150 mm targets in bundled template %s', async file => {
     const template: Template = JSON.parse(readFileSync(file, 'utf8'));
     store.sections = template.sections;

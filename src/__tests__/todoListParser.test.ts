@@ -1,6 +1,7 @@
 import { parseTodoList } from '../services/todoListParser';
 import { renderTodoList } from '../services/todoListExporter';
 import { MpfDataEntry, TodoList } from '../types';
+import { readFileSync } from 'node:fs';
 
 const mpf: MpfDataEntry[] = [
   {
@@ -188,5 +189,117 @@ describe('parseTodoList', () => {
       expect(result.items[0].itemName).toBe('Argenti r.II Rifle', `Format ${idx} should parse item name`);
       expect(result.items[0].category).toBe('small_arms', `Format ${idx} should recognize category`);
     });
+  });
+});
+
+describe('Discord embed todolist import', () => {
+  const flag = (letter: string) => `[${String.fromCodePoint(0x1f1e6 + letter.charCodeAt(0) - 65)}](https://canary.discord.com/assets/example.svg)・`;
+  const fixture = readFileSync('src/__tests__/fixtures/discord-embed-todolist.txt', 'utf8');
+  const catalogue: MpfDataEntry[] = JSON.parse(readFileSync('public/mpfData.json', 'utf8'));
+
+  it.each([
+    ['flattened', fixture],
+    ['single spaces', fixture.replace(/\s+/g, ' ')],
+    ['line breaks', fixture.replace(/ (?=\[🇦|\[🇧|\[🇨)/gu, '\n')],
+    ['plain title', fixture.replace('**TODOLIST 12/12**', 'TODOLIST 12/12')],
+    ['bare emoji', fixture.replace(/\[([\u{1F1E6}-\u{1F1FF}])\]\([^)]+\)/gu, '$1')],
+  ])('imports the complete user example (%s), including crossed-out tasks as active orders', (_label, raw) => {
+    const { result, warnings } = parseTodoList(raw, catalogue);
+    expect(warnings).toEqual([]);
+    expect(result.title).toBe('TODOLIST');
+    expect(result.autoDate).toBe(true);
+    expect(result.items).toHaveLength(21);
+    expect(result.items.map(item => item.orderCount)).toEqual([6, 3, 2, 4, 1, 1, 3, 1, 1, 1, 2, 5, 2, 3, 2, 1, 4, 11, 1, 1, 1]);
+    expect(result.items.reduce((sum, item) => sum + item.orderCount, 0)).toBe(56);
+    expect(result.textBlocks).toEqual([]);
+    for (const name of ['Clancy Cinder M3', 'Maintenance Supplies', "Physician's Jacket", 'Caoivish Parka']) {
+      expect(result.items.some(item => item.itemName === name)).toBe(true);
+    }
+  });
+
+  it('keeps top notes, category notes and text after/between tasks without treating asset names or multipliers as orders', () => {
+    const top = ':alarm: Prévoir des camions [plan](https://example.test/Heavy-arms)';
+    const before = 'Argenti r.II Rifle à vérifier (x7), ~~ancienne consigne~~';
+    const between = '<a:alarm:1308239734618984508> Apporter 20 Basic Materials (x3)';
+    const after = '[Documentation](https://example.test/help) :green_circle: Ne pas lancer avant demain';
+    const raw = `**TODOLIST 12/12** ${top}  Small arms ${before} ${flag('A')}Argenti r.II Rifle – 100 Bmats (x2) ${between} ${flag('B')}Argenti r.II Rifle – 100 Bmats  Heavy arms ${flag('C')}Cremari Mortar – 100 Bmats – 25 Rmats ${after}`;
+    const { result, warnings } = parseTodoList(raw, mpf);
+    expect(warnings).toEqual([]);
+    expect(result.items.map(item => [item.itemName, item.orderCount])).toEqual([
+      ['Argenti r.II Rifle', 2], ['Argenti r.II Rifle', 1], ['Cremari Mortar', 1],
+    ]);
+    expect(result.textBlocks.map(block => [block.content, block.anchor])).toEqual([
+      [top, { kind: 'top' }],
+      [before, { kind: 'category', category: 'small_arms' }],
+      [between, { kind: 'category', category: 'small_arms' }],
+      [after, { kind: 'category', category: 'heavy_arms' }],
+    ]);
+    const again = parseTodoList(renderTodoList({ ...result, faction: 'all' }), mpf);
+    expect(again.warnings).toEqual([]);
+    expect(again.result.items.map(item => [item.itemName, item.orderCount])).toEqual(result.items.map(item => [item.itemName, item.orderCount]));
+    expect(again.result.textBlocks.map(block => [block.content, block.anchor])).toEqual(result.textBlocks.map(block => [block.content, block.anchor]));
+  });
+
+  it('preserves Markdown links and fenced code in notes even when they contain category names and task markers', () => {
+    const note = `[Heavy arms](https://example.test/Medical)\n\n\`\`\`\nHeavy arms\n${flag('B')}Cremari Mortar – 100 Bmats\n\`\`\``;
+    const { result, warnings } = parseTodoList(`**TODOLIST**\nSmall arms\n${note}\n${flag('A')}Argenti r.II Rifle – 100 Bmats`, mpf);
+    expect(warnings).toEqual([]);
+    expect(result.items.map(item => item.itemName)).toEqual(['Argenti r.II Rifle']);
+    expect(result.textBlocks.map(block => block.content).join('\n\n')).toBe(note);
+  });
+
+  it('keeps unknown tasks as text with a warning and continues importing the following known item', () => {
+    const unknown = `${flag('A')}Future rifle – 123 Bmats (x4)`;
+    const { result, warnings } = parseTodoList(`**TODOLIST** Small arms ${unknown} ${flag('B')}Argenti r.II Rifle – 100 Bmats (x2)`, mpf);
+    expect(result.items).toHaveLength(1);
+    expect(result.items[0].orderCount).toBe(2);
+    expect(result.textBlocks[0].content).toBe(unknown);
+    expect(warnings).toHaveLength(1);
+    expect(warnings[0]).toContain('kept as text');
+  });
+
+  it('keeps category names used at the start of sentences in a note', () => {
+    const note = 'Medical matériel à prendre\nSupplies à prévoir\nSmall arms à déposer demain';
+    const { result, warnings } = parseTodoList(`**TODOLIST**\nSmall arms\n${flag('A')}Argenti r.II Rifle – 100 Bmats\n${note}`, mpf);
+    expect(warnings).toEqual([]);
+    expect(result.items).toHaveLength(1);
+    expect(result.textBlocks.map(block => block.content)).toEqual([note]);
+    expect(result.textBlocks[0].anchor).toEqual({ kind: 'category', category: 'small_arms' });
+  });
+
+  it('supports regional_indicator shortcodes and a middle dot without requiring emoji asset URLs', () => {
+    const { result, warnings } = parseTodoList('**TODOLIST** Small arms :regional_indicator_a: · Argenti r.II Rifle – 100 Bmats (x3)', mpf);
+    expect(warnings).toEqual([]);
+    expect(result.items[0].orderCount).toBe(3);
+  });
+
+  it('keeps order multipliers inside or outside task strikethrough, while preserving crossed-out notes', () => {
+    const { result, warnings } = parseTodoList(`**TODOLIST** Small arms ~~garder cette note~~ ${flag('A')}~~Argenti r.II Rifle – 100 Bmats (x3)~~ ${flag('B')}~~Argenti r.II Rifle – 100 Bmats~~ (x2)`, mpf);
+    expect(warnings).toEqual([]);
+    expect(result.items.map(item => item.orderCount)).toEqual([3, 2]);
+    expect(result.textBlocks[0].content).toBe('~~garder cette note~~');
+  });
+
+  it('keeps partial MPF metadata and leaves invalid quantities rejected by the existing parser', () => {
+    const { result, warnings } = parseTodoList(`**TODOLIST** Small arms ${flag('A')}Argenti r.II Rifle [MPF: 3 crates/order] – 100 Bmats (x4) ${flag('B')}Argenti r.II Rifle [MPF: 2 crates/order] – 100 Bmats`, mpf);
+    expect(result.items).toHaveLength(1);
+    expect(result.items[0]).toMatchObject({ productionSource: 'mpf', cratesPerOrder: 3, orderCount: 4 });
+    expect(warnings).toHaveLength(1);
+    expect(warnings[0]).toContain('Invalid MPF crate count');
+  });
+
+  it('does not reinterpret notes without a preceding category or a task marker', () => {
+    const raw = `__**T**__\n\nSmall arms\nArgenti r.II Rifle (x3)\n[🇦](https://example.test/icon.svg) lien sans dot\n`;
+    const { result } = parseTodoList(raw, mpf);
+    expect(result.items).toEqual([]);
+    expect(result.textBlocks.map(block => block.content).join('\n')).toContain('Small arms\nArgenti r.II Rifle (x3)');
+  });
+
+  it('retains the historical parsing of formatted sections pasted without a title', () => {
+    const raw = '__Small arms__\nArgenti r.II Rifle – 100 Bmats (x2)\n🇦・Argenti r.II Rifle – 100 Bmats\n';
+    const { result, warnings } = parseTodoList(raw, mpf);
+    expect(warnings).toEqual([]);
+    expect(result.items.map(item => item.orderCount)).toEqual([2, 1]);
+    expect(result.textBlocks).toEqual([]);
   });
 });

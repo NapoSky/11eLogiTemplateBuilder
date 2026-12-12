@@ -1,5 +1,6 @@
 import { latestLocalWrite, readLocalData, removeLocalValue, writeLocalValue } from '../services/localData';
 import { LocalDataPanel } from '../components/LocalDataPanel';
+import { CLEAR_CONFIRMATIONS_KEY, isClearConfirmationSkipped } from '../services/clearConfirmations';
 const panel = new LocalDataPanel();
 beforeAll(() => panel.mount());
 afterEach(() => { document.querySelector<HTMLDialogElement>('.local-data-dialog')?.dispatchEvent(new Event('cancel', { cancelable: true })); document.body.innerHTML = ''; });
@@ -53,7 +54,7 @@ test('the overview shows existing work and groups normal settings without storag
   expect(dialog.querySelector('table')).toBeNull();
   expect(dialog.textContent).toContain('1 section');
   expect(dialog.textContent).toContain('Your settings are also saved.');
-  for (const noise of ['Not saved', 'Recovery copies', 'Size', 'Date unknown', 'Backline deduction', 'Logi Calculator']) expect(dialog.textContent).not.toContain(noise);
+  for (const noise of ['Not saved', 'Recovery copies', 'Size', 'Date unknown', 'Backline deduction', 'Logi Calculator']) expect(dialog.querySelector('[data-local-rows]')!.textContent).not.toContain(noise);
 });
 test('a failed setting remains visible even though healthy settings are summarized', () => {
   writeLocalValue('iconScale', 'large');
@@ -72,8 +73,42 @@ test('blocked storage produces one actionable message rather than a list of fail
   try {
     window.dispatchEvent(new Event('local-data:open'));
     const dialog = document.querySelector('.local-data-dialog')!;
-    expect(dialog.querySelectorAll('[role="alert"]')).toHaveLength(1);
+    expect(dialog.querySelectorAll('[role="alert"]:not([hidden])')).toHaveLength(1);
     expect(dialog.querySelectorAll('[data-local-document]')).toHaveLength(0);
     expect(dialog.textContent).toContain('Browser storage is unavailable');
   } finally { read.mockImplementation(implementation); }
+});
+
+test('settings default to asking and let each clear be skipped and restored across reopening', () => {
+  window.dispatchEvent(new Event('local-data:open'));
+  expect(document.querySelector('#local-data-title')!.textContent).toBe('Settings & data');
+  const inputs = [...document.querySelectorAll<HTMLInputElement>('[data-clear-confirmation]')];
+  expect(inputs).toHaveLength(9);
+  expect(inputs.every(input => input.checked)).toBe(true);
+  const mpf = document.querySelector<HTMLInputElement>('[data-clear-confirmation="mpf-todolist"]')!;
+  mpf.click();
+  expect(isClearConfirmationSkipped('mpf-todolist')).toBe(true);
+  expect(isClearConfirmationSkipped('calculator')).toBe(false);
+  document.querySelector<HTMLDialogElement>('.local-data-dialog')!.dispatchEvent(new Event('cancel', { cancelable: true }));
+  window.dispatchEvent(new Event('local-data:open'));
+  const reopened = document.querySelector<HTMLInputElement>('[data-clear-confirmation="mpf-todolist"]')!;
+  expect(reopened.checked).toBe(false);
+  reopened.click();
+  expect(isClearConfirmationSkipped('mpf-todolist')).toBe(false);
+});
+
+test('settings track other-tab changes and report a failed save without displaying an unsaved preference', () => {
+  window.dispatchEvent(new Event('local-data:open'));
+  const mpf = document.querySelector<HTMLInputElement>('[data-clear-confirmation="mpf-todolist"]')!;
+  localStorage.setItem(CLEAR_CONFIRMATIONS_KEY, '["mpf-todolist"]');
+  window.dispatchEvent(new Event('storage'));
+  expect(mpf.checked).toBe(false);
+  (localStorage.setItem as jest.Mock).mockImplementationOnce(() => { throw new Error('Quota'); });
+  mpf.click();
+  expect(mpf.checked).toBe(false);
+  expect(document.querySelector<HTMLElement>('[data-confirmation-error]')!.hidden).toBe(false);
+  expect(document.querySelector('.local-data-dialog')!.textContent).toContain('Save failed');
+  mpf.click();
+  expect(mpf.checked).toBe(true);
+  expect(document.querySelector<HTMLElement>('[data-confirmation-error]')!.hidden).toBe(true);
 });

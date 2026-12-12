@@ -1,14 +1,17 @@
 // Reusable centered confirmation dialog (replaces native window.confirm()).
 // Returns a Promise<boolean> resolved with the user's choice (Escape/backdrop = cancel).
+import { isClearConfirmationSkipped, setClearConfirmationSkipped, type ClearConfirmation } from './clearConfirmations';
 
 export interface ConfirmDialogOptions {
   title?: string;
   confirmLabel?: string;
   cancelLabel?: string;
   variant?: 'default' | 'danger';
+  clearAction?: ClearConfirmation;
 }
 
 export function confirmDialog(message: string, options: ConfirmDialogOptions = {}): Promise<boolean> {
+  if (options.clearAction && isClearConfirmationSkipped(options.clearAction)) return Promise.resolve(true);
   const { title = 'Confirm action', confirmLabel = 'Continue', cancelLabel = 'Cancel', variant = 'default' } = options;
   const confirmBtnClass = variant === 'danger' ? 'bg-red-600 hover:bg-red-700' : 'bg-blue-600 hover:bg-blue-700';
 
@@ -23,6 +26,7 @@ export function confirmDialog(message: string, options: ConfirmDialogOptions = {
     dialog.innerHTML = `
       <header class="ui-confirm-header"><h2 id="confirm-dialog-title">${escapeHtml(title)}</h2><button type="button" id="confirm-dialog-close" aria-label="Close confirmation">×</button></header>
       <p id="confirm-dialog-message" class="ui-confirm-message">${escapeHtml(message)}</p>
+      ${options.clearAction ? '<label class="ui-confirm-preference"><input type="checkbox" id="confirm-dialog-skip"><span>Don’t ask again for this action<small>Change this later in Settings &amp; data.</small></span></label>' : ''}
       <div class="ui-confirm-actions">
         <button type="button" id="confirm-dialog-cancel">${escapeHtml(cancelLabel)}</button>
         <button type="button" id="confirm-dialog-ok" class="${confirmBtnClass} text-white">${escapeHtml(confirmLabel)}</button>
@@ -33,6 +37,9 @@ export function confirmDialog(message: string, options: ConfirmDialogOptions = {
     const finish = (result: boolean): void => {
       if (finished) return;
       finished = true;
+      if (result && options.clearAction && dialog.querySelector<HTMLInputElement>('#confirm-dialog-skip')?.checked) {
+        setClearConfirmationSkipped(options.clearAction, true);
+      }
       window.removeEventListener('keydown', onKeydown, true);
       if (dialog.open && typeof dialog.close === 'function') dialog.close();
       dialog.remove();
@@ -43,7 +50,7 @@ export function confirmDialog(message: string, options: ConfirmDialogOptions = {
       if (!dialog.isConnected) { finish(false); return; }
       if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); finish(false); }
       else if (e.key === 'Tab') {
-        const buttons = Array.from(dialog.querySelectorAll<HTMLButtonElement>('button'));
+        const buttons = Array.from(dialog.querySelectorAll<HTMLElement>('button, input'));
         const first = buttons[0], last = buttons[buttons.length - 1];
         if (e.shiftKey && (document.activeElement === first || !dialog.contains(document.activeElement))) { e.preventDefault(); last.focus(); }
         else if (!e.shiftKey && (document.activeElement === last || !dialog.contains(document.activeElement))) { e.preventDefault(); first.focus(); }

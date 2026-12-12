@@ -1147,7 +1147,7 @@ describe('StockpileView – dépôts et transport', () => {
     const input = row.querySelector<HTMLInputElement>('.transport-qty')!;
     maxButton.click();
 
-    // Aucune limite de véhicule : tout le stock disponible (400) peut être chargé, contrairement au plafond freighter (300).
+    // Container/Shippable charge tout le stock disponible sans notion de véhicule.
     expect(input.value).toBe('400');
     expect(document.querySelector('#transport-load-meter')?.textContent).toContain('7 containers');
     expect((document.querySelector('#transport-add-line') as HTMLButtonElement).disabled).toBe(false);
@@ -1329,6 +1329,8 @@ describe('StockpileView – dépôts et transport', () => {
 
     const bmatToggle = document.querySelector<HTMLInputElement>('.transport-exclusion-toggle[value="Basic Materials"]')!;
     expect(bmatToggle.checked).toBe(false);
+    expect(document.querySelector<HTMLInputElement>('.transport-exclusion-toggle[value="Explosive Powder"]')!.checked).toBe(false);
+    expect(document.querySelector<HTMLInputElement>('.transport-exclusion-toggle[value="Diesel"]')!.checked).toBe(false);
     expect(document.querySelector<HTMLInputElement>('.transport-exclusion-toggle[value="Heavy Explosive Powder"]')!.checked).toBe(true);
     expect([...document.querySelectorAll('#transport-modal tbody tr')].some(row => row.textContent?.includes('Basic Materials'))).toBe(true);
     expect([...document.querySelectorAll('#transport-modal tbody tr')].some(row => row.textContent?.includes('Heavy Explosive Powder'))).toBe(false);
@@ -1344,13 +1346,21 @@ describe('StockpileView – dépôts et transport', () => {
     expect(document.querySelector<HTMLInputElement>('.transport-exclusion-toggle[value="Basic Materials"]')!.checked).toBe(true);
   });
 
-  test('le bouton Max charge la quantité la plus haute possible sans dépasser la capacité du transport', () => {
+  test.each([
+    { mode: 'flatbed', trips: 7, capacity: 7 },
+    { mode: 'freighter', trips: 2, capacity: 10 },
+    { mode: 'train', trips: 3, capacity: 9 },
+  ])('Max charge tout le stock et répartit les quantités sur plusieurs $mode', ({ mode, trips, capacity }) => {
     window.dispatchEvent(new CustomEvent('stockpile:paste-csv', {
       detail: { text: 'Basin - Kirknell - Storage Depot - 11e,now\nBasic Materials,400' },
     }));
     (container.querySelector('[data-stock-view="depots"]') as HTMLButtonElement).click();
     (container.querySelector('#btn-prepare-transport') as HTMLButtonElement).click();
-    selectHaulerMode('freighter');
+    selectHaulerMode(mode);
+    if (mode === 'train') {
+      const cars = document.querySelector<HTMLInputElement>('#transport-train-cars')!;
+      cars.value = '3'; cars.dispatchEvent(new Event('change', { bubbles: true }));
+    }
 
     const row = [...document.querySelectorAll('#transport-modal tbody tr')].find(candidate => candidate.textContent?.includes('Basic Materials'))!;
     const maxButton = row.querySelector<HTMLButtonElement>('.transport-qty-max')!;
@@ -1358,10 +1368,47 @@ describe('StockpileView – dépôts et transport', () => {
 
     maxButton.click();
 
-    // 5 slots freighter x 60 caisses/slot = 300, malgré les 400 caisses disponibles en stock.
-    expect(input.value).toBe('300');
-    expect(document.querySelector('#transport-load-meter')?.textContent).toContain('5/5 used');
+    expect(input.value).toBe('400');
+    expect(document.querySelector('#transport-load-meter')?.textContent).toContain(`7/${capacity} used`);
+    expect(document.querySelector('#transport-load-meter')?.textContent).toContain(`Scaled up to ${trips} vehicles`);
+    expect(document.querySelector('#transport-summary')?.textContent).toContain(`400 units planned across ${trips} actions`);
     expect((document.querySelector('#transport-add-line') as HTMLButtonElement).disabled).toBe(false);
+    const preview = document.querySelector<HTMLTextAreaElement>('#transport-preview')!.value;
+    expect(preview).toContain(mode === 'flatbed' ? '60 Basic Materials (x6)' : mode === 'freighter' ? '300 Basic Materials' : '180 Basic Materials (x2)');
+    expect(preview).toContain(mode === 'freighter' ? '100 Basic Materials' : '40 Basic Materials');
+    document.querySelector<HTMLButtonElement>('#transport-add-line')!.click();
+    expect(document.querySelector<HTMLTextAreaElement>('#transport-preview')!.value).toBe(preview);
+    expect(document.querySelectorAll('#transport-load-meter [data-tooltip]')).toHaveLength(7);
+  });
+
+  test.each(['flatbed', 'freighter'])('Max ajoute toute la cargaison mixte en %s même quand les autres items remplissent déjà un véhicule', mode => {
+    window.dispatchEvent(new CustomEvent('stockpile:paste-csv', {
+      detail: { text: 'Basin - Kirknell - Storage Depot - 11e,now\nBasic Materials,400\n7.92mm,400\nResource Container,2' },
+    }));
+    (container.querySelector('[data-stock-view="depots"]') as HTMLButtonElement).click();
+    (container.querySelector('#btn-prepare-transport') as HTMLButtonElement).click();
+    selectHaulerMode(mode);
+    for (const name of ['Resource Container', 'Basic Materials', '7.92mm']) {
+      const row = [...document.querySelectorAll('#transport-cargo-rows tr')].find(row => row.querySelector('td')?.textContent === name)!;
+      row.querySelector<HTMLButtonElement>('.transport-qty-max')!.click();
+      expect(row.querySelector<HTMLInputElement>('.transport-qty')!.value).toBe(name === 'Resource Container' ? '2' : '400');
+    }
+    const trips = mode === 'flatbed' ? 16 : 4;
+    const capacity = mode === 'flatbed' ? 16 : 20;
+    expect(document.querySelector('#transport-load-meter')!.textContent).toContain(`16/${capacity} used`);
+    expect(document.querySelector('#transport-summary')!.textContent).toContain(`802 units planned across ${trips} actions`);
+    expect(document.querySelectorAll('#transport-load-meter [data-tooltip]')).toHaveLength(16);
+    for (const slot of document.querySelectorAll<HTMLElement>('#transport-load-meter [data-tooltip]')) {
+      const color = slot.textContent?.includes('Shippable') ? 'bg-cyan-950/50'
+        : slot.textContent?.includes('60/60') ? 'bg-green-950/40' : 'bg-amber-950/40';
+      expect(slot.classList.contains(color)).toBe(true);
+    }
+    const preview = document.querySelector<HTMLTextAreaElement>('#transport-preview')!.value;
+    expect(preview).toContain('Resource Container');
+    expect(preview).toContain('Basic Materials');
+    expect(preview).toContain('7.92mm');
+    document.querySelector<HTMLButtonElement>('#transport-add-line')!.click();
+    expect(document.querySelector<HTMLTextAreaElement>('#transport-preview')!.value).toBe(preview);
   });
 
   test.each([false, true])('conserve le plan et ses notes à la réouverture ; stock modifié = %s', changedStock => {
@@ -1412,6 +1459,92 @@ describe('StockpileView – dépôts et transport', () => {
     expect(slots.filter(slot => slot.textContent?.includes('60/60'))).toHaveLength(3);
     expect(slots.filter(slot => slot.textContent?.includes('4/60'))).toHaveLength(1);
     expect(document.querySelector('#transport-current-capacity')?.textContent).toContain('7/10 slots');
+  });
+
+  test('Clear annule sans perte, puis vide toutes les routes, les quantités et notes avec Undo après réouverture', async () => {
+    (container.querySelector('[data-stock-view="depots"]') as HTMLButtonElement).click();
+    const open = () => container.querySelector<HTMLButtonElement>('#btn-prepare-transport')!.click();
+    const click = (id: string) => document.querySelector<HTMLButtonElement>(id)!.click();
+    const preview = () => document.querySelector<HTMLTextAreaElement>('#transport-preview')!.value;
+    const note = (id: string, value: string) => {
+      const field = document.querySelector<HTMLTextAreaElement>(id)!;
+      field.value = value; field.dispatchEvent(new Event('input', { bubbles: true }));
+    };
+    const load = (quantity: number) => {
+      const field = document.querySelector<HTMLInputElement>('.transport-qty[data-cargo-key="container-crate:7.92mm"]')!;
+      field.value = String(quantity); field.dispatchEvent(new Event('input', { bubbles: true }));
+    };
+    open();
+    expect(document.querySelector<HTMLButtonElement>('#transport-clear')!.disabled).toBe(true);
+    note('#transport-global-notes', 'Global unloading note');
+    expect(document.querySelector<HTMLButtonElement>('#transport-clear')!.disabled).toBe(false);
+    note('#transport-route-notes', 'First route note');
+    load(20); click('#transport-add-line');
+    const source = document.querySelector<HTMLSelectElement>('#transport-source')!;
+    source.value = 'Mercy'; source.dispatchEvent(new Event('change', { bubbles: true }));
+    note('#transport-route-notes', 'Return route note');
+    load(5); click('#transport-add-line'); load(2);
+    const before = preview();
+    const stocks = localStorage.getItem('stockpile_csv_entries');
+    const exclusions = localStorage.getItem('stockpile_transport_exclusions');
+    expect(before).toContain('__Kirknell -> Mercy__'); expect(before).toContain('__Mercy -> Kirknell__');
+    click('#transport-clear'); click('#confirm-dialog-cancel'); await flushPromises();
+    expect(preview()).toBe(before);
+    click('#transport-clear'); click('#confirm-dialog-ok'); await flushPromises();
+    expect(preview()).toBe('');
+    expect(document.querySelectorAll('.transport-remove-line')).toHaveLength(0);
+    expect([...document.querySelectorAll<HTMLInputElement>('.transport-qty')].every(input => input.value === '0')).toBe(true);
+    expect(document.querySelector<HTMLTextAreaElement>('#transport-global-notes')!.value).toBe('');
+    expect(document.querySelector<HTMLTextAreaElement>('#transport-route-notes')!.value).toBe('');
+    expect(document.querySelector('#transport-summary')!.textContent).toContain('0 units planned across 0 actions');
+    expect(document.querySelectorAll('#transport-load-meter [data-tooltip]')).toHaveLength(0);
+    expect(document.querySelector<HTMLButtonElement>('#transport-copy')!.disabled).toBe(true);
+    expect(document.querySelector('#transport-undo-auto-fill')).toBeNull();
+    expect(localStorage.getItem('stockpile_csv_entries')).toBe(stocks);
+    expect(localStorage.getItem('stockpile_transport_exclusions')).toBe(exclusions);
+    expect(document.querySelector<HTMLSelectElement>('#transport-source')!.value).toBe('Mercy');
+    click('#transport-close'); open();
+    expect(preview()).toBe('');
+    expect(document.querySelector<HTMLButtonElement>('#transport-undo-clear')!.hidden).toBe(false);
+    click('#transport-undo-clear');
+    expect(preview()).toBe(before);
+    expect(document.querySelector<HTMLInputElement>('.transport-qty[data-cargo-key="container-crate:7.92mm"]')!.value).toBe('2');
+    expect(document.querySelector<HTMLTextAreaElement>('#transport-route-notes')!.value).toBe('Return route note');
+  });
+
+  test.each(['quantity', 'hauler', 'notes', 'automatic plan', 'exclusions'])('Clear peut ignorer la confirmation et son Undo expire après modification : %s', async mutation => {
+    localStorage.setItem('11e.clearConfirmations.v1', '["transport-plan"]');
+    (container.querySelector('[data-stock-view="depots"]') as HTMLButtonElement).click();
+    container.querySelector<HTMLButtonElement>('#btn-prepare-transport')!.click();
+    document.querySelector<HTMLButtonElement>('#transport-auto-fill-all')!.click();
+    document.querySelector<HTMLButtonElement>('#transport-clear')!.click(); await flushPromises();
+    expect(document.querySelector('.ui-confirm-dialog')).toBeNull();
+    expect(document.querySelector<HTMLButtonElement>('#transport-undo-clear')!.hidden).toBe(false);
+    if (mutation === 'quantity') {
+      const field = document.querySelector<HTMLInputElement>('.transport-qty')!;
+      field.value = '1'; field.dispatchEvent(new Event('input', { bubbles: true }));
+    } else if (mutation === 'hauler') selectHaulerMode('freighter');
+    else if (mutation === 'notes') {
+      const field = document.querySelector<HTMLTextAreaElement>('#transport-global-notes')!;
+      field.value = 'New note'; field.dispatchEvent(new Event('input', { bubbles: true }));
+    } else if (mutation === 'automatic plan') document.querySelector<HTMLButtonElement>('#transport-auto-fill-all')!.click();
+    else document.querySelector<HTMLInputElement>('.transport-exclusion-toggle[value="Diesel"]')!.click();
+    expect(document.querySelector<HTMLButtonElement>('#transport-undo-clear')!.hidden).toBe(true);
+    document.querySelector<HTMLButtonElement>('#transport-close')!.click();
+    container.querySelector<HTMLButtonElement>('#btn-prepare-transport')!.click();
+    expect(document.querySelector<HTMLButtonElement>('#transport-undo-clear')!.hidden).toBe(true);
+  });
+
+  test('confirmer un Clear après la fermeture ne modifie pas le nouveau préparateur', async () => {
+    (container.querySelector('[data-stock-view="depots"]') as HTMLButtonElement).click();
+    const open = () => container.querySelector<HTMLButtonElement>('#btn-prepare-transport')!.click();
+    open(); document.querySelector<HTMLButtonElement>('#transport-auto-fill-all')!.click();
+    const before = document.querySelector<HTMLTextAreaElement>('#transport-preview')!.value;
+    document.querySelector<HTMLButtonElement>('#transport-clear')!.click();
+    document.querySelector<HTMLButtonElement>('#transport-close')!.click(); open();
+    document.querySelector<HTMLButtonElement>('#confirm-dialog-ok')!.click(); await flushPromises();
+    expect(document.querySelector<HTMLTextAreaElement>('#transport-preview')!.value).toBe(before);
+    expect(document.querySelector<HTMLButtonElement>('#transport-undo-clear')!.hidden).toBe(true);
   });
 
   test('les deux actions automatiques restent accessibles hors de la liste des chargements', () => {

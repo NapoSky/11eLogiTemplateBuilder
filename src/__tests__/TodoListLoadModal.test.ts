@@ -7,6 +7,7 @@
 import { TodoListLoadModal } from '../components/TodoListLoadModal';
 import { store } from '../store';
 import { MpfDataEntry } from '../types';
+import { readFileSync } from 'node:fs';
 
 // MPF minimal pour que parseTodoList reconnaisse au moins un item
 const mpfFixture: MpfDataEntry[] = [
@@ -153,6 +154,30 @@ describe('TodoListLoadModal – fermeture', () => {
 // ============================================================
 
 describe('TodoListLoadModal – soumission', () => {
+  test('importe le collage réel d’un embed avec ses notes, confirme le remplacement et conserve le calculateur', async () => {
+    store.setMpfData(JSON.parse(readFileSync('public/mpfData.json', 'utf8')));
+    const raw = readFileSync('src/__tests__/fixtures/discord-embed-todolist.txt', 'utf8')
+      .replace('  Small arms', '  :alarm: Vérifier les stocks  Small arms')
+      .replace('  Heavy arms', '  [Plan](https://example.test/plan) ~~garder cette note~~  Heavy arms');
+    store.addTextBlock({ kind: 'top' });
+    const old = store.todolist;
+    const calculator = store.productionRun;
+    const { container } = mountModal(); openModal();
+    container.querySelector<HTMLTextAreaElement>('#tl-load-input')!.value = raw;
+    container.querySelector<HTMLButtonElement>('#tl-load-submit')!.click();
+    document.querySelector<HTMLButtonElement>('#confirm-dialog-cancel')!.click(); await Promise.resolve();
+    expect(store.todolist).toBe(old);
+    container.querySelector<HTMLButtonElement>('#tl-load-submit')!.click();
+    document.querySelector<HTMLButtonElement>('#confirm-dialog-ok')!.click(); await Promise.resolve();
+    expect(store.todolist.items).toHaveLength(21);
+    expect(store.todolist.items.reduce((sum, item) => sum + item.orderCount, 0)).toBe(56);
+    expect(store.todolist.textBlocks.map(block => block.content)).toEqual([
+      ':alarm: Vérifier les stocks', '[Plan](https://example.test/plan) ~~garder cette note~~',
+    ]);
+    expect(store.productionRun).toBe(calculator);
+    expect(container.innerHTML).toBe('');
+  });
+
   test('soumission avec textarea vide affiche un warning', () => {
     const { container } = mountModal();
     openModal();

@@ -36,7 +36,7 @@ Use this workspace to prepare the regiment's orders for the Mass Production Fact
 
 The emoji picker in each text block includes 11eForge's **Alarm**, **Todolist**, animated **Orange diamond**, **Green circle**, **Red square**, and **Cross**, alongside the existing symbols. The preview shows the local images and animations; copied text keeps shortcodes such as `:alarm:` for 11eForge to resolve when publishing. Existing full Discord emoji codes remain supported. These application emojis are intended for publication through 11eForge.
 
-**Load** imports an existing Discord todolist into this workspace. **Clear** empties the regiment list.
+**Load** imports a todolist export (`.txt`) or text copied directly from a Discord embed, including copies flattened onto one line. Known category headings and regional letter markers identify tasks; other text becomes text blocks under the preceding category (or at the top before any category). Notes keep their links, emojis and Markdown. Crossed-out embed tasks become active orders again; crossed-out notes stay crossed out. Unknown tasks are retained as text with a warning. Order multipliers, Factory quantities and partial MPF orders are preserved; costs are recalculated from the current catalogue. **Clear** empties the regiment list.
 
 ### Logi Calculator
 
@@ -88,7 +88,11 @@ In **Prepare transport**, all four modes use quantity-first cargo labels, such a
 
 The route selectors stay above the cargo list. Planned loads, optional notes and the formatted 11eForge preview appear on the right. Closing and reopening retains the plan and notes during the current session, including after switching workspace. Reloading the page clears this draft. If stocks, transport targets or exclusions change, stale reservations are removed at the next opening with an explanation; notes are retained for replanning.
 
+**Clear**, beside **Copy list**, empties all planned routes, draft quantities and notes. Imported stocks, selected depots, hauler and cargo exclusions are kept. Confirmations can be skipped for **Prepare transport** in **Settings & data**. **Undo Clear** restores the plan, quantities and notes, including after closing and reopening the window during the same session. It remains available until you edit the plan or its route/cargo settings; reloading the page or changing stocks or targets discards this recovery copy.
+
 **Transport everything** and **Transport what's missing** are directly available above the planned loads. They apply to the selected route and hauler; **Undo automatic plan** restores the preceding plan. Only the load list scrolls in this block, keeping these actions visible.
+
+**Max** selects all remaining stock of an item; **Fit** selects the quantity missing at the destination, limited by remaining source stock. Flatbed, Freighter and Train automatically add vehicles as needed, including when you combine several cargo items. For example, 400 crates require seven flatbeds or two freighters. Quantities already reserved by planned loads are deducted from the available stock.
 
 Each task describes **one load**; its final `(xN)` repeats identical loads. Different loads, including the last incomplete vehicle, are listed separately. For example, 130 crates on flatbeds become `One flatbed with 60 Bandages (x2)` and `One flatbed with 10 Bandages`.
 
@@ -144,7 +148,9 @@ Export files to keep a copy before clearing browser data or moving to another de
 
 Discord exports are copied manually. They do not post messages or track participants' progress automatically.
 
-**Local data**, beside **Help & shortcuts** in the global navigation, reads the saved copies for every workspace, calculator profile and preference. The **Saved work** window groups existing documents by workspace and shows their name, useful content summary and known save date. Settings are acknowledged in one line; their details appear only if they need attention. Missing copies and technical storage sizes are omitted. Older copies without a recorded date are explained once, rather than repeating an unknown date on every entry. These save dates are separate from dates inside imported stockpile snapshots. Save failures are shown in the navigation and in this view; a failed write preserves the previous saved copy.
+**Settings & data**, beside **Help & shortcuts** in the global navigation, lets you manage **Clear confirmations** separately for MPF Todolist, Logi Calculator, Template, stockpile CSV, comparison template, Prepare transport and Facilities actions. All confirmations are enabled by default. Uncheck an action to clear it immediately, or select **Don’t ask again for this action** when confirming its cleanup. Canceling a confirmation never saves that choice. Recheck the action in **Settings & data** to restore its confirmation. These preferences stay in this browser on this device. Undo remains available until you reload; **Undo Clear** in Prepare transport expires at the next edit to its plan or route/cargo settings.
+
+The **Saved work** section reads the saved copies for every workspace, calculator profile and preference. It groups existing documents by workspace and shows their name, useful content summary and known save date. Other settings are acknowledged in one line; their details appear only if they need attention. Missing copies and technical storage sizes are omitted. Older copies without a recorded date are explained once, rather than repeating an unknown date on every entry. These save dates are separate from dates inside imported stockpile snapshots. Save failures are shown in the navigation and in this view; a failed write preserves the previous saved copy.
 
 **Undo / Redo** in the workspace bar cover structural changes such as removals, replacements, imports and clears. Template history also includes icon placement/movement and background changes. Calculator histories are separate for each source and profile. Unrelated later edits are retained; a conflicting occupied icon cell, full production category or newer Main assignment prevents restoration rather than overwriting the new work. The history is bounded and stays in the current tab session; it resets on reload. Changes to the same saved document in another tab reset its history. While a transport or production-planning window is open, close it before using workspace history.
 

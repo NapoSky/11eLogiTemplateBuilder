@@ -154,6 +154,19 @@ describe('Factory catalogue, saved lists and Discord compatibility', () => {
     expect(warnings).toHaveLength(1);
   });
 
+  test('imports a flattened embed with Factory and partial MPF orders without changing their quantities or costs', () => {
+    const document = list([{ ...tank, cratesPerOrder: 3, orderCount: 2 }, havoc, shirts]);
+    const exported = renderTodoList(document);
+    const embed = exported.replace(/^__\*\*(.+?)\*\*__/m, '**$1**')
+      .replace(/^__(.+?)__$/gm, '$1')
+      .replace(/^([\u{1F1E6}-\u{1F1FF}])・/gmu, '[$1](https://canary.discord.com/assets/letter.svg)・')
+      .replace(/\n+/g, '  ');
+    const { result, warnings } = parseTodoList(embed, mpf, factories);
+    expect(warnings).toEqual([]);
+    expect(renderTodoList({ ...result, faction: 'all' })).toBe(exported);
+    expect(productionTotals(result.items)).toEqual(productionTotals(document.items));
+  });
+
   test('keeps full historical MPF exports byte-compatible', () => {
     const exported = renderTodoList(list([tank]));
     expect(exported).not.toContain('crates/order');
