@@ -7,6 +7,7 @@
 import { TodoListView } from '../components/TodoListView';
 import { store } from '../store';
 import { MpfDataEntry } from '../types';
+import { FORGE_EMOJIS } from '../services/discordEmojis';
 
 const mpfFixture: MpfDataEntry[] = [
   {
@@ -225,6 +226,33 @@ describe('TodoListView – interactions UI', () => {
 // ============================================================
 
 describe('TodoListView – blocs texte', () => {
+  test.each(FORGE_EMOJIS)('inserts Forge $name at the selection and persists its shortcode for export', emoji => {
+    const { container } = mountView();
+    const id = store.addTextBlock({ kind: 'top' });
+    store.updateTextBlock(id, { content: 'Before replace after' });
+    const textarea = container.querySelector<HTMLTextAreaElement>('textarea[data-block-id]')!;
+    textarea.focus();
+    textarea.setSelectionRange(7, 14);
+    container.querySelector<HTMLButtonElement>('[data-action="toggle-emoji"]')!.click();
+    expect(container.querySelector('[data-action="toggle-emoji"]')!.getAttribute('aria-expanded')).toBe('true');
+    container.querySelector<HTMLButtonElement>(`[data-insert=":${emoji.name}:"]`)!.click();
+    const expected = `Before :${emoji.name}: after`;
+    expect(store.todolist.textBlocks[0].content).toBe(expected);
+    expect(container.querySelector<HTMLElement>('#tl-preview')!.dataset.raw).toContain(expected);
+    expect(container.querySelector('#tl-preview img')!.getAttribute('src')).toBe(`/${emoji.asset}`);
+    const updated = container.querySelector<HTMLTextAreaElement>('textarea[data-block-id]')!;
+    expect(updated.selectionStart).toBe(7 + emoji.name.length + 2);
+    expect(document.activeElement).toBe(updated);
+    expect(container.querySelector('[data-emoji-dropdown]')!.classList.contains('hidden')).toBe(true);
+    expect(container.querySelectorAll('[data-insert]')).toHaveLength(10);
+    container.querySelector<HTMLButtonElement>('[data-action="toggle-emoji"]')!.click();
+    container.querySelector<HTMLButtonElement>('[data-action="toggle-emoji"]')!.click();
+    expect(container.querySelector('[data-emoji-dropdown]')!.classList.contains('hidden')).toBe(true);
+    container.querySelector<HTMLButtonElement>('[data-action="toggle-emoji"]')!.click();
+    updated.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    expect(container.querySelector('[data-emoji-dropdown]')!.classList.contains('hidden')).toBe(true);
+  });
+
   test('un bloc texte ajouté via le store est visible', () => {
     const { container } = mountView();
     store.addTextBlock({ kind: 'top' });
@@ -305,4 +333,37 @@ describe('TodoListView – avertissement de faction', () => {
     const warning = container.querySelector('[title*="faction"]');
     expect(warning).toBeTruthy();
   });
+});
+
+test('remembers the editor scroll independently for each Production workspace after edits', () => {
+  store.setProductionWorkspace('todolist');
+  const { container } = mountView();
+  const editor = () => container.querySelector<HTMLElement>('#todolist-dropzone')!;
+  editor().scrollTop = 275;
+  store.setTodoListTitle('Edited while scrolling');
+  expect(editor().scrollTop).toBe(275);
+  store.setProductionWorkspace('run');
+  expect(editor().scrollTop).toBe(0);
+  editor().scrollTop = 120;
+  store.setProductionWorkspace('todolist');
+  expect(editor().scrollTop).toBe(275);
+  store.setProductionWorkspace('run');
+  expect(editor().scrollTop).toBe(120);
+  store.setProductionWorkspace('todolist');
+});
+
+test('copies the raw Discord text without changing the displayed markup', async () => {
+  const { container, view } = mountView();
+  const preview = container.querySelector<HTMLElement>('#tl-preview')!;
+  const raw = preview.dataset.raw;
+  const html = preview.innerHTML;
+  const writeText = jest.fn().mockResolvedValue(undefined);
+  Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
+  container.querySelector<HTMLButtonElement>('#tl-copy')!.click();
+  await Promise.resolve();
+  expect(writeText).toHaveBeenCalledWith(raw);
+  expect(preview.dataset.raw).toBe(raw);
+  expect(preview.innerHTML).toBe(html);
+  view.unmount();
+  expect(container.innerHTML).toBe('');
 });

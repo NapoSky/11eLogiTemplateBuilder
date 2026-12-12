@@ -2,45 +2,66 @@
 // Returns a Promise<boolean> resolved with the user's choice (Escape/backdrop = cancel).
 
 export interface ConfirmDialogOptions {
+  title?: string;
   confirmLabel?: string;
   cancelLabel?: string;
   variant?: 'default' | 'danger';
 }
 
 export function confirmDialog(message: string, options: ConfirmDialogOptions = {}): Promise<boolean> {
-  const { confirmLabel = 'Continue', cancelLabel = 'Cancel', variant = 'default' } = options;
+  const { title = 'Confirm action', confirmLabel = 'Continue', cancelLabel = 'Cancel', variant = 'default' } = options;
   const confirmBtnClass = variant === 'danger' ? 'bg-red-600 hover:bg-red-700' : 'bg-blue-600 hover:bg-blue-700';
 
   return new Promise(resolve => {
-    const backdrop = document.createElement('div');
-    backdrop.className = 'fixed inset-0 bg-black/60 flex items-center justify-center z-[60]';
-    backdrop.innerHTML = `
-      <div class="bg-gray-800 rounded-lg shadow-2xl p-6 w-96 max-w-[90vw]">
-        <p class="text-sm text-gray-200 mb-5">${escapeHtml(message)}</p>
-        <div class="flex justify-end gap-2">
-          <button id="confirm-dialog-cancel" class="px-3 py-1.5 border border-gray-500 hover:bg-gray-700 rounded text-sm text-white">${escapeHtml(cancelLabel)}</button>
-          <button id="confirm-dialog-ok" class="px-3 py-1.5 ${confirmBtnClass} rounded text-sm font-medium text-white">${escapeHtml(confirmLabel)}</button>
-        </div>
+    const trigger = document.activeElement as HTMLElement | null;
+    const dialog = document.createElement('dialog');
+    dialog.className = 'ui-confirm-dialog';
+    dialog.setAttribute('role', 'alertdialog');
+    dialog.setAttribute('aria-modal', 'true');
+    dialog.setAttribute('aria-labelledby', 'confirm-dialog-title');
+    dialog.setAttribute('aria-describedby', 'confirm-dialog-message');
+    dialog.innerHTML = `
+      <header class="ui-confirm-header"><h2 id="confirm-dialog-title">${escapeHtml(title)}</h2><button type="button" id="confirm-dialog-close" aria-label="Close confirmation">×</button></header>
+      <p id="confirm-dialog-message" class="ui-confirm-message">${escapeHtml(message)}</p>
+      <div class="ui-confirm-actions">
+        <button type="button" id="confirm-dialog-cancel">${escapeHtml(cancelLabel)}</button>
+        <button type="button" id="confirm-dialog-ok" class="${confirmBtnClass} text-white">${escapeHtml(confirmLabel)}</button>
       </div>
     `;
 
+    let finished = false;
     const finish = (result: boolean): void => {
-      window.removeEventListener('keydown', onKeydown);
-      backdrop.remove();
+      if (finished) return;
+      finished = true;
+      window.removeEventListener('keydown', onKeydown, true);
+      if (dialog.open && typeof dialog.close === 'function') dialog.close();
+      dialog.remove();
+      if (trigger?.isConnected) trigger.focus({ preventScroll: true });
       resolve(result);
     };
     const onKeydown = (e: KeyboardEvent): void => {
-      if (e.key === 'Escape') finish(false);
+      if (!dialog.isConnected) { finish(false); return; }
+      if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); finish(false); }
+      else if (e.key === 'Tab') {
+        const buttons = Array.from(dialog.querySelectorAll<HTMLButtonElement>('button'));
+        const first = buttons[0], last = buttons[buttons.length - 1];
+        if (e.shiftKey && (document.activeElement === first || !dialog.contains(document.activeElement))) { e.preventDefault(); last.focus(); }
+        else if (!e.shiftKey && (document.activeElement === last || !dialog.contains(document.activeElement))) { e.preventDefault(); first.focus(); }
+      }
     };
-    window.addEventListener('keydown', onKeydown);
-    backdrop.addEventListener('click', e => {
-      if (e.target === backdrop) finish(false);
+    window.addEventListener('keydown', onKeydown, true);
+    dialog.addEventListener('click', e => {
+      if (e.target === dialog) finish(false);
     });
-    backdrop.querySelector('#confirm-dialog-cancel')?.addEventListener('click', () => finish(false));
-    backdrop.querySelector('#confirm-dialog-ok')?.addEventListener('click', () => finish(true));
+    dialog.addEventListener('cancel', e => { e.preventDefault(); finish(false); });
+    dialog.addEventListener('close', () => finish(false));
+    dialog.querySelector('#confirm-dialog-close')?.addEventListener('click', () => finish(false));
+    dialog.querySelector('#confirm-dialog-cancel')?.addEventListener('click', () => finish(false));
+    dialog.querySelector('#confirm-dialog-ok')?.addEventListener('click', () => finish(true));
 
-    document.body.appendChild(backdrop);
-    (backdrop.querySelector('#confirm-dialog-ok') as HTMLButtonElement)?.focus();
+    document.body.appendChild(dialog);
+    if (typeof dialog.showModal === 'function') dialog.showModal(); else dialog.setAttribute('open', '');
+    (dialog.querySelector('#confirm-dialog-cancel') as HTMLButtonElement).focus();
   });
 }
 

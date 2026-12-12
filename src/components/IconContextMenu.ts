@@ -8,6 +8,7 @@ export class IconContextMenu {
 
   mount(container: HTMLElement): void {
     this.container = container;
+    window.addEventListener('close-icon-context-menu', () => this.hide());
     
     // Listen for right-click on section icons
     document.addEventListener('contextmenu', (e) => {
@@ -59,7 +60,7 @@ export class IconContextMenu {
           <label class="block text-xs text-gray-400 uppercase mb-1">Quantity</label>
           <div class="flex items-center gap-2">
             <button class="qty-btn w-8 h-8 bg-gray-700 hover:bg-gray-600 rounded flex items-center justify-center" data-qty-action="minus">−</button>
-            <input type="number" id="qty-input" value="${currentQuantity}" min="-1" max="999" class="w-16 px-2 py-1 bg-gray-700 border border-gray-600 rounded text-center text-sm" />
+            <input type="number" id="qty-input" aria-label="Icon quantity" value="${currentQuantity}" min="-1" max="999" class="w-16 px-2 py-1 bg-gray-700 border border-gray-600 rounded text-center text-sm" />
             <button class="qty-btn w-8 h-8 bg-gray-700 hover:bg-gray-600 rounded flex items-center justify-center" data-qty-action="plus">+</button>
           </div>
           <div class="flex gap-1 mt-2">
@@ -138,7 +139,7 @@ export class IconContextMenu {
         let qty = parseInt(input.value) || 1;
         if (action === 'plus') {
           if (qty < 1) qty = 1; // Passer de valeur spéciale à 1
-          else qty++;
+          else qty = Math.min(999, qty + 1);
         }
         if (action === 'minus' && qty > 1) qty--;
         input.value = String(qty);
@@ -164,7 +165,10 @@ export class IconContextMenu {
 
     // Quantity input change
     this.container.querySelector('#qty-input')?.addEventListener('change', (e) => {
-      const qty = parseInt((e.target as HTMLInputElement).value) || 1;
+      const input = e.target as HTMLInputElement;
+      const value = Number(input.value);
+      const qty = input.value.trim() && Number.isInteger(value) ? Math.min(999, Math.max(-1, value)) : 1;
+      input.value = String(qty);
       if (this.currentSectionId && this.currentIconId) {
         store.setIconQuantity(this.currentSectionId, this.currentIconId, qty);
       }

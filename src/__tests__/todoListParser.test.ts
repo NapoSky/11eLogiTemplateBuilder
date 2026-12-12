@@ -120,6 +120,16 @@ describe('parseTodoList', () => {
     expect(result.textBlocks[0].content).toContain('--> link here');
   });
 
+  it('round-trips Forge shortcodes and complete emoji tokens without losing names, IDs or animation', () => {
+    const note = ':alarm: :large_orange_diamond: :green_circle: :red_square: :todolist: :rx: :x: :ALARM:\n<a:alarm:1528448700534231262> <:rx:1561000493486972998> <a:alarm:1308239734618984508> <:unknown:123>';
+    const { result, warnings } = parseTodoList(`__**T**__\n\n${note}\n`, mpf);
+    expect(warnings).toEqual([]);
+    expect(result.textBlocks[0].content).toBe(note);
+    const exported = renderTodoList({ ...result, faction: 'all' });
+    expect(exported).toContain(note);
+    expect(parseTodoList(exported, mpf).result.textBlocks[0].content).toBe(note);
+  });
+
   it('round-trips renderTodoList → parseTodoList preserving items and orderCount', () => {
     const tl: TodoList = {
       title: 'RT',

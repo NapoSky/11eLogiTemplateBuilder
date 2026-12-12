@@ -2,6 +2,7 @@ import {
   aggregateStockpileItems,
   buildBacklineCargo,
   formatLocationLabel,
+  stockpileNameFromLocation,
   missionFits,
   normalizeStockItems,
   packShippingContainers,
@@ -81,6 +82,33 @@ describe('formatLocationLabel', () => {
   test('retombe sur la chaîne sans coordonnées si plus rien ne reste après retrait de la ville', () => {
     const location = 'Ashtown - X: 0.5363015 Y: 0.4727113';
     expect(formatLocationLabel(location, 'Ashtown')).toBe('Ashtown');
+  });
+
+  test('retire aussi les coordonnées CSV avec virgules décimales françaises', () => {
+    expect(formatLocationLabel('Region - Quietus - Seaport - 11e-QUI-1 - X: 0,2915671 Y: 0,4078965', 'Quietus')).toBe('Region - Seaport - 11e-QUI-1');
+  });
+
+  test('retire les coordonnées avec espaces avant les deux-points et espaces insécables', () => {
+    expect(formatLocationLabel('Region - Quietus - Seaport - 11e-QUI-1 - X: 0,2915671 Y : 0,4078965', 'Quietus')).toBe('Region - Seaport - 11e-QUI-1');
+    expect(formatLocationLabel('Region - Longstone - Storage Depot - Public - X\u00a0: +0,5787915 Y\u202f: 0,7050541', 'Longstone')).toBe('Region - Storage Depot - Public');
+  });
+});
+
+describe('stockpileNameFromLocation', () => {
+  test.each([
+    ['Ash Fields - Ashtown - Port - 11e-ASH-A - X: 0.536 Y: -0.472', '11e-ASH-A'],
+    ['Basin Sionnach - Cuttail Station - Town Base - Public', 'Public'],
+    ['Callahan - Kirknell - Seaport - 11e - Ammunition', '11e - Ammunition'],
+    ['Callahan - Kirknell', 'Callahan - Kirknell'],
+    ['Bunker Noma - X: 0.1 Y: 0.2', 'Bunker Noma'],
+    ['Region - Longstone - Storage Depot - Public - X: 0,5787915 Y: 0,7050541', 'Public'],
+    ['Region - Quietus - Seaport - 11e-QUI-1 - X: 0,2915671 Y: 0,4078965', '11e-QUI-1'],
+    ['Region - Quietus - Seaport - 11e-QUI-2 - X: -0,29 Y: 0.40', '11e-QUI-2'],
+    ['Region - Quietus - Seaport - 11e-QUI-1 - X: 0,2915671 Y : 0,4078965', '11e-QUI-1'],
+    ['Region - Longstone - Storage Depot - Public - X: 0,5787915 Y : 0,7050541', 'Public'],
+    ['Region - Longstone - Storage Depot - Public - X\u00a0: +0,5787915 Y\u202f: 0,7050541', 'Public'],
+  ])('keeps the stockpile name visible for %s', (location, expected) => {
+    expect(stockpileNameFromLocation(location)).toBe(expected);
   });
 });
 

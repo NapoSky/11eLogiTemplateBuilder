@@ -1,3 +1,4 @@
+import { writeLocalValue, removeLocalValue } from './localData';
 // Educational/warning notice shown before automatic-generation tools (e.g. "Generate Todolist").
 // Its goal is to remind less experienced members, kindly, that blindly trusting a generated plan
 // can hurt the regiment: a stockpile snapshot is never guaranteed to be up to date, complete, or
@@ -67,7 +68,7 @@ export function isCautionNoticeDismissed(): boolean {
 
 export function resetCautionNotice(): void {
   try {
-    localStorage.removeItem(STORAGE_KEY);
+    removeLocalValue(STORAGE_KEY);
   } catch {
     /* ignore */
   }
@@ -76,7 +77,7 @@ export function resetCautionNotice(): void {
 // Forces the dismissed state without going through the password prompt (e.g. for automated tests).
 export function dismissCautionNotice(): void {
   try {
-    localStorage.setItem(STORAGE_KEY, 'true');
+    writeLocalValue(STORAGE_KEY, 'true');
   } catch {
     /* ignore */
   }

@@ -1,5 +1,6 @@
 import { store } from '../store';
 import { parseTodoList } from '../services/todoListParser';
+import { confirmDialog } from '../services/confirmDialog';
 
 const OPEN_EVENT = 'open-tl-load-modal';
 
@@ -91,7 +92,7 @@ export class TodoListLoadModal {
     this.container.querySelector('#tl-load-submit')?.addEventListener('click', () => this.handleSubmit());
   }
 
-  private handleSubmit(): void {
+  private async handleSubmit(): Promise<void> {
     if (!this.container) return;
     const ta = this.container.querySelector('#tl-load-input') as HTMLTextAreaElement | null;
     const raw = ta?.value ?? '';
@@ -101,8 +102,9 @@ export class TodoListLoadModal {
     }
 
     const hasExisting = store.todolist.items.length > 0 || store.todolist.textBlocks.length > 0;
-    if (hasExisting && !confirm('Replace the current todolist?')) {
-      return;
+    if (hasExisting) {
+      const previous = store.todolist;
+      if (!await confirmDialog('Replace the current todolist?', { title: 'Import todolist', confirmLabel: 'Replace todolist', variant: 'danger' }) || !this.isOpen || store.todolist !== previous) return;
     }
 
     const { result, warnings } = parseTodoList(raw, store.mpfData, store.factoryTodoData);

@@ -178,14 +178,11 @@ describe('TodoListLoadModal – soumission', () => {
     expect(store.todolist.items[0].itemName).toBe('Argenti r.II Rifle');
   });
 
-  test('soumission quand todolist non vide demande confirmation puis remplace', () => {
+  test('soumission quand todolist non vide demande confirmation puis remplace', async () => {
     store.setMpfData(mpfFixture);
 
     // Pré-remplir la todolist
     store.addTodoListItemFromIcon('UI/ItemIcons/RifleCItemIcon.png');
-
-    // Mocker confirm() pour renvoyer true
-    const confirmSpy = jest.spyOn(window, 'confirm').mockReturnValue(true);
 
     const { container } = mountModal();
     openModal();
@@ -195,16 +192,17 @@ describe('TodoListLoadModal – soumission', () => {
 
     (container.querySelector('#tl-load-submit') as HTMLButtonElement).click();
 
-    expect(confirmSpy).toHaveBeenCalled();
+    expect(document.querySelector('#confirm-dialog-ok')).not.toBeNull();
+    document.querySelector<HTMLButtonElement>('#confirm-dialog-ok')!.click();
+    await Promise.resolve();
     expect(store.todolist.items.length).toBeGreaterThan(0);
+    expect(container.innerHTML).toBe('');
   });
 
-  test('soumission refusée par confirm() laisse la todolist intacte', () => {
+  test('soumission refusée par la confirmation laisse la todolist intacte', async () => {
     store.setMpfData(mpfFixture);
     store.addTodoListItemFromIcon('UI/ItemIcons/RifleCItemIcon.png');
     const itemsBefore = store.todolist.items.length;
-
-    jest.spyOn(window, 'confirm').mockReturnValue(false);
 
     const { container } = mountModal();
     openModal();
@@ -212,12 +210,17 @@ describe('TodoListLoadModal – soumission', () => {
     const ta = container.querySelector('#tl-load-input') as HTMLTextAreaElement;
     ta.value = '__**TODOLIST 01/05**__\n\n__Small arms__\n🇦・Argenti r.II Rifle – 100 Bmats (x1)\n';
 
-    (container.querySelector('#tl-load-submit') as HTMLButtonElement).click();
+    const submit = container.querySelector<HTMLButtonElement>('#tl-load-submit')!;
+    submit.focus(); submit.click();
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', cancelable: true }));
+    await Promise.resolve();
 
     // Rien ne change
     expect(store.todolist.items.length).toBe(itemsBefore);
     // Modal reste ouvert
     expect(container.querySelector('#tl-load-backdrop')).toBeTruthy();
+    expect(document.querySelector('#confirm-dialog-ok')).toBeNull();
+    expect(document.activeElement?.id).toBe('tl-load-submit');
   });
 });
 

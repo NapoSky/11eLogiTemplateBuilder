@@ -1,4 +1,4 @@
-import { getBaseUrl } from '../config';
+import { discordEmojiAssetUrl, findDiscordEmoji, normalizeDiscordEmojiNames } from './discordEmojis';
 
 /** The same A–Z points used by the MPF Todolist, reset within each section. */
 export function regionalIndicator(index: number): string {
@@ -6,20 +6,19 @@ export function regionalIndicator(index: number): string {
   return String.fromCodePoint(0x1F1E6 + index);
 }
 
-const EMOJI_MAP: Record<string, string> = {
-  grey_exclamation: '⚠️', warning: '⚠️', checkmark: '✅', x: '❌',
-  information_source: 'ℹ️', question: '❓', heavy_check_mark: '✔️',
-  white_check_mark: '✅', negative_squared_cross_mark: '❎', exclamation: '❗', bulb: '💡',
-};
-
 /** Render the limited Discord formatting used by our previews, escaping HTML first. */
 export function renderDiscordPreviewHtml(raw: string): string {
-  let text = raw.replace(/:([a-z_]+):/gi, (match, name) => EMOJI_MAP[name.toLowerCase()] ?? match);
+  let text = normalizeDiscordEmojiNames(raw);
   text = text.replace(/[&<>"']/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[character]!));
   text = text.replace(/\*\*\*(.+?)\*\*\*/gs, '<strong><em>$1</em></strong>')
     .replace(/\*\*(.+?)\*\*/gs, '<strong>$1</strong>')
     .replace(/__(.+?)__/gs, '<u>$1</u>')
     .replace(/\*([^*]+?)\*/gs, '<em>$1</em>');
-  return text.replaceAll('&lt;a:alarm:1308239734618984508&gt;',
-    `<img src="${getBaseUrl()}assets/emojis/alarm_icon.gif" alt="<a:alarm:1308239734618984508>" title="alarm" class="inline w-5 h-5 align-middle" onerror="this.outerHTML='\u23F0'" />`);
+  return text.replace(/&lt;(?:a?):([A-Za-z0-9_]{2,32}):(\d+)&gt;|:([A-Za-z0-9_]{1,32}):/g,
+    (match, tokenName: string | undefined, id: string | undefined, shortcode: string | undefined) => {
+      const emoji = findDiscordEmoji(tokenName ?? shortcode!, id);
+      if (!emoji) return match;
+      const alt = id ? `&lt;${emoji.animated ? 'a' : ''}:${tokenName}:${id}&gt;` : `:${shortcode}:`;
+      return `<img src="${discordEmojiAssetUrl(emoji)}" alt="${alt}" title=":${emoji.name}:" class="discord-emoji" />`;
+    });
 }

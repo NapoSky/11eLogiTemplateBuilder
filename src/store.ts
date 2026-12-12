@@ -1,3 +1,5 @@
+import { undoable, type UndoScope } from './services/undo';
+import { tryWriteLocalValue as writeLocalValue } from './services/localData';
 import { Icon, Section, Template, IconCategory, CATEGORIES, generateId, Subtype, SectionIcon, IconScale, ICON_SCALES, ViewMode, MpfDataEntry, TodoList, TodoListItem, TodoProductionEntry, TodoCategory, TODO_CATEGORIES, ProductionSource, ProductionRunProfile, ProductionWorkspace, FactionFilter, TextBlock, TextAnchor, TemplateBackground, BackgroundPreset, DEFAULT_BACKGROUND, isValidBackground } from './types';
 import { getBaseUrl } from './config';
 import type { ItemDataEntry, QuantityMode } from './services/gameData';
@@ -104,10 +106,76 @@ class Store {
       ? this.productionRun.items : this.productionRuns[source][profile - 1].items;
   }
 
+  get factoryCopySource(): ProductionRunProfile | null {
+    if (this.productionWorkspace !== 'run' || this.productionRunSource !== 'factory' || this.productionRun.items.length || this.productionRun.textBlocks.length) return null;
+    const other: ProductionRunProfile = this.productionRunProfile === 1 ? 2 : 1;
+    const source = this.productionRuns.factory[other - 1];
+    return source.items.length || source.textBlocks.length ? other : null;
+  }
+
+  copyOtherFactoryProfile(): boolean {
+    const source = this.factoryCopySource;
+    if (!source) return false;
+    return this.withProductionUndo('run', `Copy Factory ${source} to Factory ${this.productionRunProfile}`, () => {
+      const copy = JSON.parse(JSON.stringify(this.productionRuns.factory[source - 1])) as TodoList;
+      copy.items = copy.items.map(item => ({ ...item, id: generateId() }));
+      copy.textBlocks = copy.textBlocks.map(block => ({ ...block, id: generateId() }));
+      this.updateProductionDocument('run', () => copy);
+      return true;
+    });
+  }
+
   get productionLoadingItems(): TodoListItem[] {
     return this.productionRunSource === 'factory' && this.factoryCombinedLoading
       ? ([1, 2] as const).flatMap(profile => this.getProductionRunItems('factory', profile))
       : this.productionRun.items;
+  }
+
+  private withTemplateUndo<R>(label: string, action: () => R): R {
+    return undoable('template', label, {
+      read: () => ({ sections: this.sections, background: this.background, iconScale: this.iconScale, quantityMode: this.quantityMode }),
+      write: value => {
+        if (value.sections.some(section => new Set(section.icons.map(icon => `${icon.gridRow},${icon.gridCol}`)).size !== section.icons.length)) throw new Error('An icon now occupies the original position. Move it before undoing.');
+        this.sections = value.sections; this.background = value.background; this.iconScale = value.iconScale; this.quantityMode = value.quantityMode;
+        this.save(); writeLocalValue('templateBackground', JSON.stringify(this.background)); writeLocalValue('iconScale', this.iconScale); this.emit();
+      },
+    }, action);
+  }
+
+  private withProductionUndo<R>(workspace: ProductionWorkspace, label: string, action: () => R): R {
+    const source = this.productionRunSource, profile = this.productionRunProfile;
+    const scope: UndoScope = workspace === 'todolist' ? 'todolist' : `run:${source}:${profile}`;
+    return undoable(scope, label, {
+      read: () => workspace === 'todolist' ? this.todolist : source === this.productionRunSource && profile === this.productionRunProfile ? this.productionRun : this.productionRuns[source][profile - 1],
+      validateRestore: (value, { current, desired }) => {
+        const counts = (document: TodoList) => {
+          const result = new Map<string, number>();
+          for (const item of document.items) {
+            const identity = `${productionSource(item)}:${canonicalIconFilename(item.iconFilename)}`;
+            result.set(identity, (result.get(identity) ?? 0) + 1);
+          }
+          return result;
+        };
+        const currentCounts = counts(current), desiredCounts = counts(desired);
+        // Imported MPF lists may already contain several orders for the same asset.
+        // Only reject duplicates introduced by merging a later re-addition with this restore.
+        if ([...counts(value)].some(([identity, count]) => count > Math.max(currentCounts.get(identity) ?? 0, desiredCounts.get(identity) ?? 0))) {
+          throw new Error('Cannot undo: a newer order uses this asset.');
+        }
+        if (workspace === 'run' && (source === 'factory'
+          ? TODO_CATEGORIES.some(category => value.items.filter(item => item.category === category).reduce((sum, item) => sum + orderCrateCount(item), 0) > FACTORY_QUEUE_CAPACITY)
+          : new Set(value.items.map(item => item.category)).size !== value.items.length)) throw new Error('Cannot restore this order: the production category is now full.');
+      },
+      write: value => {
+        if (workspace === 'todolist') this.todolist = value;
+        else { this.productionRuns[source][profile - 1] = value; this.productionRun = value; }
+        this.saveTodoList(workspace); this.emit();
+      },
+    }, action);
+  }
+
+  clearTemplate(): void {
+    this.withTemplateUndo('Clear template', () => { this.sections = []; this.quantityMode = 'crate-equivalents-v1'; this.save(); this.emit(); });
   }
 
   // Template faction filter (persisted)
@@ -150,22 +218,24 @@ class Store {
   
   setIconScale(scale: IconScale): void {
     this.iconScale = scale;
-    localStorage.setItem('iconScale', scale);
+    writeLocalValue('iconScale', scale);
     this.emit();
   }
 
   setBackground(bg: TemplateBackground): void {
-    if (!isValidBackground(bg)) {
-      console.warn('setBackground: invalid background, ignoring', bg);
-      return;
-    }
-    this.background = bg;
-    try {
-      localStorage.setItem('templateBackground', JSON.stringify(bg));
-    } catch (e) {
-      console.warn('setBackground: failed to persist (quota?)', e);
-    }
-    this.emit();
+    return this.withTemplateUndo('Change background', () => {
+      if (!isValidBackground(bg)) {
+        console.warn('setBackground: invalid background, ignoring', bg);
+        return;
+      }
+      this.background = bg;
+      try {
+        writeLocalValue('templateBackground', JSON.stringify(bg));
+      } catch (e) {
+        console.warn('setBackground: failed to persist (quota?)', e);
+      }
+      this.emit();
+    });
   }
 
   setBackgroundPresets(presets: BackgroundPreset[]): void {
@@ -174,9 +244,11 @@ class Store {
   }
   
   addSection(section: Section): void {
-    this.sections = [...this.sections, section];
-    this.save();
-    this.emit();
+    return this.withTemplateUndo('Add section', () => {
+      this.sections = [...this.sections, section];
+      this.save();
+      this.emit();
+    });
   }
   
   updateSection(id: string, updates: Partial<Section>): void {
@@ -188,59 +260,65 @@ class Store {
   }
   
   deleteSection(id: string): void {
-    this.sections = this.sections.filter(s => s.id !== id);
-    this.save();
-    this.emit();
+    return this.withTemplateUndo(`Delete section: ${this.sections.find(section => section.id === id)?.title ?? 'section'}`, () => {
+      this.sections = this.sections.filter(s => s.id !== id);
+      this.save();
+      this.emit();
+    });
   }
   
   addIconToSection(sectionId: string, icon: Icon, gridRow?: number, gridCol?: number): void {
-    this.sections = this.sections.map(s => {
-      if (s.id !== sectionId) return s;
-      
-      // Trouver une position libre si non spécifiée
-      let row = gridRow ?? 0;
-      let col = gridCol ?? 0;
-      
-      if (gridRow === undefined || gridCol === undefined) {
-        // Chercher la première cellule libre
-        const occupied = new Set(s.icons.map(i => `${i.gridRow},${i.gridCol}`));
-        const maxCols = this.getGridColumns(s.width);
-        let found = false;
-        for (let r = 0; !found; r++) {
-          for (let c = 0; c < maxCols; c++) {
-            if (!occupied.has(`${r},${c}`)) {
-              row = r;
-              col = c;
-              found = true;
-              break;
+    return this.withTemplateUndo('Place icon', () => {
+      this.sections = this.sections.map(s => {
+        if (s.id !== sectionId) return s;
+
+        // Trouver une position libre si non spécifiée
+        let row = gridRow ?? 0;
+        let col = gridCol ?? 0;
+
+        if (gridRow === undefined || gridCol === undefined) {
+          // Chercher la première cellule libre
+          const occupied = new Set(s.icons.map(i => `${i.gridRow},${i.gridCol}`));
+          const maxCols = this.getGridColumns(s.width);
+          let found = false;
+          for (let r = 0; !found; r++) {
+            for (let c = 0; c < maxCols; c++) {
+              if (!occupied.has(`${r},${c}`)) {
+                row = r;
+                col = c;
+                found = true;
+                break;
+              }
             }
           }
         }
-      }
-      
-      const sectionIcon = {
-        id: generateId(),
-        iconId: icon.id,
-        filename: icon.filename,
-        path: icon.path,
-        quantity: 1,
-        gridRow: row,
-        gridCol: col
-      };
-      // Un dépôt explicite remplace la case entière, quantité et subtype compris.
-      return { ...s, icons: s.icons.filter(i => i.gridRow !== row || i.gridCol !== col).concat(sectionIcon) };
+
+        const sectionIcon = {
+          id: generateId(),
+          iconId: icon.id,
+          filename: icon.filename,
+          path: icon.path,
+          quantity: 1,
+          gridRow: row,
+          gridCol: col
+        };
+        // Un dépôt explicite remplace la case entière, quantité et subtype compris.
+        return { ...s, icons: s.icons.filter(i => i.gridRow !== row || i.gridCol !== col).concat(sectionIcon) };
+      });
+      this.save();
+      this.emit();
     });
-    this.save();
-    this.emit();
   }
   
   removeIconFromSection(sectionId: string, iconInstanceId: string): void {
-    this.sections = this.sections.map(s => {
-      if (s.id !== sectionId) return s;
-      return { ...s, icons: s.icons.filter(i => i.id !== iconInstanceId) };
+    return this.withTemplateUndo('Remove icon', () => {
+      this.sections = this.sections.map(s => {
+        if (s.id !== sectionId) return s;
+        return { ...s, icons: s.icons.filter(i => i.id !== iconInstanceId) };
+      });
+      this.save();
+      this.emit();
     });
-    this.save();
-    this.emit();
   }
   
   setIconSubtype(sectionId: string, iconInstanceId: string, subtypePath: string | undefined): void {
@@ -285,68 +363,72 @@ class Store {
   
   // Déplacer une icône vers une nouvelle position dans la grille
   moveIconToGridPosition(sectionId: string, iconInstanceId: string, gridRow: number, gridCol: number): void {
-    this.sections = this.sections.map(s => {
-      if (s.id !== sectionId) return s;
-      
-      // Vérifier si la position est déjà occupée par une autre icône
-      const existingIcon = s.icons.find(i => i.gridRow === gridRow && i.gridCol === gridCol && i.id !== iconInstanceId);
-      if (existingIcon) {
-        // Échanger les positions
-        const movingIcon = s.icons.find(i => i.id === iconInstanceId);
-        if (movingIcon) {
-          return {
-            ...s,
-            icons: s.icons.map(i => {
-              if (i.id === iconInstanceId) {
-                return { ...i, gridRow, gridCol };
-              }
-              if (i.id === existingIcon.id) {
-                return { ...i, gridRow: movingIcon.gridRow, gridCol: movingIcon.gridCol };
-              }
-              return i;
-            })
-          };
+    return this.withTemplateUndo('Move icon', () => {
+      this.sections = this.sections.map(s => {
+        if (s.id !== sectionId) return s;
+
+        // Vérifier si la position est déjà occupée par une autre icône
+        const existingIcon = s.icons.find(i => i.gridRow === gridRow && i.gridCol === gridCol && i.id !== iconInstanceId);
+        if (existingIcon) {
+          // Échanger les positions
+          const movingIcon = s.icons.find(i => i.id === iconInstanceId);
+          if (movingIcon) {
+            return {
+              ...s,
+              icons: s.icons.map(i => {
+                if (i.id === iconInstanceId) {
+                  return { ...i, gridRow, gridCol };
+                }
+                if (i.id === existingIcon.id) {
+                  return { ...i, gridRow: movingIcon.gridRow, gridCol: movingIcon.gridCol };
+                }
+                return i;
+              })
+            };
+          }
         }
-      }
-      
-      // Sinon, simplement déplacer l'icône
-      return {
-        ...s,
-        icons: s.icons.map(i => 
-          i.id === iconInstanceId ? { ...i, gridRow, gridCol } : i
-        )
-      };
+
+        // Sinon, simplement déplacer l'icône
+        return {
+          ...s,
+          icons: s.icons.map(i =>
+            i.id === iconInstanceId ? { ...i, gridRow, gridCol } : i
+          )
+        };
+      });
+      this.save();
+      this.emit();
     });
-    this.save();
-    this.emit();
   }
   
   moveIconBetweenSections(fromSectionId: string, toSectionId: string, iconInstanceId: string, gridRow: number, gridCol: number): void {
-    if (fromSectionId === toSectionId) {
-      this.moveIconToGridPosition(fromSectionId, iconInstanceId, gridRow, gridCol);
-      return;
-    }
-    const fromSection = this.sections.find(s => s.id === fromSectionId);
-    if (!fromSection || !this.sections.some(s => s.id === toSectionId)) return;
-    
-    const icon = fromSection.icons.find(i => i.id === iconInstanceId);
-    if (!icon) return;
-    
-    // Copier l'icône avec la nouvelle position
-    const movedIcon = { ...icon, gridRow, gridCol };
-    
-    this.sections = this.sections.map(s => {
-      if (s.id === fromSectionId) {
-        return { ...s, icons: s.icons.filter(i => i.id !== iconInstanceId) };
+    return this.withTemplateUndo('Move or replace icon', () => {
+      if (fromSectionId === toSectionId) {
+        this.moveIconToGridPosition(fromSectionId, iconInstanceId, gridRow, gridCol);
+        return;
       }
-      if (s.id === toSectionId) {
-        // Remplacer tout occupant de la case, en conservant l'icône transférée.
-        return { ...s, icons: s.icons.filter(i => i.gridRow !== gridRow || i.gridCol !== gridCol).concat(movedIcon) };
-      }
-      return s;
+      const fromSection = this.sections.find(s => s.id === fromSectionId);
+      if (!fromSection || !this.sections.some(s => s.id === toSectionId)) return;
+
+      const icon = fromSection.icons.find(i => i.id === iconInstanceId);
+      if (!icon) return;
+
+      // Copier l'icône avec la nouvelle position
+      const movedIcon = { ...icon, gridRow, gridCol };
+
+      this.sections = this.sections.map(s => {
+        if (s.id === fromSectionId) {
+          return { ...s, icons: s.icons.filter(i => i.id !== iconInstanceId) };
+        }
+        if (s.id === toSectionId) {
+          // Remplacer tout occupant de la case, en conservant l'icône transférée.
+          return { ...s, icons: s.icons.filter(i => i.gridRow !== gridRow || i.gridCol !== gridCol).concat(movedIcon) };
+        }
+        return s;
+      });
+      this.save();
+      this.emit();
     });
-    this.save();
-    this.emit();
   }
   
   // ============================================================
@@ -359,7 +441,7 @@ class Store {
     if (this.selectedCategory !== 'Toutes' && !this.availableIconCategories.includes(this.selectedCategory)) {
       this.selectedCategory = 'Toutes';
     }
-    localStorage.setItem('viewMode', mode);
+    writeLocalValue('viewMode', mode);
     this.emit();
   }
 
@@ -406,7 +488,7 @@ class Store {
     this.productionWorkspace = workspace;
     this.selectedCategory = 'Toutes';
     this.searchQuery = '';
-    localStorage.setItem('productionWorkspace', workspace);
+    writeLocalValue('productionWorkspace', workspace);
     this.emit();
   }
 
@@ -471,44 +553,46 @@ class Store {
 
   setTemplateFaction(faction: FactionFilter): void {
     this.templateFaction = faction;
-    localStorage.setItem('templateFaction', faction);
+    writeLocalValue('templateFaction', faction);
     this.emit();
   }
 
   /** Factory additions consume free crates in their category and never replace another asset. */
   addTodoListItemFromIcon(iconFilename: string, workspace: ProductionWorkspace = 'todolist'): 'added' | 'not-mpf' | 'wrong-faction' | 'category-full' {
-    const document = this.getProductionDocument(workspace);
-    const source = workspace === 'run' ? this.productionRunSource : 'mpf';
-    const entry = this.productionDataFor(workspace).find(e => canonicalIconFilename(e.iconFilename) === canonicalIconFilename(iconFilename));
-    if (!entry) return 'not-mpf';
-    const f = document.faction;
-    if (f !== 'all' && !entry.faction.includes(f)) {
-      return 'wrong-faction';
-    }
-    const existing = document.items.find(i => canonicalIconFilename(i.iconFilename) === canonicalIconFilename(iconFilename) && productionSource(i) === source);
-    if (existing) {
-      if (workspace === 'todolist') this.setTodoListOrderCount(existing.id, existing.orderCount + 1, workspace);
+    return this.withProductionUndo(workspace, 'Add or replace production', () => {
+      const document = this.getProductionDocument(workspace);
+      const source = workspace === 'run' ? this.productionRunSource : 'mpf';
+      const entry = this.productionDataFor(workspace).find(e => canonicalIconFilename(e.iconFilename) === canonicalIconFilename(iconFilename));
+      if (!entry) return 'not-mpf';
+      const f = document.faction;
+      if (f !== 'all' && !entry.faction.includes(f)) {
+        return 'wrong-faction';
+      }
+      const existing = document.items.find(i => canonicalIconFilename(i.iconFilename) === canonicalIconFilename(iconFilename) && productionSource(i) === source);
+      if (existing) {
+        if (workspace === 'todolist') this.setTodoListOrderCount(existing.id, existing.orderCount + 1, workspace);
+        return 'added';
+      }
+      const freeCrates = workspace === 'run' && source === 'factory' ? factoryCrateLimit(document.items, entry.category) : entry.maxCrates;
+      if (freeCrates === 0) return 'category-full';
+      const item: TodoListItem = {
+        id: generateId(),
+        iconFilename: entry.iconFilename,
+        itemName: entry.itemName,
+        category: entry.category,
+        faction: [...entry.faction],
+        cost: { ...entry.cost },
+        maxCrates: entry.maxCrates,
+        numberProduced: entry.numberProduced,
+        crateBonus: entry.crateBonus,
+        subtypeFilename: entry.subtypeFilename,
+        orderCount: 1,
+        ...(source === 'factory' ? { productionSource: source } : {}),
+        ...(freeCrates < entry.maxCrates ? { cratesPerOrder: freeCrates } : {}),
+      };
+      this.updateProductionDocument(workspace, current => ({ ...current, items: [...current.items, item] }));
       return 'added';
-    }
-    const freeCrates = workspace === 'run' && source === 'factory' ? factoryCrateLimit(document.items, entry.category) : entry.maxCrates;
-    if (freeCrates === 0) return 'category-full';
-    const item: TodoListItem = {
-      id: generateId(),
-      iconFilename: entry.iconFilename,
-      itemName: entry.itemName,
-      category: entry.category,
-      faction: [...entry.faction],
-      cost: { ...entry.cost },
-      maxCrates: entry.maxCrates,
-      numberProduced: entry.numberProduced,
-      crateBonus: entry.crateBonus,
-      subtypeFilename: entry.subtypeFilename,
-      orderCount: 1,
-      ...(source === 'factory' ? { productionSource: source } : {}),
-      ...(freeCrates < entry.maxCrates ? { cratesPerOrder: freeCrates } : {}),
-    };
-    this.updateProductionDocument(workspace, current => ({ ...current, items: [...current.items, item] }));
-    return 'added';
+    });
   }
 
   setTodoListOrderCount(itemId: string, count: number, workspace: ProductionWorkspace = 'todolist'): void {
@@ -530,7 +614,9 @@ class Store {
   }
 
   removeTodoListItem(itemId: string, workspace: ProductionWorkspace = 'todolist'): void {
-    this.updateProductionDocument(workspace, document => ({ ...document, items: document.items.filter(i => i.id !== itemId) }));
+    return this.withProductionUndo(workspace, 'Remove production order', () => {
+      this.updateProductionDocument(workspace, document => ({ ...document, items: document.items.filter(i => i.id !== itemId) }));
+    });
   }
 
   reorderTodoListItems(category: string, orderedIds: string[], workspace: ProductionWorkspace = 'todolist'): void {
@@ -545,12 +631,16 @@ class Store {
   }
 
   clearTodoList(): void {
-    this.updateProductionDocument('todolist', () => defaultTodoList());
+    return this.withProductionUndo('todolist', 'Clear MPF todolist', () => {
+      this.updateProductionDocument('todolist', () => defaultTodoList());
+    });
   }
 
   clearProductionRun(): void {
-    const source = this.productionRunSource;
-    this.updateProductionDocument('run', () => defaultProductionRun(source));
+    return this.withProductionUndo('run', 'Clear calculator', () => {
+      const source = this.productionRunSource;
+      this.updateProductionDocument('run', () => defaultProductionRun(source));
+    });
   }
 
   /**
@@ -558,16 +648,18 @@ class Store {
    * while preserving the currently selected faction filter.
    */
   replaceTodoList(tl: Omit<TodoList, 'faction'>): void {
-    this.todolist = {
-      ...this.todolist,
-      title: tl.title,
-      autoDate: tl.autoDate,
-      items: tl.items.map(migrateTodoListItem),
-      textBlocks: tl.textBlocks,
-      productionSource: tl.productionSource ?? 'mpf',
-    };
-    this.saveTodoList();
-    this.emit();
+    return this.withProductionUndo('todolist', 'Replace MPF todolist', () => {
+      this.todolist = {
+        ...this.todolist,
+        title: tl.title,
+        autoDate: tl.autoDate,
+        items: tl.items.map(migrateTodoListItem),
+        textBlocks: tl.textBlocks,
+        productionSource: tl.productionSource ?? 'mpf',
+      };
+      this.saveTodoList();
+      this.emit();
+    });
   }
 
   /** Add a text block at the given anchor; returns the new block id. */
@@ -589,12 +681,14 @@ class Store {
   }
 
   removeTextBlock(id: string): void {
-    this.todolist = {
-      ...this.todolist,
-      textBlocks: this.todolist.textBlocks.filter(b => b.id !== id),
-    };
-    this.saveTodoList();
-    this.emit();
+    return this.withProductionUndo('todolist', 'Remove text block', () => {
+      this.todolist = {
+        ...this.todolist,
+        textBlocks: this.todolist.textBlocks.filter(b => b.id !== id),
+      };
+      this.saveTodoList();
+      this.emit();
+    });
   }
 
   private saveTodoList(workspace: ProductionWorkspace = 'todolist'): void {
@@ -603,12 +697,12 @@ class Store {
     if (workspace === 'run') this.productionRun = document; else this.todolist = document;
     if (workspace === 'run') {
       this.productionRuns[this.productionRunSource][this.productionRunProfile - 1] = document;
-      localStorage.setItem(RUN_STORAGE_KEY, JSON.stringify({
+      writeLocalValue(RUN_STORAGE_KEY, JSON.stringify({
         version: 3, source: this.productionRunSource, selectedProfiles: this.selectedRunProfiles,
         runs: this.productionRuns, mpfTransports: this.mpfRunTransports, factoryCombinedLoading: this.factoryCombinedLoading,
       }));
     } else {
-      localStorage.setItem(TODOLIST_STORAGE_KEY, JSON.stringify(document));
+      writeLocalValue(TODOLIST_STORAGE_KEY, JSON.stringify(document));
     }
   }
 
@@ -679,7 +773,7 @@ class Store {
         for (const [needed, key] of [[hasDuplicateQueues, RUN_QUEUE_BACKUP_KEY], [hasMultipleOrders, RUN_ORDER_BACKUP_KEY], [hasOverfullFactory, RUN_FACTORY_BACKUP_KEY]] as const) {
           if (needed && !localStorage.getItem(key)) {
             try {
-              localStorage.setItem(key, raw);
+              writeLocalValue(key, raw);
             } catch (error) {
               console.warn('Could not back up previous production queues:', error);
             }
@@ -761,7 +855,7 @@ class Store {
   // Persistence
   save(): void {
     const template: Template = { sections: this.sections, ...(this.quantityMode !== 'legacy' ? { quantityMode: this.quantityMode } : {}) };
-    localStorage.setItem('template', JSON.stringify(template));
+    writeLocalValue('template', JSON.stringify(template));
   }  
   load(): void {
     try {
@@ -873,53 +967,55 @@ class Store {
   }
   
   importJSON(json: string): boolean {
-    try {
-      const template: Template = JSON.parse(json);
-      if (template.quantityMode !== undefined && template.quantityMode !== 'legacy' && template.quantityMode !== 'crate-equivalents-v1') return false;
-      this.quantityMode = template.quantityMode === 'crate-equivalents-v1' ? 'crate-equivalents-v1' : 'legacy';
-      const baseUrl = getBaseUrl();
-      // Restaurer la taille des icônes si présente dans le template
-      const validScales: IconScale[] = ['small', 'medium', 'large', 'xlarge', 'xxlarge'];
-      if (template.iconScale && validScales.includes(template.iconScale)) {
-        this.iconScale = template.iconScale;
-        localStorage.setItem('iconScale', template.iconScale);
-      }
-
-      // Restaurer le background : 3 cas (preset / upload / url / color), avec
-      // fallback default si absent (template legacy) ou malformé.
-      if (template.background === undefined) {
-        this.background = DEFAULT_BACKGROUND;
-      } else if (isValidBackground(template.background)) {
-        this.background = template.background;
-      } else {
-        console.warn('importJSON: invalid background, using default', template.background);
-        this.background = DEFAULT_BACKGROUND;
-      }
+    return this.withTemplateUndo('Load template', () => {
       try {
-        localStorage.setItem('templateBackground', JSON.stringify(this.background));
+        const template: Template = JSON.parse(json);
+        if (template.quantityMode !== undefined && template.quantityMode !== 'legacy' && template.quantityMode !== 'crate-equivalents-v1') return false;
+        this.quantityMode = template.quantityMode === 'crate-equivalents-v1' ? 'crate-equivalents-v1' : 'legacy';
+        const baseUrl = getBaseUrl();
+        // Restaurer la taille des icônes si présente dans le template
+        const validScales: IconScale[] = ['small', 'medium', 'large', 'xlarge', 'xxlarge'];
+        if (template.iconScale && validScales.includes(template.iconScale)) {
+          this.iconScale = template.iconScale;
+          writeLocalValue('iconScale', template.iconScale);
+        }
+
+        // Restaurer le background : 3 cas (preset / upload / url / color), avec
+        // fallback default si absent (template legacy) ou malformé.
+        if (template.background === undefined) {
+          this.background = DEFAULT_BACKGROUND;
+        } else if (isValidBackground(template.background)) {
+          this.background = template.background;
+        } else {
+          console.warn('importJSON: invalid background, using default', template.background);
+          this.background = DEFAULT_BACKGROUND;
+        }
+        try {
+          writeLocalValue('templateBackground', JSON.stringify(this.background));
+        } catch (e) {
+          console.warn('importJSON: failed to persist background', e);
+        }
+        // Restaurer les chemins avec le BASE_URL courant
+        this.sections = (template.sections || []).map(section => ({
+          ...section,
+          icons: this.migrateIcons(section.icons, section.width).map(icon => ({
+            ...icon,
+            path: icon.path.startsWith('/assets')
+              ? baseUrl.slice(0, -1) + icon.path // Ajoute le baseUrl sans le / final
+              : icon.path,
+            subtype: icon.subtype?.startsWith('/assets')
+              ? baseUrl.slice(0, -1) + icon.subtype
+              : icon.subtype
+          }))
+        }));
+        this.save();
+        this.emit();
+        return true;
       } catch (e) {
-        console.warn('importJSON: failed to persist background', e);
+        console.error('Failed to import template:', e);
+        return false;
       }
-      // Restaurer les chemins avec le BASE_URL courant
-      this.sections = (template.sections || []).map(section => ({
-        ...section,
-        icons: this.migrateIcons(section.icons, section.width).map(icon => ({
-          ...icon,
-          path: icon.path.startsWith('/assets') 
-            ? baseUrl.slice(0, -1) + icon.path // Ajoute le baseUrl sans le / final
-            : icon.path,
-          subtype: icon.subtype?.startsWith('/assets')
-            ? baseUrl.slice(0, -1) + icon.subtype
-            : icon.subtype
-        }))
-      }));
-      this.save();
-      this.emit();
-      return true;
-    } catch (e) {
-      console.error('Failed to import template:', e);
-      return false;
-    }
+    });
   }
 }
 

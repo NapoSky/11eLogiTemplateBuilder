@@ -1,3 +1,5 @@
+import { undoable, setUndoScope } from '../services/undo';
+import { tryWriteLocalValue as writeLocalValue, tryRemoveLocalValue as removeLocalValue } from '../services/localData';
 import { store } from '../store';
 import { StockpileImportModal } from './StockpileImportModal';
 import { isTransportSupply } from '../services/transportScope';
@@ -10,6 +12,8 @@ import { showToast } from '../services/toast';
 import { confirmDialog } from '../services/confirmDialog';
 import { withActionGate } from '../services/actionGate';
 import { attachModalMovement } from '../services/modalMovement';
+import { openWorkDialog, rememberWindowFocus, workWindowIcon } from '../services/workWindow';
+import { renderDiscordPreviewHtml } from '../services/discordPreview';
 import type { ItemDataEntry, QuantityMode } from '../services/gameData';
 import { readStockQuantities, stockQuantityForTarget, calculateCrateShortage, formatCrateQuantity, formatGapQuantity } from '../services/stockQuantities';
 import type { StockQuantities } from '../services/stockQuantities';
@@ -34,6 +38,7 @@ import {
   usedTransportSlots,
   formatLocationLabel,
   inferDepotName,
+  stockpileNameFromLocation,
   normalizeStockItems,
   packShippingContainers,
   suggestDepotRole,
@@ -75,6 +80,14 @@ interface ComparisonResult {
 }
 
 type CsvEntry = StockpileSnapshot;
+type DepotGroup = { name: string; role: DepotRole; entries: CsvEntry[] };
+interface TransportDraft {
+  context: string; sourceName: string; destinationName: string; mode: TransportMode; trainCars: number;
+  globalNotes: string; routeNotes: Array<[string, string]>; quantities: Array<[string, number]>;
+  plannedRoutes: TransportRoute[]; preAutoFillSnapshot: TransportRoute[] | null;
+  showPlannedLoadMeter: boolean; categoryFilter: CargoKind | IconCategory | 'all';
+  itemSearch: string; exclusionsPanelOpen: boolean; notesOpen: boolean;
+}
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -106,16 +119,14 @@ function formatSnapshotDate(date: Date): string {
   return date.toLocaleString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 }
 
-/** Human-readable "recorded at" range across the snapshots that make up a depot card. */
-function formatSnapshotDateRange(entries: CsvEntry[]): string {
+/** Use the oldest recorded snapshot to show the depot's conservative freshness. */
+function formatOldestSnapshotDate(entries: CsvEntry[]): string {
   const dates = entries
     .map(e => e.header ? parseSnapshotDate(e.header.date) : null)
     .filter((d): d is Date => d !== null)
     .sort((a, b) => a.getTime() - b.getTime());
   if (dates.length === 0) return '—';
-  const first = formatSnapshotDate(dates[0]);
-  const last = formatSnapshotDate(dates[dates.length - 1]);
-  return first === last ? first : `${first} → ${last}`;
+  return formatSnapshotDate(dates[0]);
 }
 
 export function iconPathToMappingKey(path: string): string {
@@ -360,9 +371,12 @@ export class StockpileView {
 
   // CSV state
   private csvEntries: CsvEntry[] = [];
+  private historyReady = false;
+  private generation = 0;
   private importModal: StockpileImportModal | null = null;
   private closeTodolistModal: (() => void) | null = null;
   private closeTransportModal: (() => void) | null = null;
+  private transportDraft: TransportDraft | null = null;
   private result: ComparisonResult | null = null;
 
   // UI state
@@ -371,7 +385,11 @@ export class StockpileView {
   private officialFaction: 'warden' | 'colonial' | null = 'warden';
   private externalTemplateFileName: string | null = null;
   private collapsedSections: Set<string> = new Set();
-  private activeDepotTab: Partial<Record<DepotRole, number>> = {};
+  private sourceDialog: HTMLElement | null = null;
+  private sourceDialogDepot: string | null = null;
+  private sourceDialogRole: DepotRole | null = null;
+  private sourceDialogMode: 'depot' | 'info' = 'depot';
+  private sourceDialogPreviousFocus: HTMLElement | null = null;
   private sortByGap = true;
   private hideOk = true;
   private searchQuery = '';
@@ -389,6 +407,9 @@ export class StockpileView {
   private onLoadTpl      = (e: Event) => { this.handleLoadTpl((e as CustomEvent).detail.file as File); };
 
   mount(container: HTMLElement): void {
+    const generation = ++this.generation;
+    this.historyReady = false;
+    setUndoScope('stockpile');
     this.container = container;
     this.quantityTooltipController?.destroy();
     this.quantityTooltipController = createStockpileTooltip(container);
@@ -402,6 +423,7 @@ export class StockpileView {
     window.addEventListener('stockpile:load-tpl',      this.onLoadTpl);
     this.renderLoading();
     this.loadMapping().then(async () => {
+      if (!this.container || generation !== this.generation) return;
       this.loadCollapsedSections();
       this.loadCalculationRoles();
       const savedSource = localStorage.getItem('stockpile_tpl_source') ?? 'official';
@@ -412,7 +434,9 @@ export class StockpileView {
           const file = faction === 'warden' ? 'referenceTemplate.json' : 'referenceTemplateColonial.json';
           const res = await fetch(`${baseUrl}${file}`);
           if (!res.ok) throw new Error(`HTTP ${res.status}`);
-          this.externalTemplate = migrateTemplateAssets(validateTemplateQuantityMode(await res.json() as Template), getBaseUrl());
+          const template = migrateTemplateAssets(validateTemplateQuantityMode(await res.json() as Template), getBaseUrl());
+          if (!this.container || generation !== this.generation) return;
+          this.externalTemplate = template;
           this.officialFaction = faction;
         } catch (e) {
           console.warn('StockpileView: failed to load reference template', e);
@@ -425,16 +449,22 @@ export class StockpileView {
         this.officialFaction = null;
       }
       // Sync store so Toolbar reflects the restored state
+      if (!this.container || generation !== this.generation) return;
       store.setStockpileTplSource(
         this.officialFaction === 'warden' ? 'official' : this.officialFaction === 'colonial' ? 'official-colonial' : this.externalTemplate ? 'file' : 'current',
         this.externalTemplateFileName
       );
       this.restoreCSV();
+      this.historyReady = true;
+      window.dispatchEvent(new Event('undo:changed'));
       this.render();
     });
   }
 
   unmount(): void {
+    this.generation++;
+    this.historyReady = false;
+    this.closeSourceDialog(false);
     this.closeTodolistModal?.();
     this.closeTransportModal?.();
     this.importModal?.close();
@@ -470,7 +500,7 @@ export class StockpileView {
 
   private saveCollapsedSections(): void {
     try {
-      localStorage.setItem('stockpile_collapsed', JSON.stringify([...this.collapsedSections]));
+      writeLocalValue('stockpile_collapsed', JSON.stringify([...this.collapsedSections]));
     } catch (e) {
       console.warn('StockpileView: failed to persist collapsed sections', e);
     }
@@ -503,8 +533,8 @@ export class StockpileView {
     if (included) this.calculationRoles.add(role);
     else this.calculationRoles.delete(role);
     try {
-      localStorage.setItem(CALCULATION_ROLES_KEY, JSON.stringify([...this.calculationRoles]));
-      localStorage.removeItem(LEGACY_TODOLIST_ROLES_KEY);
+      writeLocalValue(CALCULATION_ROLES_KEY, JSON.stringify([...this.calculationRoles]));
+      removeLocalValue(LEGACY_TODOLIST_ROLES_KEY);
     } catch (error) {
       console.warn('StockpileView: failed to persist calculation roles', error);
     }
@@ -514,9 +544,9 @@ export class StockpileView {
 
   private saveExternalTemplate(): void {
     try {
-      localStorage.setItem(TPL_FILE_KEY, JSON.stringify(this.externalTemplate));
+      writeLocalValue(TPL_FILE_KEY, JSON.stringify(this.externalTemplate));
       if (this.externalTemplateFileName) {
-        localStorage.setItem(TPL_FILENAME_KEY, this.externalTemplateFileName);
+        writeLocalValue(TPL_FILENAME_KEY, this.externalTemplateFileName);
       }
     } catch (e) {
       console.warn('StockpileView: failed to persist external template', e);
@@ -543,7 +573,7 @@ export class StockpileView {
         depotName: e.depotName,
         role: e.role,
       }));
-      localStorage.setItem(CSV_ENTRIES_KEY, JSON.stringify(raw));
+      writeLocalValue(CSV_ENTRIES_KEY, JSON.stringify(raw));
     } catch (e) {
       console.warn('StockpileView: failed to persist CSV data', e);
     }
@@ -598,9 +628,9 @@ export class StockpileView {
         role: 'intermediate',
       }];
       this.saveCSV();
-      localStorage.removeItem('stockpile_csv_items');
-      localStorage.removeItem('stockpile_csv_header');
-      localStorage.removeItem('stockpile_csv_filename');
+      removeLocalValue('stockpile_csv_items');
+      removeLocalValue('stockpile_csv_header');
+      removeLocalValue('stockpile_csv_filename');
       this.result = this.compare();
     } catch (e) {
       console.warn('StockpileView: failed to migrate old CSV data', e);
@@ -769,7 +799,7 @@ export class StockpileView {
     return maps;
   }
 
-  private getDepots(): Array<{ name: string; role: DepotRole; entries: CsvEntry[] }> {
+  private getDepots(): DepotGroup[] {
     const depots = new Map<string, { name: string; role: DepotRole; entries: CsvEntry[] }>();
     for (const entry of this.csvEntries) {
       const depot = depots.get(entry.depotName) ?? { name: entry.depotName, role: entry.role, entries: [] };
@@ -817,25 +847,28 @@ export class StockpileView {
   }
 
   private addCsvEntry(text: string, fileName: string | null): void {
-    const { header, items, frenchDetected } = parseCSV(text);
-    const label = header?.location ?? fileName ?? `Stockpile ${this.csvEntries.length + 1}`;
-    const depotName = inferDepotName(header?.location ?? label);
-    const sameDepot = this.csvEntries.find(entry => entry.depotName === depotName);
-    const role = sameDepot?.role ?? suggestDepotRole(items);
-    this.csvEntries = upsertStockpileSnapshot(this.csvEntries, {
-      id: generateId(),
-      header,
-      items,
-      label,
-      depotName,
-      role,
+    if (!this.readyForChanges()) return;
+    return this.withCsvUndo('Import stockpile snapshot', () => {
+      const { header, items, frenchDetected } = parseCSV(text);
+      const label = header?.location ?? fileName ?? `Stockpile ${this.csvEntries.length + 1}`;
+      const depotName = inferDepotName(header?.location ?? label);
+      const sameDepot = this.csvEntries.find(entry => entry.depotName === depotName);
+      const role = sameDepot?.role ?? suggestDepotRole(items);
+      this.csvEntries = upsertStockpileSnapshot(this.csvEntries, {
+        id: generateId(),
+        header,
+        items,
+        label,
+        depotName,
+        role,
+      });
+      this.result = this.compare();
+      this.saveCSV();
+      this.filterStatus = 'all';
+      this.render();
+      if (frenchDetected) showFrenchWarningToast();
+      if (!sameDepot) this.showAssignRoleModal(depotName, role);
     });
-    this.result = this.compare();
-    this.saveCSV();
-    this.filterStatus = 'all';
-    this.render();
-    if (frenchDetected) showFrenchWarningToast();
-    if (!sameDepot) this.showAssignRoleModal(depotName, role);
   }
 
   /**
@@ -887,34 +920,64 @@ export class StockpileView {
   }
 
 
-  private handleRemoveEntry(id: string): void {
-    const index = this.csvEntries.findIndex(e => e.id === id);
-    if (index === -1) return;
-    const removed = this.csvEntries[index];
-    this.csvEntries = this.csvEntries.filter(e => e.id !== id);
-    this.result = this.csvEntries.length > 0
-      ? this.compare()
-      : null;
-    this.saveCSV();
-    this.render();
 
-    showToast(`Snapshot "${formatLocationLabel(removed.label, removed.depotName)}" removed`, {
-      actionLabel: 'Undo',
-      onAction: () => {
-        this.csvEntries.splice(index, 0, removed);
-        this.result = this.compare();
-        this.saveCSV();
-        this.render();
+  private readyForChanges(): boolean {
+    if (this.container && this.historyReady) return true;
+    if (this.container) showToast('Stockpiles are still loading. Try again when ready.', { id: 'stockpile-loading-notice' });
+    return false;
+  }
+
+  private withCsvUndo<R>(label: string, action: () => R): R {
+    return undoable('stockpile', label, {
+      canRestore: () => this.historyReady && Boolean(this.container),
+      read: () => this.csvEntries.map(({ items, ...entry }) => ({ ...entry, items: Object.fromEntries(items) })),
+      write: entries => {
+        if (new Set(entries.filter(entry => entry.role === 'intermediate').map(entry => entry.depotName)).size > 1) throw new Error('Another Main depot is now selected. Your newer assignment has been kept.');
+        this.csvEntries = entries.map(({ items, ...entry }) => ({ ...entry, items: new Map(Object.entries(items)) }));
+        this.result = this.csvEntries.length ? this.compare() : null; this.saveCSV(); this.render();
+        this.sourceDialog?.querySelector<HTMLButtonElement>('[data-source-close]')?.focus();
       },
+    }, action);
+  }
+
+  private withTemplateUndo<R>(label: string, action: () => R): R {
+    return undoable('stockpile', label, {
+      canRestore: () => this.historyReady && Boolean(this.container),
+      read: () => ({ template: this.externalTemplate, name: this.externalTemplateFileName, faction: this.officialFaction }),
+      write: value => {
+        this.externalTemplate = value.template; this.externalTemplateFileName = value.name; this.officialFaction = value.faction;
+        const source = value.faction === 'warden' ? 'official' : value.faction === 'colonial' ? 'official-colonial' : value.template ? 'file' : 'current';
+        writeLocalValue('stockpile_tpl_source', source);
+        if (source === 'file') this.saveExternalTemplate(); else { removeLocalValue(TPL_FILE_KEY); removeLocalValue(TPL_FILENAME_KEY); }
+        store.setStockpileTplSource(source, value.name); this.rerunComparison(); this.render();
+      },
+    }, action);
+  }
+
+  private handleRemoveEntry(id: string): void {
+    return this.withCsvUndo('Remove stockpile snapshot', () => {
+      const index = this.csvEntries.findIndex(e => e.id === id);
+      if (index === -1) return;
+      const removed = this.csvEntries[index];
+      this.csvEntries = this.csvEntries.filter(e => e.id !== id);
+      this.result = this.csvEntries.length > 0
+        ? this.compare()
+        : null;
+      this.saveCSV();
+      this.render();
+
     });
   }
 
   private handleDepotGroupNameChange(oldDepotName: string, newDepotName: string): void {
-    const normalizedName = newDepotName.trim();
-    if (!normalizedName || normalizedName === oldDepotName) return;
-    this.csvEntries = this.csvEntries.map(entry => entry.depotName === oldDepotName ? { ...entry, depotName: normalizedName } : entry);
-    this.saveCSV();
-    this.render();
+    return this.withCsvUndo('Rename depot', () => {
+      const normalizedName = newDepotName.trim();
+      if (!normalizedName || normalizedName === oldDepotName) return;
+      this.csvEntries = this.csvEntries.map(entry => entry.depotName === oldDepotName ? { ...entry, depotName: normalizedName } : entry);
+      if (this.sourceDialogDepot === oldDepotName) this.sourceDialogDepot = normalizedName;
+      this.saveCSV();
+      this.render();
+    });
   }
 
   private async handleDepotRoleChange(depotName: string, role: DepotRole): Promise<boolean> {
@@ -932,54 +995,68 @@ export class StockpileView {
       if (!confirmed) return false;
     }
 
-    this.csvEntries = this.csvEntries.map(entry => {
-      if (entry.depotName === depotName) return { ...entry, role };
-      if (previousIntermediate && entry.depotName === previousIntermediate.name) return { ...entry, role: 'backline' };
-      return entry;
+    return this.withCsvUndo('Change depot role', () => {
+      this.csvEntries = this.csvEntries.map(entry => {
+        if (entry.depotName === depotName) return { ...entry, role };
+        if (previousIntermediate && entry.depotName === previousIntermediate.name) return { ...entry, role: 'backline' };
+        return entry;
+      });
+      this.rerunComparison();
+      this.saveCSV();
+      this.render();
+      return true;
     });
-    this.rerunComparison();
-    this.saveCSV();
-    this.render();
-    return true;
   }
 
   private handleClearCsv(): void {
-    this.csvEntries = [];
-    this.result = null;
-    localStorage.removeItem(CSV_ENTRIES_KEY);
-    this.render();
+    if (!this.readyForChanges()) return;
+    return this.withCsvUndo('Clear stockpile snapshots', () => {
+      this.csvEntries = [];
+      this.result = null;
+      removeLocalValue(CSV_ENTRIES_KEY);
+      this.render();
+    });
   }
 
   private handleSetTplCurrent(): void {
-    if (this.externalTemplate === null && this.officialFaction === null) return;
-    this.externalTemplate = null;
-    this.externalTemplateFileName = null;
-    this.officialFaction = null;
-    localStorage.setItem('stockpile_tpl_source', 'current');
-    localStorage.removeItem(TPL_FILE_KEY);
-    localStorage.removeItem(TPL_FILENAME_KEY);
-    store.setStockpileTplSource('current');
-    this.rerunComparison();
-    this.render();
+    if (!this.readyForChanges()) return;
+    return this.withTemplateUndo('Use current comparison template', () => {
+      if (this.externalTemplate === null && this.officialFaction === null) return;
+      this.externalTemplate = null;
+      this.externalTemplateFileName = null;
+      this.officialFaction = null;
+      writeLocalValue('stockpile_tpl_source', 'current');
+      removeLocalValue(TPL_FILE_KEY);
+      removeLocalValue(TPL_FILENAME_KEY);
+      store.setStockpileTplSource('current');
+      this.rerunComparison();
+      this.render();
+    });
   }
 
   private async handleSetTplOfficial(faction: 'warden' | 'colonial'): Promise<void> {
+    if (!this.readyForChanges()) return;
+    const generation = this.generation;
     if (this.officialFaction === faction) return;
     try {
       const baseUrl = getBaseUrl();
       const file = faction === 'warden' ? 'referenceTemplate.json' : 'referenceTemplateColonial.json';
       const res = await fetch(`${baseUrl}${file}`);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      this.externalTemplate = migrateTemplateAssets(validateTemplateQuantityMode(await res.json() as Template), getBaseUrl());
-      this.externalTemplateFileName = null;
-      this.officialFaction = faction;
-      const source = faction === 'warden' ? 'official' : 'official-colonial';
-      localStorage.setItem('stockpile_tpl_source', source);
-      localStorage.removeItem(TPL_FILE_KEY);
-      localStorage.removeItem(TPL_FILENAME_KEY);
-      store.setStockpileTplSource(source);
-      this.rerunComparison();
-      this.render();
+      const template = migrateTemplateAssets(validateTemplateQuantityMode(await res.json() as Template), getBaseUrl());
+      if (!this.container || generation !== this.generation) return;
+      this.withTemplateUndo('Change comparison template', () => {
+        this.externalTemplate = template;
+        this.externalTemplateFileName = null;
+        this.officialFaction = faction;
+        const source = faction === 'warden' ? 'official' : 'official-colonial';
+        writeLocalValue('stockpile_tpl_source', source);
+        removeLocalValue(TPL_FILE_KEY);
+        removeLocalValue(TPL_FILENAME_KEY);
+        store.setStockpileTplSource(source);
+        this.rerunComparison();
+        this.render();
+      });
     } catch (e) {
       console.error(`Failed to load ${faction} reference template:`, e);
       alert(`Could not load the official ${faction === 'warden' ? 'Warden' : 'Colonial'} reference template.`);
@@ -987,16 +1064,22 @@ export class StockpileView {
   }
 
   private async handleLoadTpl(file: File): Promise<void> {
+    if (!this.readyForChanges()) return;
+    const generation = this.generation;
     try {
       const text = await file.text();
-      this.externalTemplate = migrateTemplateAssets(validateTemplateQuantityMode(JSON.parse(text) as Template), getBaseUrl());
-      this.externalTemplateFileName = file.name;
-      this.officialFaction = null;
-      localStorage.setItem('stockpile_tpl_source', 'file');
-      this.saveExternalTemplate();
-      store.setStockpileTplSource('file', file.name);
-      this.rerunComparison();
-      this.render();
+      const template = migrateTemplateAssets(validateTemplateQuantityMode(JSON.parse(text) as Template), getBaseUrl());
+      if (!this.container || generation !== this.generation) return;
+      this.withTemplateUndo('Change comparison template', () => {
+        this.externalTemplate = template;
+        this.externalTemplateFileName = file.name;
+        this.officialFaction = null;
+        writeLocalValue('stockpile_tpl_source', 'file');
+        this.saveExternalTemplate();
+        store.setStockpileTplSource('file', file.name);
+        this.rerunComparison();
+        this.render();
+      });
     } catch {
       alert('Invalid template JSON');
     }
@@ -1016,42 +1099,47 @@ export class StockpileView {
   private render(): void {
     if (!this.container) return;
     this.quantityTooltipController?.hide();
+    const sourcesScroll = this.container.querySelector('.stockpile-view')?.scrollTop ?? 0;
+    const previousResults = this.sourceDialog && this.sourceDialogMode === 'depot'
+      ? this.container.querySelector<HTMLElement>('.stockpile-results') : null;
+    const resultsScroll = previousResults ? { top: previousResults.scrollTop, left: previousResults.scrollLeft } : null;
 
     const hasResult = !!this.result;
     const sections = this.getSections();
     const hasSections = sections.length > 0;
 
     this.container.innerHTML = `
-      <div class="h-full flex flex-col overflow-hidden bg-gray-900">
+      <div class="stockpile-view h-full flex flex-col overflow-x-hidden overflow-y-auto bg-gray-900">
+        ${this.renderLoadedStockpiles()}
 
         <!-- Controls bar -->
         <div class="shrink-0 flex flex-wrap items-center gap-3 px-4 py-2.5 bg-gray-800 border-b border-gray-700">
 
           ${this.csvEntries.length > 0 ? `
           <div class="flex items-center rounded border border-gray-600 overflow-hidden">
-            <button data-stock-view="global" class="px-2.5 py-1 text-xs ${this.stockViewMode === 'global' ? 'bg-blue-600 text-white' : 'bg-gray-700 text-gray-300 hover:bg-gray-600'}">MPF production needs</button>
-            <button data-stock-view="depots" class="px-2.5 py-1 text-xs ${this.stockViewMode === 'depots' ? 'bg-blue-600 text-white' : 'bg-gray-700 text-gray-300 hover:bg-gray-600'}">Transport planning</button>
+            <button data-stock-view="global" aria-pressed="${this.stockViewMode === 'global'}" class="px-2.5 py-1 text-xs ${this.stockViewMode === 'global' ? 'bg-blue-600 text-white' : 'bg-gray-700 text-gray-300 hover:bg-gray-600'}">MPF production needs</button>
+            <button data-stock-view="depots" aria-pressed="${this.stockViewMode === 'depots'}" class="px-2.5 py-1 text-xs ${this.stockViewMode === 'depots' ? 'bg-blue-600 text-white' : 'bg-gray-700 text-gray-300 hover:bg-gray-600'}">Transport planning</button>
           </div>
 
           <!-- Filter -->
           <div class="flex items-center gap-1">
             <span class="text-xs text-gray-400 mr-1">Show:</span>
             ${(['all', 'missing', 'partial', 'ok'] as FilterStatus[]).map(f => `
-              <button data-filter="${f}" class="filter-btn px-2 py-1 text-xs rounded transition-colors ${this.filterStatus === f ? 'bg-blue-600 text-white' : 'bg-gray-700 hover:bg-gray-600 text-gray-300'}">
-                ${f === 'all' ? 'All' : f === 'missing' ? '✗ Missing' : f === 'partial' ? '⚠ Partial' : '✓ OK'}
+              <button data-filter="${f}" aria-pressed="${this.filterStatus === f}" class="filter-btn px-2 py-1 text-xs rounded transition-colors ${this.filterStatus === f ? 'bg-blue-600 text-white' : 'bg-gray-700 hover:bg-gray-600 text-gray-300'}">
+                ${f === 'all' ? 'All' : f === 'missing' ? '✗ Missing' : f === 'partial' ? '⚠ Partial' : '✓ OK'} ${this.stockViewMode === 'global' ? `<span class="filter-count">${this.result?.rows.filter(row => row.itemName !== null && (f === 'all' || row.status === f)).length ?? 0}</span>` : ''}
               </button>
             `).join('')}
           </div>
 
           <!-- Sort + Hide OK -->
           <div class="flex items-center gap-1 border-l border-gray-600 pl-3">
-            <button id="btn-sort-gap" class="flex items-center gap-1.5 px-2 py-1 text-xs rounded transition-colors ${this.sortByGap ? 'bg-blue-600 text-white' : 'bg-gray-700 hover:bg-gray-600 text-gray-300'}" title="Sort by largest gap first">
+            <button id="btn-sort-gap" aria-pressed="${this.sortByGap}" class="flex items-center gap-1.5 px-2 py-1 text-xs rounded transition-colors ${this.sortByGap ? 'bg-blue-600 text-white' : 'bg-gray-700 hover:bg-gray-600 text-gray-300'}" title="Sort by largest gap first">
               <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4h13M3 8h9m-9 4h6m4 0l4-4m0 0l4 4m-4-4v12"/>
               </svg>
               Sort by gap
             </button>
-            <button id="btn-hide-ok" class="flex items-center gap-1.5 px-2 py-1 text-xs rounded transition-colors ${this.hideOk ? 'bg-blue-600 text-white' : 'bg-gray-700 hover:bg-gray-600 text-gray-300'}" title="Hide items already at target quantity">
+            <button id="btn-hide-ok" aria-pressed="${this.hideOk}" class="flex items-center gap-1.5 px-2 py-1 text-xs rounded transition-colors ${this.hideOk ? 'bg-blue-600 text-white' : 'bg-gray-700 hover:bg-gray-600 text-gray-300'}" title="Hide items already at target quantity">
               <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21"/>
               </svg>
@@ -1064,7 +1152,7 @@ export class StockpileView {
             <svg class="w-3.5 h-3.5 text-gray-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0"/>
             </svg>
-            <input type="text" id="search-items"
+            <input type="text" id="search-items" aria-label="Search comparison items"
               placeholder="Search items…"
               value="${escapeHtml(this.searchQuery)}"
               class="bg-gray-700 border border-gray-600 rounded px-2 py-1 text-xs text-gray-200 placeholder-gray-500 w-36 focus:outline-none focus:border-blue-500 transition-colors"/>
@@ -1089,34 +1177,31 @@ export class StockpileView {
           <div class="ml-auto flex items-center gap-3 text-xs">
             ${this.renderIntermediateReadiness()}
             <span class="text-gray-500">Front depots are excluded from totals</span>
-            <button id="btn-prepare-transport" class="px-2.5 py-1 bg-emerald-700 hover:bg-emerald-600 rounded font-medium transition-colors">Prepare transport</button>
+            <button id="btn-prepare-transport" class="flex items-center gap-1.5 px-2.5 py-1 bg-emerald-700 hover:bg-emerald-600 rounded font-medium transition-colors">${workWindowIcon('truck')}Prepare transport</button>
           </div>
           `}
           ` : ''}
         </div>
 
         <!-- Content -->
-        <div class="flex-1 overflow-y-auto p-4" data-quantity-mode="${this.getQuantityMode()}">
-          ${this.renderLoadedStockpiles()}
+        <div class="stockpile-results flex-1 overflow-y-auto p-4" data-quantity-mode="${this.getQuantityMode()}">
           ${this.stockViewMode === 'depots' ? this.renderTransportScopeNotice() : ''}
           ${this.getQuantityMode() === 'legacy' ? `
             <div class="mb-3 flex flex-wrap items-center gap-3 text-xs text-gray-400">
               <span>This saved template uses the previous quantity calculation.</span><button id="btn-use-crate-equivalents" class="px-2 py-1 rounded bg-blue-700 hover:bg-blue-600 text-white">Use crate equivalents</button>
             </div>
           ` : ''}
-          <!-- Disclaimer -->
-          <div class="mb-4 flex items-start gap-2 px-3 py-2 bg-gray-800/60 border border-gray-700 rounded-lg text-xs text-gray-400">
-            <svg class="w-3.5 h-3.5 mt-0.5 shrink-0 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
-            </svg>
-            <p>This comparison is for <span class="text-gray-300 font-semibold">informational purposes only</span>. It provides a snapshot diff between a template and ${this.csvEntries.length > 1 ? `aggregated stockpiles` : `an exported stockpile`} — not a live tracking system. Quantities may be outdated the moment the CSV is exported.</p>
-          </div>
           ${!hasResult ? this.renderEmpty() : this.stockViewMode === 'global' ? this.renderTable() : this.renderDepotMatrix()}
         </div>
       </div>
     `;
 
     this.attachEvents();
+    const view = this.container.querySelector('.stockpile-view');
+    if (view) view.scrollTop = sourcesScroll;
+    const results = this.container.querySelector<HTMLElement>('.stockpile-results');
+    if (results && resultsScroll) { results.scrollTop = resultsScroll.top; results.scrollLeft = resultsScroll.left; }
+    this.refreshSourceDialog();
   }
 
   private renderStats(): string {
@@ -1181,49 +1266,59 @@ export class StockpileView {
   private renderLoadedStockpiles(): string {
     if (this.csvEntries.length === 0) return '';
     const depots = this.getDepots();
-    const directCargoNames = this.getDirectCargoNames();
     const roles: DepotRole[] = ['backline', 'intermediate', 'front'];
     return `
-      <div class="mb-4 grid grid-cols-1 sm:grid-cols-3 gap-3">
-        ${roles.map(role => this.renderDepotRoleCard(role, depots.filter(d => d.role === role), directCargoNames)).join('')}
-      </div>
-    `;
+      <section class="stockpile-sources" aria-label="Stockpile sources">
+        <div class="source-caption"><div><strong>Sources</strong><span>${this.csvEntries.length} snapshot${this.csvEntries.length === 1 ? '' : 's'} · ${depots.length} depot${depots.length === 1 ? '' : 's'}</span></div><button type="button" id="btn-stockpile-about" aria-haspopup="dialog">ⓘ Snapshot comparison · Front excluded</button></div>
+        <div class="source-roles">
+          ${roles.map(role => this.renderDepotRoleCard(role, depots.filter(depot => depot.role === role))).join('')}
+        </div>
+      </section>`;
   }
 
-  private renderDepotRoleCard(
-    role: DepotRole,
-    roleDepots: Array<{ name: string; role: DepotRole; entries: CsvEntry[] }>,
-    directCargoNames: Set<string>,
-  ): string {
+  private renderDepotRoleCard(role: DepotRole, roleDepots: DepotGroup[]): string {
     const accent = ROLE_ACCENTS[role];
     const roleLabel = ROLE_LABELS[role];
-
     if (roleDepots.length === 0) {
-      return `
-        <div class="bg-gray-800/30 border border-dashed border-gray-700 border-t-4 ${accent.border} rounded-lg p-3 flex flex-col items-center justify-center gap-1 min-h-52.5 text-center opacity-60">
-          <span class="text-[10px] font-semibold uppercase tracking-wide ${accent.text}">${roleLabel}</span>
-          <p class="text-xs text-gray-500 mt-1">No ${roleLabel.toLowerCase()} depot loaded</p>
-          <p class="text-[11px] text-gray-600 max-w-[16rem]">Load a stockpile and set its role to ${roleLabel} to see it here.</p>
-        </div>
-      `;
+      return `<div class="source-empty"><span class="${accent.text}">${roleLabel}</span><span>No depot loaded</span></div>`;
     }
+    const compactDepots = roleDepots.map(group => {
+      const entries = group.entries.map(entry => {
+        const location = entry.header?.location || entry.label;
+        return { location, name: stockpileNameFromLocation(location) };
+      });
+      return `<div class="source-depot">
+        <div class="source-depot-heading"><button type="button" class="source-depot-name" data-manage-role="${role}" data-manage-depot="${escapeHtml(group.name)}" aria-haspopup="dialog">${escapeHtml(group.name)}</button><span class="source-date" title="Oldest snapshot in this depot">${escapeHtml(formatOldestSnapshotDate(group.entries))}</span></div>
+        <div class="source-stockpiles">${entries.map(entry => {
+          const duplicateName = entries.filter(other => other.name === entry.name).length > 1;
+          const name = duplicateName ? formatLocationLabel(entry.location, group.name) : entry.name;
+          return `<span class="source-stockpile" title="${escapeHtml(formatLocationLabel(entry.location, group.name))}">${escapeHtml(name)}</span>`;
+        }).join('')}</div>
+      </div>`;
+    }).join('');
+    return `<section class="source-role" data-source-role="${role}">
+      <div class="source-role-heading"><span class="source-role-label ${accent.text}">${roleLabel}${roleDepots.length > 1 ? ` · ${roleDepots.length} depots` : ''}</span><button type="button" data-manage-role="${role}" aria-label="Manage ${roleLabel} depots" aria-haspopup="dialog">Manage</button></div>
+      <div class="source-depots-grid ${roleDepots.length > 1 ? 'source-multiple-depots' : ''}">${compactDepots}</div>
+    </section>`;
+  }
 
-    const activeIndex = Math.min(this.activeDepotTab[role] ?? 0, roleDepots.length - 1);
-    const depot = roleDepots[activeIndex];
+  private renderDepotDetails(depot: DepotGroup, roleDepots: DepotGroup[]): string {
+    const role = depot.role;
+    const accent = ROLE_ACCENTS[role];
+    const roleLabel = ROLE_LABELS[role];
     const stock = this.aggregateEntries(depot.entries);
-    const totals = normalizeStockItems(this.stockViewMode === 'depots' ? this.transportItems(stock) : stock, directCargoNames, this.getLooseItemNames());
+    const totals = normalizeStockItems(this.stockViewMode === 'depots' ? this.transportItems(stock) : stock, this.getDirectCargoNames(), this.getLooseItemNames());
     const totalCrates = totals.reduce((sum, item) => sum + item.crates, 0);
     const totalAssembled = totals.reduce((sum, item) => sum + item.assembled, 0);
     const totalLoose = totals.reduce((sum, item) => sum + (item.loose ?? 0), 0);
-    const location = depot.entries.find(e => e.header?.location)?.header?.location ?? null;
-
+    const location = depot.entries.find(entry => entry.header?.location)?.header?.location ?? null;
     return `
-      <div class="bg-gray-800/60 border border-gray-700 border-t-4 ${accent.border} rounded-lg p-3 flex flex-col gap-2 min-h-52.5" data-role-card="${role}">
+      <div class="source-role-body bg-gray-800/60 border border-gray-700 border-t-4 ${accent.border} rounded-lg p-3 flex flex-col gap-2 " data-role-card="${role}">
         ${roleDepots.length > 1 ? `
         <div class="flex flex-wrap gap-3 -mt-0.5 border-b border-gray-700">
-          ${roleDepots.map((d, i) => `
-            <button class="depot-tab-btn px-0.5 pb-1.5 text-xs border-b-2 -mb-px transition-colors ${i === activeIndex ? `${accent.border} ${accent.text} font-semibold` : 'border-transparent text-gray-500 hover:text-gray-300 hover:border-gray-600'}"
-              data-role="${role}" data-index="${i}">${escapeHtml(d.name)}</button>
+          ${roleDepots.map(d => `
+            <button class="depot-tab-btn px-0.5 pb-1.5 text-xs border-b-2 -mb-px transition-colors ${d.name === depot.name ? `${accent.border} ${accent.text} font-semibold` : 'border-transparent text-gray-500 hover:text-gray-300 hover:border-gray-600'}"
+              data-role="${role}" data-depot-name="${escapeHtml(d.name)}" aria-pressed="${d.name === depot.name}">${escapeHtml(d.name)}</button>
           `).join('')}
         </div>
         ` : ''}
@@ -1240,15 +1335,15 @@ export class StockpileView {
             <option value="front" ${role === 'front' ? 'selected' : ''}>Front</option>
           </select>
         </div>
-        ${location ? `<span class="text-xs text-gray-500 -mt-1.5 truncate" title="${escapeHtml(location)}">${escapeHtml(formatLocationLabel(location, depot.name))}</span>` : ''}
+        ${location ? `<span class="text-xs text-gray-500 -mt-1.5 truncate" title="${escapeHtml(formatLocationLabel(location, depot.name))}">${escapeHtml(formatLocationLabel(location, depot.name))}</span>` : ''}
 
         <div>
           <span class="block text-[10px] uppercase tracking-wide text-gray-500 mb-1">Snapshots included</span>
           <div class="flex flex-wrap gap-1.5">
             ${depot.entries.map(e => `
-              <span class="inline-flex items-center rounded-full border ${accent.badgeBg} text-[11px] text-gray-200 overflow-hidden" title="${escapeHtml(e.label)}">
+              <span class="inline-flex items-center rounded-full border ${accent.badgeBg} text-[11px] text-gray-200 overflow-hidden" title="${escapeHtml(formatLocationLabel(e.label, depot.name))}">
                 <span class="pl-2 pr-1.5 py-1">${escapeHtml(formatLocationLabel(e.label, depot.name))}</span>
-                <button class="remove-entry-btn shrink-0 flex items-center justify-center w-5 h-5 mr-0.5 rounded-full bg-black/25 text-gray-100 hover:bg-red-500 hover:text-white transition-colors" data-entry-id="${escapeHtml(e.id)}" data-entry-label="${escapeHtml(formatLocationLabel(e.label, depot.name))}" title="Remove this snapshot" aria-label="Remove snapshot ${escapeHtml(e.label)}">
+                <button class="remove-entry-btn shrink-0 flex items-center justify-center w-5 h-5 mr-0.5 rounded-full bg-black/25 text-gray-100 hover:bg-red-500 hover:text-white transition-colors" data-entry-id="${escapeHtml(e.id)}" data-entry-label="${escapeHtml(formatLocationLabel(e.label, depot.name))}" title="Remove this snapshot" aria-label="Remove snapshot ${escapeHtml(formatLocationLabel(e.label, depot.name))}">
                   <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M6 18L18 6M6 6l12 12"/></svg>
                 </button>
               </span>
@@ -1257,8 +1352,8 @@ export class StockpileView {
         </div>
 
         <div class="bg-gray-900/60 border border-gray-700 rounded-md px-2 py-1.5">
-          <span class="block text-[10px] uppercase tracking-wide text-gray-500">Snapshot recorded</span>
-          <span class="text-xs text-gray-300">${escapeHtml(formatSnapshotDateRange(depot.entries))}</span>
+          <span class="block text-[10px] uppercase tracking-wide text-gray-500">Oldest snapshot</span>
+          <span class="text-xs text-gray-300">${escapeHtml(formatOldestSnapshotDate(depot.entries))}</span>
         </div>
 
         <div class="mt-auto grid grid-cols-2 gap-2 pt-1">
@@ -1276,6 +1371,169 @@ export class StockpileView {
     `;
   }
 
+  private openSourceDialog(role?: DepotRole, depotName?: string): void {
+    const depot = role ? this.getDepots().find(group => depotName ? group.name === depotName : group.role === role) : undefined;
+    if (role && !depot) return;
+    this.sourceDialogMode = role ? 'depot' : 'info';
+    this.sourceDialogDepot = depot?.name ?? null;
+    this.sourceDialogRole = depot?.role ?? null;
+    if (!this.sourceDialog) {
+      this.sourceDialogPreviousFocus = document.activeElement as HTMLElement | null;
+      this.sourceDialog = document.createElement('div');
+      this.sourceDialog.id = 'stockpile-source-modal';
+      this.sourceDialog.className = 'stockpile-source-modal';
+      this.sourceDialog.innerHTML = `
+        <section class="source-modal-panel" role="dialog" aria-modal="true" aria-labelledby="stockpile-source-title">
+          <header class="source-modal-head"><h2 id="stockpile-source-title"></h2><button type="button" data-source-close aria-label="Close source settings">×</button></header>
+          <div class="source-modal-content"></div>
+          <footer class="source-modal-foot"><span data-source-save-note>Changes are saved automatically.</span><button type="button" data-source-close>Close</button></footer>
+        </section>`;
+      this.sourceDialog.querySelectorAll('[data-source-close]').forEach(button => button.addEventListener('click', () => this.closeSourceDialog()));
+      this.sourceDialog.addEventListener('click', event => { if (event.target === this.sourceDialog) this.closeSourceDialog(); });
+      this.sourceDialog.addEventListener('change', this.onDepotChange);
+      this.sourceDialog.addEventListener('click', this.onDepotClick);
+      document.addEventListener('keydown', this.onSourceDialogKeydown);
+      document.body.appendChild(this.sourceDialog);
+    }
+    this.refreshSourceDialog();
+    this.sourceDialog?.querySelector<HTMLButtonElement>('[data-source-close]')?.focus();
+  }
+
+  private closeSourceDialog(restoreFocus = true): void {
+    if (!this.sourceDialog) return;
+    const depotName = this.sourceDialogDepot;
+    const role = this.sourceDialogRole;
+    this.sourceDialog.remove();
+    this.sourceDialog = null;
+    document.removeEventListener('keydown', this.onSourceDialogKeydown);
+    this.sourceDialogDepot = null;
+    this.sourceDialogRole = null;
+    if (restoreFocus) {
+      const previous = this.sourceDialogPreviousFocus;
+      const buttons = [...this.container?.querySelectorAll<HTMLButtonElement>('[data-manage-role]') ?? []];
+      const replacement = buttons.find(button => button.dataset.manageDepot === depotName)
+        ?? buttons.find(button => button.dataset.manageRole === role && !button.dataset.manageDepot)
+        ?? this.container?.querySelector<HTMLButtonElement>('#btn-stockpile-about, [data-manage-role]');
+      (previous?.isConnected && previous !== document.body && previous !== document.documentElement ? previous : replacement)?.focus();
+    }
+    this.sourceDialogPreviousFocus = null;
+  }
+
+  private onSourceDialogKeydown = (event: KeyboardEvent): void => {
+    const dialog = this.sourceDialog;
+    // Confirmation dialogs sit above this window and handle their own keyboard events.
+    if (!dialog || !(event.target instanceof Node) || !dialog.contains(event.target)) return;
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      event.stopPropagation();
+      if (event.target instanceof HTMLInputElement && event.target.matches('.depot-group-name-input')) event.target.dispatchEvent(new Event('change', { bubbles: true }));
+      this.closeSourceDialog();
+    } else if (event.key === 'Tab') {
+      const controls = [...dialog.querySelectorAll<HTMLElement>('button:not(:disabled), input:not(:disabled), select:not(:disabled)')];
+      const first = controls[0];
+      const last = controls[controls.length - 1];
+      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus(); }
+      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
+    }
+  };
+
+  private refreshSourceDialog(): void {
+    const dialog = this.sourceDialog;
+    if (!dialog) return;
+    const content = dialog.querySelector<HTMLElement>('.source-modal-content')!;
+    const active = document.activeElement as HTMLElement | null;
+    const hadFocus = !!active && content.contains(active);
+    const scrollTop = content.scrollTop;
+    const title = dialog.querySelector<HTMLElement>('#stockpile-source-title')!;
+    dialog.querySelector<HTMLElement>('[data-source-save-note]')!.hidden = this.sourceDialogMode === 'info';
+    if (this.sourceDialogMode === 'info') {
+      title.textContent = 'About this comparison';
+      content.innerHTML = `<div class="source-comparison-notice"><p>This comparison is for <strong>informational purposes only</strong>. It provides a snapshot diff between a template and ${this.csvEntries.length > 1 ? 'aggregated stockpiles' : 'an exported stockpile'} — not a live tracking system. Quantities may be outdated the moment the CSV is exported.</p><p>Front depots are excluded from production totals.</p></div>`;
+      return;
+    }
+    const depots = this.getDepots();
+    const depot = depots.find(group => group.name === this.sourceDialogDepot);
+    if (!depot) { this.closeSourceDialog(); return; }
+    this.sourceDialogRole = depot.role;
+    title.textContent = `Sources · ${depot.name}`;
+    const markup = this.renderDepotDetails(depot, depots.filter(group => group.role === depot.role));
+    const snapshotIds = JSON.stringify(depot.entries.map(entry => entry.id));
+    const input = content.querySelector<HTMLInputElement>('.depot-group-name-input');
+    const select = content.querySelector<HTMLSelectElement>('.depot-role-select');
+    const renamed = input && select && content.dataset.depotName !== depot.name
+      && content.dataset.snapshotIds === snapshotIds && content.dataset.role === depot.role;
+    let preservedEditor = false;
+    if (renamed) {
+      // Keep the focused editor row connected while its name changes. Replacing
+      // it during a native change/blur event would discard the next click or Tab.
+      const desired = document.createElement('div');
+      desired.innerHTML = markup;
+      const currentChildren = [...content.querySelector('.source-role-body')!.children];
+      const desiredChildren = [...desired.querySelector('.source-role-body')!.children];
+      const editorIndex = currentChildren.indexOf(input.parentElement!);
+      if (currentChildren.length === desiredChildren.length && editorIndex >= 0) {
+        currentChildren.forEach((child, index) => { if (index !== editorIndex) child.replaceWith(desiredChildren[index]); });
+        input.dataset.oldDepotName = depot.name;
+        if (input.value !== depot.name) input.value = depot.name;
+        select.dataset.depotName = depot.name;
+        preservedEditor = true;
+      }
+    }
+    if (!preservedEditor) content.innerHTML = markup;
+    content.dataset.depotName = depot.name;
+    content.dataset.snapshotIds = snapshotIds;
+    content.dataset.role = depot.role;
+    content.scrollTop = scrollTop;
+    if (hadFocus && !preservedEditor) {
+      const selector = active!.matches('.depot-group-name-input') ? '.depot-group-name-input'
+        : active!.matches('.depot-role-select') ? '.depot-role-select'
+          : active!.matches('.depot-tab-btn') ? '.depot-tab-btn[aria-pressed="true"]'
+            : active!.matches('.remove-entry-btn') ? '.remove-entry-btn' : null;
+      (selector ? content.querySelector<HTMLElement>(selector) : dialog.querySelector<HTMLElement>('[data-source-close]'))?.focus();
+    }
+  }
+
+  private onDepotChange = async (event: Event): Promise<void> => {
+    if (event.target instanceof HTMLInputElement && event.target.matches('.depot-group-name-input')) {
+      const input = event.target;
+      const oldName = input.dataset.oldDepotName;
+      if (oldName) this.handleDepotGroupNameChange(oldName, input.value);
+    } else if (event.target instanceof HTMLSelectElement && event.target.matches('.depot-role-select')) {
+      const select = event.target;
+      const depotName = select.dataset.depotName;
+      if (!depotName) return;
+      const previousRole = this.csvEntries.find(entry => entry.depotName === depotName)?.role;
+      select.disabled = true;
+      const dialog = this.sourceDialog;
+      if (dialog) dialog.inert = true;
+      const applied = await this.handleDepotRoleChange(depotName, select.value as DepotRole);
+      if (dialog) dialog.inert = false;
+      if (!applied && previousRole) select.value = previousRole;
+      select.disabled = false;
+      this.sourceDialog?.querySelector<HTMLSelectElement>('.depot-role-select')?.focus();
+    }
+  };
+
+  private onDepotClick = async (event: Event): Promise<void> => {
+    const button = event.target instanceof Element ? event.target.closest<HTMLButtonElement>('button') : null;
+    if (!button) return;
+    if (button.matches('.depot-tab-btn')) {
+      this.sourceDialogDepot = button.dataset.depotName ?? null;
+      this.refreshSourceDialog();
+    } else if (button.matches('.remove-entry-btn')) {
+      const id = button.dataset.entryId;
+      if (!id) return;
+      button.disabled = true;
+      const dialog = this.sourceDialog;
+      if (dialog) dialog.inert = true;
+      const confirmed = await confirmDialog(`Remove snapshot "${button.dataset.entryLabel ?? 'this snapshot'}"?`, { confirmLabel: 'Remove', variant: 'danger' });
+      if (dialog) dialog.inert = false;
+      if (confirmed && this.container) {
+        this.handleRemoveEntry(id);
+        this.sourceDialog?.querySelector<HTMLButtonElement>('[data-source-close]')?.focus();
+      } else if (button.isConnected) { button.disabled = false; button.focus(); }
+    }
+  };
   private renderEmpty(): string {
     return `
       <div class="flex flex-col items-center justify-center h-full text-center text-gray-500 gap-3">
@@ -1414,7 +1672,7 @@ export class StockpileView {
           </div>
         </td>
         ${depotCells}
-        <td class="${rowBg} px-2 py-2 text-right font-mono text-gray-400 tabular-nums">${row.targetQty === null ? '—' : target ?? '∞'}</td>
+        <td class="${rowBg} px-2 py-2 text-right font-mono text-gray-400 tabular-nums">${row.targetQty === null ? '—' : target ?? 'On demand'}</td>
         <td class="${rowBg} px-2 py-2 text-right tabular-nums" tabindex="0" data-quantity-tooltip="${escapeHtml(this.quantityTooltip(totalQuantity, target, metadata, row.isCrateTarget))}">${gapDisplay}</td>
         <td class="${rowBg} px-2 py-2 text-right font-medium text-gray-200 tabular-nums" tabindex="0" data-quantity-tooltip="${escapeHtml(this.quantityTooltip(totalQuantity, null, metadata))}">${calculatedTotal === null ? '—' : formatCrateQuantity(calculatedTotal)}</td>
       `;
@@ -1663,7 +1921,7 @@ export class StockpileView {
       : `<span class="text-gray-600 text-xs font-mono" title="No mapping found">${escapeHtml(row.iconPath.split('/').pop() ?? '')}</span>`;
 
     const targetDisplay = row.targetQty === -1
-      ? '<span class="text-gray-500">∞</span>'
+      ? '<span class="text-gray-500 text-xs whitespace-nowrap">On demand</span>'
       : `${row.targetQty}`;
 
     const roleQtyDisplay = (role: DepotRole): string => {
@@ -1767,15 +2025,11 @@ export class StockpileView {
     return { mpfRows, nonMpfRows };
   }
 
-  private generateDiscordText(mpfRows: Array<{ row: StockpileRow; entry: MpfDataEntry; cratesNeeded: number; backlineAvailable: number; toProduce: number; orderCount: number }>): string {
+  private generateDiscordText(mpfRows: Array<{ row: StockpileRow; entry: MpfDataEntry; cratesNeeded: number; backlineAvailable: number; toProduce: number; orderCount: number }>, title = 'TODOLIST'): string {
     const craftable = mpfRows.filter(r => r.orderCount > 0);
     if (craftable.length === 0) return '*(nothing to order)*';
 
     const now = new Date();
-    const firstHeader = this.csvEntries[0]?.header;
-    const title = firstHeader
-      ? `TODOLIST ${firstHeader.location}`
-      : 'TODOLIST';
 
     const items: TodoListItem[] = craftable.map(({ row, entry, orderCount }) => ({
       id: generateId(),
@@ -1816,10 +2070,10 @@ export class StockpileView {
     }
 
     const matParts: string[] = [];
-    if (total.bmat) matParts.push(`${total.bmat} Bmats`);
-    if (total.rmat) matParts.push(`${total.rmat} Rmats`);
-    if (total.emat) matParts.push(`${total.emat} Emats`);
-    if (total.hemat) matParts.push(`${total.hemat} HEmats`);
+    if (total.bmat) matParts.push(`${total.bmat.toLocaleString('en-GB')} Bmats`);
+    if (total.rmat) matParts.push(`${total.rmat.toLocaleString('en-GB')} Rmats`);
+    if (total.emat) matParts.push(`${total.emat.toLocaleString('en-GB')} Emats`);
+    if (total.hemat) matParts.push(`${total.hemat.toLocaleString('en-GB')} HEmats`);
 
     const crateParts: string[] = [];
     if (total.bmat) crateParts.push(`${Math.ceil(total.bmat / 100)} Bmat crate(s)`);
@@ -1851,6 +2105,8 @@ export class StockpileView {
   }
 
   private showLoadCsvModal(): void {
+    if (!this.readyForChanges()) return;
+    this.closeSourceDialog();
     if (document.getElementById('csv-load-modal')) {
       this.importModal?.focus();
       return;
@@ -1865,13 +2121,14 @@ export class StockpileView {
       parse: parseCSV,
       knownItemNames,
       onImport: (snapshots, frenchDetected) => {
-        this.csvEntries = snapshots;
-        this.result = this.compare();
-        this.saveCSV();
-        this.filterStatus = 'all';
-        this.render();
-        if (frenchDetected) showFrenchWarningToast();
-        showToast('Stockpile import applied.');
+        this.withCsvUndo('Import stockpile snapshots', () => {
+          this.csvEntries = snapshots;
+          this.result = this.compare();
+          this.saveCSV();
+          this.filterStatus = 'all';
+          this.render();
+          if (frenchDetected) showFrenchWarningToast();
+        });
       },
     });
   }
@@ -1881,187 +2138,79 @@ export class StockpileView {
     this.closeTodolistModal?.();
     const roles: DepotRole[] = ['backline', 'intermediate', 'front'];
     let includedRoles = new Set(this.calculationRoles);
-    let deductBackline = (() => {
-      try {
-        const saved = localStorage.getItem(DEDUCT_BACKLINE_KEY);
-        return saved === null ? true : saved === '1';
-      } catch {
-        return true;
-      }
-    })();
-    const depotCounts = new Map(roles.map(role => [
-      role,
-      new Set(this.csvEntries.filter(entry => entry.role === role).map(entry => entry.depotName)).size,
-    ]));
-
-    const modal = document.createElement('div');
-    modal.id = 'shortage-modal';
-    modal.className = 'fixed inset-0 bg-black/70 z-50 flex items-center justify-center p-4';
-    const panel = document.createElement('div');
-    panel.className = 'bg-gray-800 rounded-xl shadow-2xl flex flex-col w-full max-w-4xl';
-    panel.style.maxHeight = '85vh';
-    panel.setAttribute('role', 'dialog');
-    panel.setAttribute('aria-modal', 'true');
-    panel.setAttribute('aria-labelledby', 'shortage-modal-title');
-    modal.appendChild(panel);
-    document.body.appendChild(modal);
+    let customTitle: string | null = null;
+    let deductBackline = (() => { try { const saved = localStorage.getItem(DEDUCT_BACKLINE_KEY); return saved === null ? true : saved === '1'; } catch { return true; } })();
+    const depotCounts = new Map(roles.map(role => [role, new Set(this.csvEntries.filter(entry => entry.role === role).map(entry => entry.depotName)).size]));
+    const modal = document.createElement('div'); modal.id = 'shortage-modal'; modal.className = 'work-dialog-host';
+    const panel = document.createElement('dialog'); panel.className = 'work-dialog generate-work-dialog';
+    panel.setAttribute('role', 'dialog'); panel.setAttribute('data-pause-workspace-history', '');
+    panel.setAttribute('aria-modal', 'true'); panel.setAttribute('aria-labelledby', 'shortage-modal-title');
+    modal.append(panel); document.body.append(modal);
     const movement = attachModalMovement(panel);
-    const close = this.attachEscapeClose(() => {
-      movement.destroy();
-      modal.remove();
-      this.closeTodolistModal = null;
-    });
-    this.closeTodolistModal = close;
-
+    let close = () => {};
     const renderModal = (): void => {
+      const restoreFocus = rememberWindowFocus(panel);
       const { mpfRows, nonMpfRows } = this.buildShortageData(includedRoles, deductBackline);
-      const discordText = this.generateDiscordText(mpfRows);
-      const craftableRows = mpfRows.filter(r => r.orderCount > 0);
-      const backlineRows = mpfRows.filter(r => r.backlineAvailable > 0);
+      const includedDepots = new Set(this.csvEntries.filter(entry => includedRoles.has(entry.role)).map(entry => entry.depotName));
+      const title = customTitle ?? (includedDepots.size === 1 ? `TODOLIST ${[...includedDepots][0]}` : 'TODOLIST');
+      let discordText = this.generateDiscordText(mpfRows, title);
+      const craftableRows = mpfRows.filter(row => row.orderCount > 0);
+      const backlineRows = mpfRows.filter(row => row.backlineAvailable > 0);
       const { materialsText, cratesText } = this.computeShortageTotals(craftableRows);
-      const includedDepots = new Set(this.csvEntries
-        .filter(entry => includedRoles.has(entry.role))
-        .map(entry => entry.depotName));
-      const roleSummary = roles
-        .filter(role => includedRoles.has(role))
-        .map(role => ROLE_LABELS[role])
-        .join(' + ');
-      const hasBacklineDepots = this.csvEntries.some(entry => entry.role === 'backline');
-
+      const roleSummary = roles.filter(role => includedRoles.has(role)).map(role => ROLE_LABELS[role]).join(' + ');
+      const hasBackline = this.csvEntries.some(entry => entry.role === 'backline');
       panel.innerHTML = `
-          <div class="flex items-center justify-between px-5 py-3.5 border-b border-gray-700 shrink-0">
-            <div>
-              <h2 id="shortage-modal-title" class="font-semibold text-base text-gray-100">Generate Todolist</h2>
-              <p class="text-xs text-gray-500 mt-0.5">${craftableRows.length} craftable item${craftableRows.length !== 1 ? 's' : ''} · ${nonMpfRows.length} non-MPF</p>
-            </div>
-            <div class="flex items-center gap-1 shrink-0">
-              <button type="button" data-modal-move class="text-gray-400 hover:text-gray-200 transition-colors p-1 rounded hover:bg-gray-700 cursor-grab touch-none select-none disabled:opacity-40 disabled:cursor-default focus-visible:outline-2 focus-visible:outline-blue-400" aria-label="Move window" aria-describedby="shortage-move-help">
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/>
-                </svg>
-              </button>
-              <span id="shortage-move-help" class="sr-only">Drag to move, or use arrow keys. Hold Shift for larger steps. Click or press Home to center.</span>
-              <button id="close-shortage-modal" class="text-gray-400 hover:text-gray-200 transition-colors p-1 rounded hover:bg-gray-700" aria-label="Close">
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
-                </svg>
-              </button>
-            </div>
+        <header id="shortage-titlebar" data-modal-move tabindex="0" class="work-titlebar modal-titlebar">
+          ${workWindowIcon('clipboard')}<div><h2 id="shortage-modal-title">Generate Todolist</h2><p>${craftableRows.length} craftable items · ${nonMpfRows.length} non-MPF</p></div>
+          <button type="button" id="close-shortage-modal" aria-label="Close Generate Todolist">×</button>
+        </header>
+        <div class="work-scope space-y-2">
+          <label class="block text-xs text-gray-400" for="todolist-export-title">Title</label>
+          <input id="todolist-export-title" type="text" maxlength="500" value="${escapeHtml(title)}" class="w-full bg-gray-900 border border-gray-600 rounded px-3 py-2 text-sm">
+          <div class="flex flex-wrap items-center gap-4"><span class="text-xs font-medium">Stock included in calculation</span>
+            ${roles.map(role => `<label class="flex items-center gap-1.5 text-xs"><input id="todolist-role-${role}" class="todolist-role-toggle accent-blue-500" type="checkbox" value="${role}" ${includedRoles.has(role) ? 'checked' : ''}>${ROLE_LABELS[role]} <span class="text-gray-500">(${depotCounts.get(role)})</span></label>`).join('')}
           </div>
-
-          <div class="shrink-0 border-b border-gray-700 bg-gray-900/30 px-5 py-3">
-            <div class="flex flex-wrap items-center gap-4">
-              <span class="text-xs font-medium text-gray-300">Stock included in calculation</span>
-              ${roles.map(role => `
-                <label class="flex items-center gap-1.5 text-xs text-gray-300">
-                  <input class="todolist-role-toggle accent-blue-500" type="checkbox" value="${role}" ${includedRoles.has(role) ? 'checked' : ''} />
-                  <span>${ROLE_LABELS[role]} <span class="text-gray-500">(${depotCounts.get(role)})</span></span>
-                </label>
-              `).join('')}
-            </div>
-            <p id="todolist-role-summary" class="mt-1.5 text-xs text-gray-500">Counting ${includedDepots.size} depot${includedDepots.size !== 1 ? 's' : ''}: ${roleSummary}</p>
-            ${hasBacklineDepots && !includedRoles.has('backline') ? `
-              <label class="mt-2 flex items-center gap-1.5 text-xs text-gray-300">
-                <input id="deduct-backline-toggle" class="accent-emerald-500" type="checkbox" ${deductBackline ? 'checked' : ''} />
-                <span>Deduct available Backline stock from MPF production <span class="text-gray-500">(recommended — avoids over-producing)</span></span>
-              </label>
-            ` : ''}
-          </div>
-
-          <div class="flex flex-1 min-h-0 flex-col md:flex-row overflow-hidden">
-            <div class="flex-1 flex flex-col p-4 border-b md:border-b-0 md:border-r border-gray-700 overflow-hidden">
-              <div class="flex items-center justify-between mb-2 shrink-0">
-                <h3 class="text-sm font-medium text-gray-300">Discord format</h3>
-                <button id="copy-discord-text" class="flex items-center gap-1.5 px-2.5 py-1 bg-gray-700 hover:bg-gray-600 rounded text-xs transition-colors">
-                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/>
-                  </svg>
-                  Copy
-                </button>
-              </div>
-              <textarea id="discord-textarea" readonly class="flex-1 min-h-56 bg-gray-900 rounded border border-gray-700 p-3 text-xs text-gray-300 font-mono resize-none focus:outline-none focus:border-blue-500 leading-relaxed">${escapeHtml(discordText)}</textarea>
-              ${craftableRows.length > 0 ? `
-                <div class="mt-2 bg-blue-900/20 border border-blue-700/40 rounded-lg p-3 text-sm text-blue-200 shrink-0">
-                  📦 ${craftableRows.length} item${craftableRows.length !== 1 ? 's' : ''} to produce — total = <strong>${materialsText}</strong>.
-                  ${cratesText ? `<div class="mt-1 text-xs text-blue-300/70">${cratesText}</div>` : ''}
-                </div>
-              ` : ''}
-            </div>
-
-            <div class="w-full md:w-72 max-h-56 md:max-h-none shrink-0 flex flex-col p-4 overflow-hidden gap-3">
-              ${backlineRows.length > 0 ? `
-                <div class="flex flex-col overflow-hidden">
-                  <h3 class="text-sm font-medium text-gray-300 mb-1 shrink-0">Available in Backline</h3>
-                  <p class="text-xs text-gray-500 mb-2 shrink-0">Transport these instead of producing them.</p>
-                  <div class="overflow-y-auto space-y-1">
-                    ${backlineRows.map(({ row, backlineAvailable }) => `
-                      <div class="flex items-center gap-2 px-2 py-1.5 rounded bg-gray-700/40">
-                        <img src="${escapeHtml(row.iconPath)}" class="w-6 h-6 object-contain shrink-0" alt="" />
-                        <span class="flex-1 text-xs text-gray-300 truncate">${escapeHtml(row.itemName ?? '')}</span>
-                        <span class="text-xs font-mono text-emerald-400 shrink-0">${backlineAvailable}</span>
-                      </div>
-                    `).join('')}
-                  </div>
-                </div>
-              ` : ''}
-              <div class="flex-1 flex flex-col overflow-hidden">
-                <h3 class="text-sm font-medium text-gray-300 mb-1 shrink-0">Not craftable at MPF</h3>
-                <p class="text-xs text-gray-500 mb-3 shrink-0">Source these through factories, facilities, or other means.</p>
-                ${nonMpfRows.length === 0
-                  ? '<p class="text-xs text-gray-600 italic">None — all missing items are MPF-craftable.</p>'
-                  : `<div class="flex-1 overflow-y-auto space-y-1">
-                      ${nonMpfRows.map(row => {
-                        const gap = Math.abs(row.stockpileQty - row.targetQty);
-                        return `
-                          <div class="flex items-center gap-2 px-2 py-1.5 rounded bg-gray-700/40">
-                            <img src="${escapeHtml(row.iconPath)}" class="w-7 h-7 object-contain shrink-0" alt="" />
-                            <span class="flex-1 text-xs text-gray-300 truncate">${escapeHtml(row.itemName ?? '')}</span>
-                            <span class="text-xs font-mono text-red-400 shrink-0">−${gap}</span>
-                          </div>
-                        `;
-                      }).join('')}
-                    </div>`
-                }
-              </div>
-            </div>
-          </div>
-      `;
-
-      movement.refresh();
-
-      modal.querySelector('#close-shortage-modal')?.addEventListener('click', () => close());
-      modal.querySelectorAll<HTMLInputElement>('.todolist-role-toggle').forEach(input => {
-        input.addEventListener('change', () => {
-          if (!this.setCalculationRole(input.value as DepotRole, input.checked)) {
-            input.checked = true;
-            return;
-          }
-          includedRoles = new Set(this.calculationRoles);
-          this.render();
-          renderModal();
-        });
+          <p id="todolist-role-summary" class="text-xs text-gray-500">Counting ${includedDepots.size} depot${includedDepots.size !== 1 ? 's' : ''}: ${roleSummary}${includedDepots.size ? ` — ${[...includedDepots].map(escapeHtml).join(', ')}` : ''}</p>
+          ${hasBackline && !includedRoles.has('backline') ? `<label class="flex items-center gap-1.5 text-xs"><input id="deduct-backline-toggle" class="accent-blue-500" type="checkbox" ${deductBackline ? 'checked' : ''}>Deduct available Backline stock from MPF production</label>` : ''}
+        </div>
+        <div class="generate-work-body">
+          <section class="generate-preview-section work-group"><h3>Discord preview</h3>
+            <pre id="shortage-preview" data-raw="${escapeHtml(discordText)}" class="work-preview">${renderDiscordPreviewHtml(discordText)}</pre>
+            <textarea id="discord-textarea" readonly hidden>${escapeHtml(discordText)}</textarea>
+          </section>
+          <aside class="generate-work-side">
+            ${backlineRows.length ? `<section class="work-group"><h3>Available in Backline · ${backlineRows.length}</h3><p class="work-section-help">Transport these instead of producing them.</p><div class="work-side-list">${backlineRows.map(({ row, backlineAvailable }) => `<div class="work-asset-line"><img src="${escapeHtml(row.iconPath)}" alt=""><span>${escapeHtml(row.itemName ?? '')}</span><strong class="text-emerald-300">${backlineAvailable}</strong></div>`).join('')}</div></section>` : ''}
+            <section class="work-group"><h3>Not craftable at MPF · ${nonMpfRows.length}</h3><p class="work-section-help">Source these through factories, facilities, or other means.</p><div class="work-side-list">${nonMpfRows.length ? nonMpfRows.map(row => `<div class="work-asset-line"><img src="${escapeHtml(row.iconPath)}" alt=""><span>${escapeHtml(row.itemName ?? '')}</span><strong class="text-red-300">−${Math.abs(row.stockpileQty - row.targetQty)}</strong></div>`).join('') : '<p class="work-section-help">None — all missing items are MPF-craftable.</p>'}</div></section>
+          </aside>
+        </div>
+        <footer class="work-footer"><div class="generate-totals"><strong>${craftableRows.length} item${craftableRows.length === 1 ? '' : 's'} to produce — total = ${materialsText}</strong>${cratesText ? `<p>${cratesText}</p>` : ''}</div><button id="copy-discord-text" type="button" class="work-primary">Copy Discord text</button></footer>`;
+      movement.refresh(); if (panel.open) restoreFocus();
+      panel.querySelector('#close-shortage-modal')?.addEventListener('click', () => close());
+      panel.querySelector<HTMLInputElement>('#todolist-export-title')?.addEventListener('input', event => {
+        customTitle = (event.target as HTMLInputElement).value;
+        discordText = this.generateDiscordText(mpfRows, customTitle);
+        const preview = panel.querySelector<HTMLElement>('#shortage-preview')!;
+        preview.innerHTML = renderDiscordPreviewHtml(discordText); preview.dataset.raw = discordText;
+        panel.querySelector<HTMLTextAreaElement>('#discord-textarea')!.value = discordText;
       });
-      modal.querySelector('#deduct-backline-toggle')?.addEventListener('change', (e) => {
-        deductBackline = (e.target as HTMLInputElement).checked;
-        try {
-          localStorage.setItem(DEDUCT_BACKLINE_KEY, deductBackline ? '1' : '0');
-        } catch (error) {
-          console.warn('StockpileView: failed to persist deduct-backline preference', error);
-        }
-        renderModal();
+      panel.querySelectorAll<HTMLInputElement>('.todolist-role-toggle').forEach(input => input.addEventListener('change', () => {
+        if (!this.setCalculationRole(input.value as DepotRole, input.checked)) { input.checked = true; return; }
+        includedRoles = new Set(this.calculationRoles); this.render(); renderModal();
+      }));
+      panel.querySelector<HTMLInputElement>('#deduct-backline-toggle')?.addEventListener('change', event => {
+        deductBackline = (event.target as HTMLInputElement).checked;
+        writeLocalValue(DEDUCT_BACKLINE_KEY, deductBackline ? '1' : '0'); renderModal();
       });
-      modal.querySelector('#copy-discord-text')?.addEventListener('click', async () => {
-        const btn = modal.querySelector('#copy-discord-text') as HTMLButtonElement;
-        await navigator.clipboard.writeText(discordText);
-        btn.textContent = '✓ Copied!';
-        setTimeout(() => {
-          btn.innerHTML = `<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg> Copy`;
-        }, 2000);
+      panel.querySelector('#copy-discord-text')?.addEventListener('click', async () => {
+        const button = panel.querySelector<HTMLButtonElement>('#copy-discord-text')!;
+        try { await navigator.clipboard.writeText(discordText); button.textContent = 'Copied!'; setTimeout(() => { if (button.isConnected) button.textContent = 'Copy Discord text'; }, 2000); }
+        catch { button.textContent = 'Copy failed — try again'; }
       });
     };
-
-    modal.addEventListener('click', (event) => { if (event.target === modal) close(); });
+    modal.addEventListener('click', event => { if (event.target === modal) close(); });
     renderModal();
+    close = openWorkDialog(panel, () => { movement.destroy(); modal.remove(); this.closeTodolistModal = null; });
+    this.closeTodolistModal = close; movement.refresh();
   }
 
   private showTransportModal(): void {
@@ -2072,24 +2221,33 @@ export class StockpileView {
       return;
     }
 
-    let sourceName = depots.find(depot => depot.role === 'backline')?.name ?? depots[0].name;
-    let destinationName = depots.find(depot => depot.role === 'intermediate' && depot.name !== sourceName)?.name
+    const contextSignature = () => {
+      let exclusions: string | null = null;
+      try { exclusions = localStorage.getItem(TRANSPORT_EXCLUSIONS_KEY); } catch { /* Persistence errors remain visible in Local data. */ }
+      return JSON.stringify({ stocks: this.getDepots().map(depot => ({ name: depot.name, role: depot.role, items: [...this.aggregateEntries(depot.entries)].sort(([a],[b]) => a.localeCompare(b)) })).sort((a,b) => a.name.localeCompare(b.name)), targets: this.transportTargets().map(row => ({ name: row.itemName, quantity: row.targetQty, crated: row.isCrateTarget })).sort((a,b) => (a.name ?? '').localeCompare(b.name ?? '')), quantityMode: this.getQuantityMode(), exclusions });
+    };
+    const context = contextSignature();
+    const draft = this.transportDraft;
+    const sameContext = draft?.context === context;
+    const contextChanged = Boolean(draft && !sameContext);
+    let sourceName = depots.find(depot => depot.name === draft?.sourceName)?.name ?? depots.find(depot => depot.role === 'backline')?.name ?? depots[0].name;
+    let destinationName = depots.find(depot => depot.name === draft?.destinationName && depot.name !== sourceName)?.name ?? depots.find(depot => depot.role === 'intermediate' && depot.name !== sourceName)?.name
       ?? depots.find(depot => depot.name !== sourceName)!.name;
     // 'container' est le défaut : abstrait le type de véhicule, juste la quantité à transporter.
-    let mode: TransportMode = 'container';
-    let trainCars = 14;
-    let globalNotes = '';
-    let quantities = new Map<string, number>();
-    let itemSearch = '';
+    let mode: TransportMode = draft?.mode ?? 'container';
+    let trainCars = draft?.trainCars ?? 14;
+    let globalNotes = draft?.globalNotes ?? '';
+    let quantities = new Map<string, number>(sameContext ? draft!.quantities : []);
+    let itemSearch = draft?.itemSearch ?? '';
     let exclusionSearch = '';
-    let exclusionsPanelOpen = false;
-    let autoFillMenuOpen = false;
-    let showPlannedLoadMeter = false;
-    let categoryFilter: CargoKind | IconCategory | 'all' = 'all';
-    let plannedRoutes: TransportRoute[] = [];
+    let exclusionsPanelOpen = draft?.exclusionsPanelOpen ?? false;
+    let notesOpen = draft?.notesOpen ?? false;
+    let showPlannedLoadMeter = sameContext ? draft!.showPlannedLoadMeter : false;
+    let categoryFilter: CargoKind | IconCategory | 'all' = draft?.categoryFilter ?? 'all';
+    let plannedRoutes: TransportRoute[] = sameContext ? JSON.parse(JSON.stringify(draft!.plannedRoutes)) : [];
     // Snapshot pris juste avant un "Plan automatically", pour pouvoir tout annuler en un clic plutôt que ligne par ligne.
-    let preAutoFillSnapshot: TransportRoute[] | null = null;
-    const routeNotes = new Map<string, string>();
+    let preAutoFillSnapshot: TransportRoute[] | null = sameContext ? JSON.parse(JSON.stringify(draft!.preAutoFillSnapshot)) : null;
+    const routeNotes = new Map<string, string>(draft?.routeNotes ?? []);
     const directCargoNames = this.getDirectCargoNames();
     // Classe chaque item par catégorie de jeu (Small Arms, Heavy Arms...) via le catalogue d'icônes déjà chargé.
     const itemCategoryLookup = new Map<string, string>();
@@ -2149,7 +2307,7 @@ export class StockpileView {
       return new Set(DEFAULT_TRANSPORT_EXCLUSIONS);
     })();
     const saveTransportExclusions = (): void => {
-      localStorage.setItem(TRANSPORT_EXCLUSIONS_KEY, JSON.stringify([...transportExclusions]));
+      writeLocalValue(TRANSPORT_EXCLUSIONS_KEY, JSON.stringify([...transportExclusions]));
     };
     const routeKey = (source: string, destination: string): string => `${source}\u0000${destination}`;
 
@@ -2271,11 +2429,11 @@ export class StockpileView {
     };
     const modal = document.createElement('div');
     modal.id = 'transport-modal';
-    modal.className = 'fixed inset-0 bg-black/70 z-50 flex items-center justify-center p-4';
-    const panel = document.createElement('div');
-    panel.className = 'bg-gray-800 border border-gray-700 rounded-lg shadow-2xl flex flex-col w-full max-w-6xl overflow-hidden';
-    panel.style.height = '92vh';
+    modal.className = 'work-dialog-host';
+    const panel = document.createElement('dialog');
+    panel.className = 'work-dialog transport-work-dialog';
     panel.setAttribute('role', 'dialog');
+    panel.setAttribute('data-pause-workspace-history', '');
     panel.setAttribute('aria-modal', 'true');
     panel.setAttribute('aria-labelledby', 'transport-modal-title');
     modal.appendChild(panel);
@@ -2285,8 +2443,7 @@ export class StockpileView {
     // Tooltip custom (thème sombre, positionné dynamiquement) pour remplacer le tooltip natif du navigateur.
     const tooltip = document.createElement('div');
     tooltip.id = 'transport-slot-tooltip';
-    tooltip.className = 'pointer-events-none fixed z-[70] hidden max-w-xs whitespace-pre-line rounded border border-gray-600 bg-gray-950 px-2 py-1.5 text-[11px] leading-snug text-gray-100 shadow-2xl';
-    document.body.appendChild(tooltip);
+    tooltip.className = 'pointer-events-none absolute z-[70] hidden max-w-xs whitespace-pre-line rounded border border-gray-600 bg-gray-950 px-2 py-1.5 text-[11px] leading-snug text-gray-100 shadow-2xl';
     const hideTooltip = (): void => tooltip.classList.add('hidden');
     const showTooltipFor = (target: HTMLElement): void => {
       const text = target.getAttribute('data-tooltip');
@@ -2295,12 +2452,13 @@ export class StockpileView {
       tooltip.classList.remove('hidden');
       const anchorRect = target.getBoundingClientRect();
       const tooltipRect = tooltip.getBoundingClientRect();
+      const panelRect = panel.getBoundingClientRect();
       let left = anchorRect.left + anchorRect.width / 2 - tooltipRect.width / 2;
-      left = Math.min(Math.max(8, left), window.innerWidth - tooltipRect.width - 8);
+      left = Math.min(Math.max(panelRect.left + 8, left), panelRect.right - tooltipRect.width - 8);
       let top = anchorRect.top - tooltipRect.height - 8;
-      if (top < 8) top = anchorRect.bottom + 8;
-      tooltip.style.left = `${left}px`;
-      tooltip.style.top = `${top}px`;
+      if (top < panelRect.top + 8) top = anchorRect.bottom + 8;
+      tooltip.style.left = `${left - panelRect.left}px`;
+      tooltip.style.top = `${Math.min(top, panelRect.bottom - tooltipRect.height - 8) - panelRect.top}px`;
     };
     modal.addEventListener('mouseover', event => {
       const target = (event.target as HTMLElement).closest<HTMLElement>('[data-tooltip]');
@@ -2312,15 +2470,10 @@ export class StockpileView {
       if (target && !(related && target.contains(related))) hideTooltip();
     });
 
-    const close = this.attachEscapeClose(() => {
-      movement.destroy();
-      tooltip.remove();
-      modal.remove();
-      this.closeTransportModal = null;
-    });
-    this.closeTransportModal = close;
+    let close = () => {};
 
     const renderModal = (): void => {
+      const restoreFocus = rememberWindowFocus(panel);
       const available = getRemainingCargo();
       const sourceDepot = depots.find(depot => depot.name === sourceName)!;
       const hasLooseItems = normalizeStockItems(this.transportItems(this.aggregateEntries(sourceDepot.entries)), directCargoNames, this.getLooseItemNames()).some(item => (item.loose ?? 0) > 0);
@@ -2603,33 +2756,28 @@ export class StockpileView {
       }) : '';
 
       panel.innerHTML = `
-          <div class="flex items-center justify-between px-5 py-3 border-b border-gray-700 shrink-0">
+          <header id="transport-titlebar" data-modal-move tabindex="0" aria-describedby="transport-move-help" class="work-titlebar modal-titlebar">
+            ${workWindowIcon('truck')}
             <div>
               <h2 id="transport-modal-title" class="font-semibold text-gray-100">Prepare transport</h2>
               <p class="text-xs text-gray-500">Build one or more loads. Enter the total to send; extra vehicles are added automatically.</p>
             </div>
             <div class="flex items-center gap-1 shrink-0">
-              <button type="button" data-modal-move class="text-gray-400 hover:text-gray-200 transition-colors p-1 rounded hover:bg-gray-700 cursor-grab touch-none select-none disabled:opacity-40 disabled:cursor-default focus-visible:outline-2 focus-visible:outline-blue-400" aria-label="Move window" aria-describedby="transport-move-help">
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/>
-                </svg>
-              </button>
-              <span id="transport-move-help" class="sr-only">Drag to move, or use arrow keys. Hold Shift for larger steps. Click or press Home to center.</span>
+
+              <span id="transport-move-help" class="sr-only">Drag the title bar or use arrow keys. Hold Shift for larger steps. Press Home to center.</span>
               <button id="transport-close" class="p-1 text-gray-400 hover:text-white" aria-label="Close">✕</button>
             </div>
-          </div>
-          <div class="grid grid-cols-1 lg:grid-cols-[minmax(0,1.25fr)_minmax(22rem,0.75fr)] flex-1 min-h-0">
-            <div class="flex min-h-0 flex-col border-r border-gray-700">
-              <div class="min-h-0 flex-1 overflow-y-auto p-4 pb-2">
-              <div class="grid grid-cols-2 md:grid-cols-3 gap-3 mb-4">
+          </header>
+          ${contextChanged ? '<p class="work-alert" role="status">Stocks or targets changed. Review the route and plan the loads again. Your notes have been kept.</p>' : ''}
+          <div class="work-scope transport-route-scope">              <div class="grid grid-cols-2 md:grid-cols-3 gap-3 mb-4">
                 <label class="text-xs text-gray-400">Source
                   <select id="transport-source" class="mt-1 w-full bg-gray-900 border border-gray-700 rounded px-2 py-1.5 text-gray-200">
-                    ${depots.map(source => `<option value="${escapeHtml(source.name)}" ${source.name === sourceName ? 'selected' : ''}>${escapeHtml(source.name)} (${source.role})</option>`).join('')}
+                    ${depots.map(source => `<option value="${escapeHtml(source.name)}" ${source.name === sourceName ? 'selected' : ''}>${escapeHtml(source.name)} (${ROLE_LABELS[source.role].toUpperCase()})</option>`).join('')}
                   </select>
                 </label>
                 <label class="text-xs text-gray-400">Destination
                   <select id="transport-destination" class="mt-1 w-full bg-gray-900 border border-gray-700 rounded px-2 py-1.5 text-gray-200">
-                    ${depots.filter(depot => depot.name !== sourceName).map(depot => `<option value="${escapeHtml(depot.name)}" ${depot.name === destinationName ? 'selected' : ''}>${escapeHtml(depot.name)} (${depot.role})</option>`).join('')}
+                    ${depots.filter(depot => depot.name !== sourceName).map(depot => `<option value="${escapeHtml(depot.name)}" ${depot.name === destinationName ? 'selected' : ''}>${escapeHtml(depot.name)} (${ROLE_LABELS[depot.role].toUpperCase()})</option>`).join('')}
                   </select>
                 </label>
                 <label class="text-xs text-gray-400">Hauler
@@ -2642,7 +2790,10 @@ export class StockpileView {
                 </label>` : ''}
               </div>
 
-              <details id="transport-exclusions-details" class="mb-4 rounded border border-gray-700 bg-gray-900/30" ${exclusionsPanelOpen ? 'open' : ''}>
+</div>
+          <div class="transport-work-body">
+            <div class="transport-cargo-pane">
+              <div class="transport-cargo-scroll">              <details id="transport-exclusions-details" class="mb-4 rounded border border-gray-700 bg-gray-900/30" ${exclusionsPanelOpen ? 'open' : ''}>
                 <summary class="cursor-pointer px-3 py-2 text-xs font-medium text-gray-300">
                   Cargo exclusions <span class="ml-1 text-gray-500">${transportExclusions.size} blocked</span>
                 </summary>
@@ -2667,43 +2818,9 @@ export class StockpileView {
                 </div>
               </details>
 
-              <div class="flex items-center justify-between mb-2">
-                <h3 class="text-sm font-medium text-gray-200">Planned loads</h3>
-                <div class="flex items-center gap-2">
-                  ${preAutoFillSnapshot ? `<button id="transport-undo-auto-fill" class="px-2 py-1 text-xs bg-gray-700 hover:bg-gray-600 text-white rounded">Undo automatic plan</button>` : ''}
-                  <details id="transport-auto-fill-details" class="relative" ${autoFillMenuOpen ? 'open' : ''}>
-                    <summary class="cursor-pointer select-none px-2 py-1 text-xs bg-blue-700 hover:bg-blue-600 text-white rounded">Plan this route automatically</summary>
-                    <div class="absolute right-0 z-10 mt-1 w-56 rounded border border-gray-700 bg-gray-800 shadow-xl text-xs overflow-hidden">
-                      <button id="transport-auto-fill-all" class="block w-full px-3 py-2 text-left text-gray-200 hover:bg-gray-700">Transport everything</button>
-                      <button id="transport-auto-fill-gap" class="block w-full px-3 py-2 text-left text-gray-200 hover:bg-gray-700">Transport what's missing</button>
-                    </div>
-                  </details>
-                </div>
-              </div>
-              ${plannedRoutes.length > 0 ? `
-                <div class="mb-4 space-y-1">
-                  ${(() => {
-                    let lineIndex = 0;
-                    return plannedRoutes.map((route, routeIndex) => route.missions.map((planned, missionIndex) => {
-                      const letter = String.fromCharCode(65 + ((lineIndex++) % 26));
-                      return `
-                        <div class="flex items-center gap-2 rounded border border-gray-700 bg-gray-900/50 px-3 py-2 text-xs">
-                          <span class="font-semibold text-blue-300">${letter}</span>
-                          <span class="text-gray-400">${escapeHtml(route.source)} → ${escapeHtml(route.destination)}</span>
-                          <span class="text-gray-300">${planned.mode === 'train' ? `Train (${planned.trainCars} cars)` : modeLabel(planned.mode)}</span>
-                          <span class="${planned.tripCount > 1 ? 'text-blue-400' : 'text-gray-500'}">${formatPlannedSlots(planned)}</span>
-                          <span class="ml-auto text-gray-500">${planned.cargo.length} cargo type${planned.cargo.length !== 1 ? 's' : ''}</span>
-                          <button class="transport-remove-line p-1 text-gray-500 hover:text-red-400" data-route-index="${routeIndex}" data-mission-index="${missionIndex}" aria-label="Remove transport line">✕</button>
-                        </div>
-                      `;
-                    }).join('')).join('');
-                  })()}
-                </div>
-              ` : ''}
-
               ${hasLooseItems ? '<p class="mb-2 text-xs text-cyan-300">Unpacked item units contribute to stock targets. This planner loads crates and shippables; transport unpacked items separately.</p>' : ''}
               <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
-                <h3 class="text-sm font-medium text-gray-200 whitespace-nowrap">Load for this transport</h3>
+                <h3 class="text-sm font-medium text-gray-200 whitespace-nowrap">Cargo for this route</h3>
                 <select id="transport-category-filter" class="bg-gray-900 border border-gray-700 rounded px-2 py-1 text-xs text-gray-200 focus:outline-none focus:border-blue-500">
                   <option value="all" ${categoryFilter === 'all' ? 'selected' : ''}>All categories</option>
                   <optgroup label="Storage type">
@@ -2727,34 +2844,57 @@ export class StockpileView {
                     ${renderCargoRows(itemSearch, categoryFilter)}
                   </tbody>
                 </table>
-              </div>
-              </div>
-              <div id="transport-load-meter" class="shrink-0 max-h-[32vh] overflow-y-auto border-t border-gray-700 bg-gray-900/70 p-3">
-                ${renderMeters(missionsForMeter(mission))}
-              </div>
+              </div></div>
+              <section id="transport-load-meter" class="transport-meter">${renderMeters(missionsForMeter(mission))}</section>
             </div>
-
-            <div class="p-4 flex flex-col min-h-0 bg-gray-900/40">
-              <div class="flex items-center justify-between mb-3">
-                <span class="text-sm font-medium text-gray-200">11eForge preview</span>
-                <span id="transport-current-capacity" class="${loadSummary.className}">${loadSummary.text}</span>
-              </div>
-              <label class="text-xs text-gray-500 mb-2">Global notes
-                <textarea id="transport-global-notes" rows="2" class="mt-1 w-full bg-gray-900 border border-gray-700 rounded p-2 text-gray-300 resize-none" placeholder=":exclamation: ...">${escapeHtml(globalNotes)}</textarea>
-              </label>
-              <label class="text-xs text-gray-500 mb-3">Route notes
-                <textarea id="transport-route-notes" rows="2" class="mt-1 w-full bg-gray-900 border border-gray-700 rounded p-2 text-gray-300 resize-none" placeholder="*Instruction...*">${escapeHtml(routeNotes.get(routeKey(sourceName, destinationName)) ?? '')}</textarea>
-              </label>
-              <textarea id="transport-preview" readonly class="flex-1 min-h-56 bg-gray-950 border border-gray-700 rounded p-3 text-xs font-mono text-gray-300 resize-none">${escapeHtml(discordText)}</textarea>
-              <div class="mt-3 flex items-center justify-between gap-3">
-                <span id="transport-summary" class="text-xs text-gray-500">${allMissions.reduce((total, item) => total + item.cargo.reduce((cargoTotal, cargo) => cargoTotal + cargo.quantity, 0), 0)} units planned across ${allMissions.reduce((total, item) => total + (item.mode === 'container' ? usedTransportSlots(item) : item.tripCount), 0)} action${allMissions.reduce((total, item) => total + (item.mode === 'container' ? usedTransportSlots(item) : item.tripCount), 0) !== 1 ? 's' : ''}</span>
-                <button id="transport-copy" ${!fits ? 'disabled' : ''} class="px-3 py-1.5 rounded text-xs font-medium ${fits ? 'bg-emerald-700 hover:bg-emerald-600 text-white' : 'bg-gray-700 text-gray-500 cursor-not-allowed'}">Copy list</button>
-              </div>
+            <div class="transport-output-pane">
+              <section class="work-group transport-planned">
+                <header class="transport-planned-header">
+                  <h3>Planned loads</h3>
+                  ${preAutoFillSnapshot ? `<button id="transport-undo-auto-fill" type="button" class="px-2 py-1 text-xs bg-gray-700 hover:bg-gray-600 text-white rounded">Undo automatic plan</button>` : ''}
+                </header>
+                <div class="transport-plan-actions" role="group" aria-label="Plan this route automatically">
+                  <button id="transport-auto-fill-all" type="button" title="Automatically plan all available cargo for the selected route and hauler">Transport everything</button>
+                  <button id="transport-auto-fill-gap" type="button" title="Automatically plan only the destination’s missing cargo for the selected route and hauler">Transport what's missing</button>
+                </div>
+                <div class="transport-planned-list" aria-label="Planned transport loads">
+                  ${plannedRoutes.length > 0 ? `
+                  ${(() => {
+                    let lineIndex = 0;
+                    return plannedRoutes.map((route, routeIndex) => route.missions.map((planned, missionIndex) => {
+                      const letter = String.fromCharCode(65 + ((lineIndex++) % 26));
+                      return `
+                        <div class="flex items-center gap-2 rounded border border-gray-700 bg-gray-900/50 px-3 py-2 text-xs">
+                          <span class="font-semibold text-blue-300">${letter}</span>
+                          <span class="text-gray-400">${escapeHtml(route.source)} → ${escapeHtml(route.destination)}</span>
+                          <span class="text-gray-300">${planned.mode === 'train' ? `Train (${planned.trainCars} cars)` : modeLabel(planned.mode)}</span>
+                          <span class="${planned.tripCount > 1 ? 'text-blue-400' : 'text-gray-500'}">${formatPlannedSlots(planned)}</span>
+                          <span class="ml-auto text-gray-500">${planned.cargo.length} cargo type${planned.cargo.length !== 1 ? 's' : ''}</span>
+                          <button class="transport-remove-line p-1 text-gray-500 hover:text-red-400" data-route-index="${routeIndex}" data-mission-index="${missionIndex}" aria-label="Remove transport line">✕</button>
+                        </div>
+                      `;
+                    }).join('')).join('');
+                  })()}
+              ` : '<p class="transport-plan-empty">No loads planned yet.</p>'}
+                </div>
+              </section>
+              <details id="transport-notes-details" class="transport-notes" ${notesOpen || globalNotes || routeNotes.get(routeKey(sourceName, destinationName)) ? 'open' : ''}>
+                <summary>Global and route notes${globalNotes || routeNotes.get(routeKey(sourceName, destinationName)) ? ' · notes added' : ''}</summary>
+                <div class="grid gap-2 p-3">
+                  <label class="text-xs text-gray-400">Global notes<textarea id="transport-global-notes" rows="2" class="mt-1 w-full bg-gray-900 border border-gray-700 rounded p-2 text-gray-300 resize-none" placeholder=":exclamation: ...">${escapeHtml(globalNotes)}</textarea></label>
+                  <label class="text-xs text-gray-400">Route notes<textarea id="transport-route-notes" rows="2" class="mt-1 w-full bg-gray-900 border border-gray-700 rounded p-2 text-gray-300 resize-none" placeholder="*Instruction...*">${escapeHtml(routeNotes.get(routeKey(sourceName, destinationName)) ?? '')}</textarea></label>
+                </div>
+              </details>
+              <section class="work-group transport-preview-section"><h3>11eForge preview</h3><span id="transport-current-capacity" class="${loadSummary.className}">${loadSummary.text}</span>
+                <pre id="transport-rendered-preview" class="work-preview">${renderDiscordPreviewHtml(discordText)}</pre><textarea id="transport-preview" readonly hidden>${escapeHtml(discordText)}</textarea>
+              </section>
             </div>
           </div>
+          <footer class="work-footer"><div class="transport-footer-summary"><span>Draft kept during this session</span><p id="transport-summary" class="text-xs text-gray-500">${allMissions.reduce((total, item) => total + item.cargo.reduce((cargoTotal, cargo) => cargoTotal + cargo.quantity, 0), 0)} units planned across ${allMissions.reduce((total, item) => total + (item.mode === 'container' ? usedTransportSlots(item) : item.tripCount), 0)} actions</p></div><button id="transport-copy" ${!fits ? 'disabled' : ''} class="work-primary disabled:opacity-40 disabled:cursor-not-allowed">Copy list</button></footer>
       `;
 
-      movement.refresh();
+      panel.append(tooltip);
+      movement.refresh(); if (panel.open) restoreFocus();
 
       const updateDraftUi = (): void => {
         const currentMission = getDraftMission();
@@ -2786,10 +2926,12 @@ export class StockpileView {
           addButton.className = `px-2 py-1 text-xs rounded ${loadFits ? 'bg-emerald-700 hover:bg-emerald-600 text-white' : 'bg-gray-700 text-gray-500 cursor-not-allowed'}`;
         }
         if (preview) preview.value = currentDiscordText;
+        const rendered = panel.querySelector<HTMLElement>('#transport-rendered-preview');
+        if (rendered) rendered.innerHTML = renderDiscordPreviewHtml(currentDiscordText);
         if (summary) summary.textContent = `${units} units planned across ${actions} action${actions !== 1 ? 's' : ''}`;
         if (copyButton) {
           copyButton.disabled = !currentFits;
-          copyButton.className = `px-3 py-1.5 rounded text-xs font-medium ${currentFits ? 'bg-emerald-700 hover:bg-emerald-600 text-white' : 'bg-gray-700 text-gray-500 cursor-not-allowed'}`;
+          copyButton.className = 'work-primary disabled:opacity-40 disabled:cursor-not-allowed';
         }
       };
 
@@ -2866,13 +3008,9 @@ export class StockpileView {
           plannedRoutes.push({ source: sourceName, destination: destinationName, missions });
         }
         quantities = new Map();
-        autoFillMenuOpen = false;
         showPlannedLoadMeter = true;
         renderModal();
       };
-      modal.querySelector<HTMLDetailsElement>('#transport-auto-fill-details')?.addEventListener('toggle', event => {
-        autoFillMenuOpen = (event.target as HTMLDetailsElement).open;
-      });
       modal.querySelector('#transport-auto-fill-all')?.addEventListener('click', () => {
         runAutoFill(false);
       });
@@ -2931,14 +3069,13 @@ export class StockpileView {
         if (tbody) tbody.innerHTML = renderCargoRows(itemSearch, categoryFilter);
         attachCargoRowListeners();
       });
-      modal.querySelector('#transport-global-notes')?.addEventListener('change', event => {
-        globalNotes = (event.target as HTMLTextAreaElement).value;
-        renderModal();
+      const updateGlobalNotes = (event: Event) => { globalNotes = (event.target as HTMLTextAreaElement).value; updateDraftUi(); };
+      for (const event of ['input', 'change']) modal.querySelector('#transport-global-notes')?.addEventListener(event, updateGlobalNotes);
+      modal.querySelector<HTMLDetailsElement>('#transport-notes-details')?.addEventListener('toggle', event => {
+        if ((event.target as HTMLDetailsElement).isConnected) notesOpen = (event.target as HTMLDetailsElement).open;
       });
-      modal.querySelector('#transport-route-notes')?.addEventListener('change', event => {
-        routeNotes.set(routeKey(sourceName, destinationName), (event.target as HTMLTextAreaElement).value);
-        renderModal();
-      });
+      const updateRouteNotes = (event: Event) => { routeNotes.set(routeKey(sourceName, destinationName), (event.target as HTMLTextAreaElement).value); updateDraftUi(); };
+      for (const event of ['input', 'change']) modal.querySelector('#transport-route-notes')?.addEventListener(event, updateRouteNotes);
       modal.querySelector('#transport-copy')?.addEventListener('click', async () => {
         await navigator.clipboard.writeText((modal.querySelector('#transport-preview') as HTMLTextAreaElement).value);
         const button = modal.querySelector('#transport-copy') as HTMLButtonElement | null;
@@ -2948,6 +3085,15 @@ export class StockpileView {
 
     modal.addEventListener('click', event => { if (event.target === modal) close(); });
     renderModal();
+    close = openWorkDialog(panel, () => {
+      this.transportDraft = {
+        context: contextSignature(), sourceName, destinationName, mode, trainCars, globalNotes, routeNotes: [...routeNotes], quantities: [...quantities],
+        plannedRoutes: JSON.parse(JSON.stringify(plannedRoutes)), preAutoFillSnapshot: JSON.parse(JSON.stringify(preAutoFillSnapshot)),
+        showPlannedLoadMeter, categoryFilter, itemSearch, exclusionsPanelOpen, notesOpen,
+      };
+      movement.destroy(); tooltip.remove(); modal.remove(); this.closeTransportModal = null;
+    });
+    this.closeTransportModal = close; movement.refresh();
   }
 
   private attachEvents(): void {
@@ -2974,45 +3120,9 @@ export class StockpileView {
       ], () => this.showTransportModal());
     });
 
-    this.container.querySelectorAll<HTMLInputElement>('.depot-group-name-input').forEach(input => {
-      input.addEventListener('change', () => {
-        const oldName = input.getAttribute('data-old-depot-name');
-        if (oldName) this.handleDepotGroupNameChange(oldName, input.value);
-      });
-    });
-
-    this.container.querySelectorAll<HTMLSelectElement>('.depot-role-select').forEach(select => {
-      select.addEventListener('change', async () => {
-        const depotName = select.getAttribute('data-depot-name');
-        if (!depotName) return;
-        const previousRole = this.csvEntries.find(entry => entry.depotName === depotName)?.role;
-        const applied = await this.handleDepotRoleChange(depotName, select.value as DepotRole);
-        if (!applied && previousRole) select.value = previousRole;
-      });
-    });
-
-    // Depot role card tabs — switch which depot is shown, no full data recompute needed
-    this.container.querySelectorAll<HTMLButtonElement>('.depot-tab-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const role = btn.getAttribute('data-role') as DepotRole | null;
-        const index = Number(btn.getAttribute('data-index'));
-        if (role && !Number.isNaN(index)) {
-          this.activeDepotTab[role] = index;
-          this.render();
-        }
-      });
-    });
-
-    // Remove individual stockpile entry chips
-    this.container.querySelectorAll('.remove-entry-btn').forEach(btn => {
-      btn.addEventListener('click', async (e) => {
-        e.stopPropagation();
-        const id = btn.getAttribute('data-entry-id');
-        if (!id) return;
-        const label = btn.getAttribute('data-entry-label') ?? 'this snapshot';
-        const confirmed = await confirmDialog(`Remove snapshot "${label}"?`, { confirmLabel: 'Remove', variant: 'danger' });
-        if (confirmed) this.handleRemoveEntry(id);
-      });
+    this.container.querySelector('#btn-stockpile-about')?.addEventListener('click', () => this.openSourceDialog());
+    this.container.querySelectorAll<HTMLButtonElement>('[data-manage-role]').forEach(button => {
+      button.addEventListener('click', () => this.openSourceDialog(button.dataset.manageRole as DepotRole, button.dataset.manageDepot));
     });
 
     // Status filter buttons
