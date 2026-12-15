@@ -141,6 +141,35 @@ describe('TodoListView – réactivité', () => {
     expect(container.querySelector('#tl-preview')?.textContent).toContain('550 Bmats');
     expect(container.querySelector('#tl-loading-summary')).toBeNull();
   });
+
+  test('le récap sous l’aperçu cumule les commandes et les caisses de matériaux', () => {
+    store.setMpfData(mpfFixture);
+    const { container } = mountView();
+    const summary = () => container.querySelector('#tl-material-summary');
+    expect(summary()).toBeNull();
+
+    store.addTodoListItemFromIcon('UI/ItemIcons/RifleCItemIcon.png');
+    store.addTodoListItemFromIcon('UI/ItemIcons/MortarItemIcon.png');
+    const [rifle, mortar] = store.todolist.items;
+    store.replaceTodoList({ ...store.todolist, items: [rifle, { ...mortar, cratesPerOrder: 3 }] });
+
+    const count = container.querySelector<HTMLInputElement>(`[data-item-id="${rifle.id}"] [data-action="set-count"]`)!;
+    count.value = '2';
+    count.dispatchEvent(new Event('change'));
+
+    const preview = container.querySelector<HTMLElement>('#tl-preview')!;
+    expect(preview.nextElementSibling).toBe(summary());
+    expect(summary()?.textContent).toContain('2 assets · 3 orders');
+    expect(summary()?.textContent).toContain('1,340 Bmats / 59 Rmats');
+    expect(summary()?.textContent).toContain('14 Bmat crates / 3 Rmat crates');
+    expect(preview.dataset.raw).not.toContain('Bmat crates');
+
+    store.removeTodoListItem(rifle.id);
+    expect(summary()?.textContent).toContain('1 asset · 1 order');
+    expect(summary()?.textContent).toContain('3 Bmat crates / 3 Rmat crates');
+    store.removeTodoListItem(mortar.id);
+    expect(summary()).toBeNull();
+  });
 });
 
 // ============================================================
