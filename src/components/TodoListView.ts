@@ -207,6 +207,7 @@ export class TodoListView {
                 <button id="tl-download" class="px-2 py-1 bg-gray-700 hover:bg-gray-600 rounded text-xs">⬇️ .txt</button>
               </div>
               <pre id="tl-preview" data-raw="${escapeHtml(exportText)}" class="p-4 text-xs whitespace-pre-wrap break-words font-mono text-gray-200 overflow-auto">${renderDiscordPreviewHtml(exportText)}</pre>
+              ${this.renderMaterialSummary(tl.items)}
             </div>`}
           </div>
           ${isRun && loadingItems.length ? `<div class="text-xs text-gray-500">Produces ${producedCrates(loadingItems)} ${producedCrates(loadingItems) === 1 ? 'crate' : 'crates'}${combinedFactory ? ' across both factories' : ''}</div>` : ''}
@@ -392,6 +393,23 @@ export class TodoListView {
       if ((TODO_CATEGORIES as string[]).includes(cat)) return { kind: 'category', category: cat };
     }
     return null;
+  }
+
+  private renderMaterialSummary(items: TodoListItem[]): string {
+    if (!items.length) return '';
+
+    const { totals, loads } = loadingSummary(items, 'container', store.itemData);
+    const orders = items.reduce((sum, item) => sum + item.orderCount, 0);
+    const materials = MATERIAL_KEYS.filter(material => totals[material] > 0);
+    const quantities = materials.map(material =>
+      `${totals[material].toLocaleString('en-GB')} ${MATERIALS[material].label}`).join(' / ');
+    const crates = materials.map(material =>
+      `${loads[material]} ${MATERIALS[material].label.slice(0, -1)} ${loads[material] === 1 ? 'crate' : 'crates'}`).join(' / ');
+
+    return `<footer id="tl-material-summary" class="shrink-0 border-t border-gray-700 px-4 py-3 text-xs text-gray-300">
+      <p>${items.length} ${items.length === 1 ? 'asset' : 'assets'} · ${orders} ${orders === 1 ? 'order' : 'orders'}${quantities ? ` · <strong>${quantities}</strong>` : ''}</p>
+      ${crates ? `<p class="mt-1 text-gray-400">≈ ${crates}</p>` : ''}
+    </footer>`;
   }
 
   private renderLoading(): string {
