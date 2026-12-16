@@ -17,12 +17,38 @@ Normal builds are offline and reproducible. They generate runtime files from the
 | `public/iconMapping.json` | Generated display names. |
 | `public/itemData.json` | Generated item metadata and direct recipes. |
 | `public/facilitiesData.json` | Independent facility catalogue, loaded on first use. |
+| `public/tech-icon-references.json` | Visual fingerprints of the wiki's original icons for screenshot recognition, loaded on first import. |
+| `src/data/techResearchStructures.json` | Local icon paths for additional structures and upgrades in Tech. |
 
 Edit the source files above rather than generated public JSON files. The old `scripts/foxhole.snapshot.json` foxholelogi snapshot is no longer a build input.
 Data provenance: **Foxhole Wiki, CC BY-NC-SA 4.0**.
 
 The catalogue matches local asset filenames to wiki entities. Images, categories and saved positions stay local.
 Names and general faction metadata do not depend on MPF eligibility. Unresolved images remain available and appear in the comparison report.
+
+`python scripts/buildTechIconReferences.py` refreshes the vanilla fingerprints from the accepted Cargo image mapping and the wiki's original icon files. It requires Pillow and network access. The app combines the fingerprints with its local icon pack for recognition. The scanner uses separate masks for the three [research status icons](https://foxhole.wiki.gg/wiki/Category:Tech_tree_icons) and adds confirmed catalogue names to the selected faction's research.
+
+## Starting tech
+
+Each faction has a reviewed starting catalogue. The production catalogues determine where an item can be made. A starting resource can require a working mine, a powered facility or the corresponding input materials.
+
+| Entries | Evidence |
+| --- | --- |
+| Faction rifles and fragmentation grenades, 7.62mm, 8mm, Mammon, medical supplies, Soldier Supplies, radio, wrench and shovel | [Starting resources](https://foxhole.wiki.gg/wiki/World_Conquest#Starting_Resources), [start-of-war logistics](https://wiki.11e-foxhole.com/start-war/logistique), [Factory](https://foxhole.wiki.gg/wiki/Factory), [8mm](https://foxhole.wiki.gg/wiki/8mm#Production), [standard medic loadout](https://foxhole.wiki.gg/wiki/Community_Guides/Medic_Guide) |
+| Flamethrower fuel for each faction | [Update 51 release notes](https://www.foxholegame.com/post/update-51-release-notes) |
+| Sandbags, barbed wire and metal beams | [Starting resources](https://foxhole.wiki.gg/wiki/World_Conquest#Starting_Resources), [Materials Factory Assembly Bay](https://foxhole.wiki.gg/wiki/Materials_Factory#Upgrades), [Metal Beam acquisition](https://foxhole.wiki.gg/wiki/Metal_Beam#Acquisition) |
+| Standard and resource trucks for each faction, mobile crane and construction vehicle | [Starting depot stock](https://foxhole.wiki.gg/wiki/World_Conquest#Starting_Resources), [Truck](https://foxhole.wiki.gg/wiki/Truck), [Garage](https://foxhole.wiki.gg/wiki/Garage), [MPF](https://foxhole.wiki.gg/wiki/Mass_Production_Factory) |
+| Shipping Container, Resource Container and Material Pallet | [Shipping Container](https://foxhole.wiki.gg/wiki/Shipping_Container#Production), [Resource Container](https://foxhole.wiki.gg/wiki/Resource_Container#Production), [Material Pallet](https://foxhole.wiki.gg/wiki/Material_Pallet#Production) |
+| Hammer and faction sidearm from deployment, Blumfield LK205 from map spawns | [Hammer](https://foxhole.wiki.gg/wiki/Hammer#Production), [Pistols](https://foxhole.wiki.gg/wiki/Pistol#Production), [Blumfield LK205](https://foxhole.wiki.gg/wiki/Blumfield_LK205#Production) |
+| Salvage, Coal, Components, Sulfur, Aluminum, Iron and Copper | [Hammer](https://foxhole.wiki.gg/wiki/Hammer), [world mines](https://foxhole.wiki.gg/wiki/Resource_Harvester#World_Resource_Mines), [Aluminum](https://foxhole.wiki.gg/wiki/Aluminum#Acquisition), [Iron](https://foxhole.wiki.gg/wiki/Iron#Acquisition), Copper observed in fields at war start |
+| Basic and Refined Materials, Diesel, Explosive Powder, Heavy Explosive Powder, Gravel, Aluminum Alloy, Iron Alloy and Copper Alloy | [Refinery](https://foxhole.wiki.gg/wiki/Refinery) |
+| Oil, Water, Petrol, Coke, Construction Materials, Maintenance Supplies and Assembly Materials I/II | [Tier 1 Facilities](https://foxhole.wiki.gg/wiki/Community_Guides/Facilities_Guide#Tech_Progression), [Materials Factory](https://foxhole.wiki.gg/wiki/Materials_Factory), [Oil Refinery](https://foxhole.wiki.gg/wiki/Oil_Refinery), [Coal Refinery](https://foxhole.wiki.gg/wiki/Coal_Refinery) |
+
+Binoculars and Construction Equipment start locked. The Small Shipping Container was removed in Update 1.50. [Binoculars](https://foxhole.wiki.gg/wiki/Binoculars#Production), [Construction Equipment](https://foxhole.wiki.gg/wiki/Construction_Equipment#Production), [Small Shipping Container](https://foxhole.wiki.gg/wiki/Small_Shipping_Container).
+
+## Research order
+
+`src/data/techResearchOrder.json` groups reviewed catalogue names by approximate research row for each faction and branch. Use the War 137 captures as the baseline. The War 115 captures and newer Warden screenshots supplied during development fill in placements for additional assets. The two facility research tiles use the same icon. The importer confirms Tier 2 from one completed occurrence and Tier 3 when both completed occurrences are visible in the same tree. Within a row and among unplaced items, names sort alphabetically. The display order is a reference for finding items. Unlocks still come from the starting catalogue, confirmed screenshots, manual changes and known prerequisites. [Technology and example trees](https://foxhole.wiki.gg/wiki/Technology), [Warden War 137](https://foxhole.wiki.gg/wiki/File:Tech_Tree_Warden_137.jpg), [Colonial War 137](https://foxhole.wiki.gg/wiki/File:Tech_Tree_Colonial_137.jpg).
 
 ## Review or update data
 

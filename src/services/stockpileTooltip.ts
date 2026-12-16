@@ -1,7 +1,7 @@
 /** Match the dark tooltip used by the transport planner, without native browser bubbles. */
-export function createStockpileTooltip(container: HTMLElement): { hide(): void; destroy(): void } {
+export function createStockpileTooltip(container: HTMLElement, id = 'stockpile-quantity-tooltip'): { hide(): void; destroy(): void } {
   const tooltip = document.createElement('div');
-  tooltip.id = 'stockpile-quantity-tooltip';
+  tooltip.id = id;
   tooltip.role = 'tooltip';
   tooltip.className = 'pointer-events-none fixed z-[70] hidden rounded border border-gray-600 bg-gray-950 px-3 py-2 text-xs leading-snug text-gray-100 shadow-2xl';
   tooltip.style.maxWidth = 'min(20rem, calc(100vw - 1rem))';
@@ -14,7 +14,7 @@ export function createStockpileTooltip(container: HTMLElement): { hide(): void; 
     tooltip.classList.add('hidden');
   };
   const show = (target: HTMLElement): void => {
-    const text = target.dataset.quantityTooltip ?? target.dataset.productionTooltip;
+    const text = target.dataset.quantityTooltip ?? target.dataset.productionTooltip ?? target.dataset.helpTooltip;
     if (!text) return;
     hide();
     active = target;
@@ -44,7 +44,7 @@ export function createStockpileTooltip(container: HTMLElement): { hide(): void; 
     tooltip.style.top = `${top}px`;
   };
   const getTarget = (event: Event): HTMLElement | null => event.target instanceof Element
-    ? event.target.closest<HTMLElement>('[data-quantity-tooltip], [data-production-tooltip]') : null;
+    ? event.target.closest<HTMLElement>('[data-quantity-tooltip], [data-production-tooltip], [data-help-tooltip]') : null;
   const enter = (event: Event): void => {
     const target = getTarget(event);
     if (target && target !== active) show(target);

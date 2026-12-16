@@ -1,5 +1,5 @@
 import { store } from '../store';
-import { TodoListItem, TODO_CATEGORIES, TODO_CATEGORY_LABELS, TodoCategory, TextBlock, TextAnchor, ProductionSource, ProductionRunProfile } from '../types';
+import { TodoList, TodoListItem, TODO_CATEGORIES, TODO_CATEGORY_LABELS, TodoCategory, TextBlock, TextAnchor, ProductionSource, ProductionRunProfile } from '../types';
 import { categoryLabel, displayedCost, orderCrateCount, productionSource } from '../services/mpfCalculator';
 import { renderTodoList } from '../services/todoListExporter';
 import { regionalIndicator, renderDiscordPreviewHtml } from '../services/discordPreview';
@@ -7,6 +7,7 @@ import { FORGE_EMOJIS, discordEmojiAssetUrl } from '../services/discordEmojis';
 import { getBaseUrl } from '../config';
 import { showToast } from '../services/toast';
 import { iconAssetUrl } from '../services/iconPaths';
+import { isTechConfirmed, TECH_STATUS_LABELS, type TechStatus } from '../services/techTracking';
 import { FACTORY_QUEUE_CAPACITY, factoryCrateLimit, MATERIALS, MATERIAL_KEYS, loadingSummary, producedCrates, truckPredeposit, LoadingTransport } from '../services/productionPlanner';
 
 const BASE_URL = getBaseUrl();
@@ -120,7 +121,8 @@ export class TodoListView {
       if (b.anchor.kind === 'category') blocksByCategory[b.anchor.category].push(b);
     }
 
-    const exportText = isRun ? '' : renderTodoList(tl);
+    const exportDocument = isRun ? tl : this.discordTodoList(tl);
+    const exportText = isRun ? '' : renderTodoList(exportDocument);
 
     // Sauvegarder la position de scroll du wrapper interne avant de re-rendre
     this.rememberScroll();
@@ -165,6 +167,7 @@ export class TodoListView {
             const items = grouped[cat];
             const catBlocks = blocksByCategory[cat];
             if ((!items || items.length === 0) && catBlocks.length === 0) return '';
+            let exportIndex = 0;
             return `
               <section class="production-category bg-gray-800 rounded-lg border border-gray-700" aria-labelledby="production-category-${cat}">
                 <header class="px-4 py-2 border-b border-gray-700 font-semibold text-gray-200">
@@ -181,7 +184,10 @@ export class TodoListView {
                 ${catBlocks.length > 0 ? `<div class="p-3 space-y-3 border-b border-gray-700/60">${catBlocks.map(b => this.renderTextBlock(b)).join('')}</div>` : ''}
                 ${items.length > 0 ? `
                 <ul class="divide-y divide-gray-700">
-                  ${items.map((item, idx) => this.renderItemRow(item, idx, factionWarning(item))).join('')}
+                  ${items.map(item => {
+                    const tech = store.itemTechStatus(item.itemName, tl.faction, item.iconFilename);
+                    return this.renderItemRow(item, isTechConfirmed(tech) ? exportIndex++ : undefined, factionWarning(item), tech);
+                  }).join('')}
                 </ul>` : ''}
               </section>
             `;
@@ -207,7 +213,7 @@ export class TodoListView {
                 <button id="tl-download" class="px-2 py-1 bg-gray-700 hover:bg-gray-600 rounded text-xs">⬇️ .txt</button>
               </div>
               <pre id="tl-preview" data-raw="${escapeHtml(exportText)}" class="p-4 text-xs whitespace-pre-wrap break-words font-mono text-gray-200 overflow-auto">${renderDiscordPreviewHtml(exportText)}</pre>
-              ${this.renderMaterialSummary(tl.items)}
+              ${this.renderMaterialSummary(exportDocument.items)}
             </div>`}
           </div>
           ${isRun && loadingItems.length ? `<div class="text-xs text-gray-500">Produces ${producedCrates(loadingItems)} ${producedCrates(loadingItems) === 1 ? 'crate' : 'crates'}${combinedFactory ? ' across both factories' : ''}</div>` : ''}
@@ -231,7 +237,15 @@ export class TodoListView {
     if (this.renderedContext && editor) this.scrollByContext[this.renderedContext] = editor.scrollTop;
   }
 
-  private renderItemRow(item: TodoListItem, idx: number, warnFaction: boolean): string {
+  private discordTodoList(document: TodoList): TodoList {
+    if (!store.tech.enabled) return document;
+    return {
+      ...document,
+      items: document.items.filter(item => isTechConfirmed(store.itemTechStatus(item.itemName, document.faction, item.iconFilename))),
+    };
+  }
+
+  private renderItemRow(item: TodoListItem, idx: number | undefined, warnFaction: boolean, tech: TechStatus): string {
     const cost = displayedCost(item);
     const matsParts: string[] = [];
     if (cost.bmat > 0) matsParts.push(`${cost.bmat} Bmats`);
@@ -239,7 +253,7 @@ export class TodoListView {
     if (cost.emat > 0) matsParts.push(`${cost.emat} Emats`);
     if (cost.hemat > 0) matsParts.push(`${cost.hemat} HEmats`);
     const matsHtml = escapeHtml(matsParts.join(' – '));
-    const letter = regionalIndicator(idx);
+    const letter = idx === undefined ? '' : regionalIndicator(idx);
     const crates = orderCrateCount(item);
     const source = productionSource(item);
     const isRun = store.productionWorkspace === 'run';
@@ -267,6 +281,7 @@ export class TodoListView {
           <div class="flex items-center gap-2">
             <span class="font-medium text-sm truncate">${escapeHtml(item.itemName)}</span>
             ${factionBadge}
+            ${isTechConfirmed(tech) ? '' : `<span class="text-amber-300 text-xs">Tech: ${TECH_STATUS_LABELS[tech]}</span>`}
           </div>
 
           ${!isRun && (crates < item.maxCrates || source === 'factory')
@@ -713,7 +728,7 @@ export class TodoListView {
                 b.id === id ? { ...b, content: ta.value } : b
               ),
             };
-            const rawText = renderTodoList(tlSnapshot);
+            const rawText = renderTodoList(this.discordTodoList(tlSnapshot));
             previewEl.dataset.raw = rawText;
             previewEl.innerHTML = renderDiscordPreviewHtml(rawText);
             const charCountEl = this.container?.querySelector('#tl-char-count') as HTMLElement | null;

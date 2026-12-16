@@ -1,6 +1,7 @@
 import { store, type SidebarCategory } from '../store';
 import { CATEGORIES, TODO_CATEGORIES, TODO_CATEGORY_LABELS, Icon, FactionFilter } from '../types';
 import { showToast } from '../services/toast';
+import { techStatusMessage } from '../services/techTracking';
 
 const PRODUCTION_MENU_LABELS = { ...TODO_CATEGORY_LABELS, supplies: 'Resources', shipables: 'Structures' };
 
@@ -25,6 +26,8 @@ export class IconSidebar {
     if (!this.container) return;
     const availableCategories = new Set<string>(store.availableIconCategories);
     const faction = store.viewMode === 'todolist' ? store.productionDocument.faction : store.templateFaction;
+    const techContext = store.viewMode === 'todolist' && faction !== 'all' && store.tech.faction !== faction
+      ? techStatusMessage(store.tech, faction) : '';
 
     // Check if we already have the structure, if so just update the icon grid
     const existingGrid = this.container.querySelector('#icon-grid');
@@ -33,7 +36,9 @@ export class IconSidebar {
     // Both production and Template use the same faction controls.
     const existingFactionBlock = this.container.querySelector('[data-faction]');
     const factionBlockShouldExist = store.viewMode === 'template' || store.viewMode === 'todolist';
-    if (existingGrid && existingSearchInput && (!!existingFactionBlock === factionBlockShouldExist)) {
+    const techNotice = this.container.querySelector('#mpf-tech-context');
+    if (existingGrid && existingSearchInput && (!!existingFactionBlock === factionBlockShouldExist) && Boolean(techNotice) === Boolean(techContext)) {
+      if (techNotice) techNotice.textContent = techContext;
       // Just update the icon grid and category buttons without touching the search input
       existingGrid.innerHTML = store.filteredIcons.map(icon => this.renderIcon(icon)).join('');
       const emptyState = this.container.querySelector('#icon-grid-empty');
@@ -87,6 +92,7 @@ export class IconSidebar {
         `).join('')}
       </div>` : ''}
       
+      ${techContext ? `<p id="mpf-tech-context" class="tech-note px-3 py-2 border-b border-gray-700">${escapeHtml(techContext)}</p>` : ''}
       <div class="p-2 border-b border-gray-700 flex flex-wrap gap-1">
         <button
           data-category="Toutes"

@@ -129,6 +129,27 @@ describe('Stockpile transport scope with real item metadata', () => {
     expect(document.querySelector('#transport-summary')!.textContent).toContain(`${plan === 'all' ? 89 : 30} units planned`);
   });
 
+  test('protects existing physical cargo while limiting automatic shortages to unlocked targets', async () => {
+    store.setTechFaction('warden');
+    store.setTechTracking(true);
+    try {
+      await open();
+      expect(targetCell('120mm')).toBeUndefined();
+      click('#btn-prepare-transport');
+      expect(document.querySelector('#transport-titlebar .tech-tracking-status')?.textContent).toContain('Tech Tracking activated');
+      expect(document.querySelector('#transport-tech-filter')).toBeNull();
+      expect(document.querySelector('#transport-cargo-rows')!.textContent).toContain('120mm');
+      click('#transport-auto-fill-gap');
+      expect(document.querySelector<HTMLTextAreaElement>('#transport-preview')!.value).not.toContain('20 120mm');
+      store.recordTechObservations('warden', [{ name: 'Tier 2 Facilities', status: 'unlocked' }]);
+      expect(targetCell('120mm')?.textContent).toBe('20');
+      click('#transport-auto-fill-gap');
+      expect(document.querySelector<HTMLTextAreaElement>('#transport-preview')!.value).toContain('20 120mm');
+      click('#transport-auto-fill-all');
+      expect(document.querySelector<HTMLTextAreaElement>('#transport-preview')!.value).toContain('20 150mm');
+    } finally { store.restoreTech(null); }
+  });
+
   test('old exclusion settings cannot expose industrial resources or inflate the exclusion count', async () => {
     localStorage.setItem('stockpile_transport_exclusions', JSON.stringify(['Rare Metal', 'Construction Materials', 'Refined Materials']));
     await open();

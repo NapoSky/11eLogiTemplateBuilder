@@ -40,8 +40,11 @@ test('opens its own objectives, collapsed settings and preview without legacy co
   expect(container.querySelector('dialog')).toBeNull();
   openPicker();
   expect(container.querySelector('[data-fc-add-item] img')).not.toBeNull();
+  expect(container.querySelector('#fc-picker-panel > header[data-modal-move]')).not.toBeNull();
   expect(container.querySelector('#fc-settings')).toBeNull();
   expect(container.querySelector('#fc-discord')!.textContent).toContain('Add objectives');
+  expect(container.querySelector<HTMLElement>('#fc-preview')!.hidden).toBe(false);
+  expect(container.querySelector('[data-fc-action="toggle-preview"]')).toBeNull();
   expect(container.querySelector('[data-fc-action="copy"]')!.hasAttribute('disabled')).toBe(true);
   expect(container.querySelector('#tl-title')).toBeNull();
   expect(container.querySelector('#fc-requirements')).toBeNull();

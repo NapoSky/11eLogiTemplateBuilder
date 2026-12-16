@@ -1,0 +1,18 @@
+{
+  "Dry Dock": "Textures/UI/ItemIcons/DryDockItemIcon.png",
+  "Navy Pier": "Textures/UI/StructureIcons/FieldPierIcon.png",
+  "E680-S Rudder Lock Minefield": "Textures/UI/ItemIcons/WaterMineSplineIcon.png",
+  "Tank Trap": "Textures/UI/StructureIcons/TankStopIcon.png",
+  "Field Bridge": "Textures/UI/StructureIcons/FieldBridgeItemIcon.png",
+  "Gate (Tier 2)": "Textures/UI/StructureIcons/Gate-T2Icon.png",
+  "Wall (Tier 2)": "Textures/UI/ItemIcons/Wall-T2Icon.png",
+  "Gate (Tier 3)": "Textures/UI/StructureIcons/Gate-T3Icon.png",
+  "Wall (Tier 3)": "Textures/UI/ItemIcons/Wall-T3Icon.png",
+  "Machine Gun Pillbox": "Textures/UI/StructureIcons/MGPillboxIcon.png",
+  "Prepared Minefield": "Textures/UI/ItemIcons/MineHolesSplineIcon.png",
+  "Dragon's Teeth": "Textures/UI/StructureIcons/TankStopT3Icon.png",
+  "Infantry Support Gun Pillbox": "Textures/UI/StructureIcons/ISGPillboxIcon.png",
+  "Anti-Tank Rifle Pillbox": "Textures/UI/StructureIcons/ATPillboxIcon.png",
+  "Offshore Platform": "Textures/UI/StructureIcons/FacilityMineOilRigIcon.png",
+  "Tier 2 Facilities": "Textures/UI/StructureIcons/FacilityRefinery2Icon.png"
+}

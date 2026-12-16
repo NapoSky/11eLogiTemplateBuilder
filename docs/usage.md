@@ -2,7 +2,7 @@
 
 [Back to README](../README.md) · [Calculation rules](calculations.md)
 
-The app has four tabs. Start with the one matching your task; each workspace keeps its own saved work.
+The app has five tabs. Start with the one matching your task; each workspace keeps its own saved work.
 Button names below match the English interface. The **?** help panel also offers French explanations.
 
 ## Template: create a stockpile checklist
@@ -133,6 +133,21 @@ The global **Export JSON / Load** buttons share a mission together with its prof
 **Export profile / Import profile** in Facility Settings share only the settings.
 
 The planner calculates materials and batches. Check the [facility calculation rules and limits](calculations.md#facility-planning) before using the plan to organize a mission.
+
+## Tech
+
+Open **🔧 Tech** and select a faction. Enable **Use tech tracking** to apply its research progress to MPF Todolist, Stockpiles and Facilities. You can also turn **Tech tracking** on or off from **Settings & data**. The browser keeps one Tech save with the progress for both factions.
+
+1. Select **Load screenshots**. Add PNG, JPEG or WebP files, paste an image with **Ctrl+V**, or choose a saved image with **Win+V** from the paste field on Windows. The basket accepts several captures and skips duplicate images.
+2. Keep [Clean Icons Essential](https://ashdeuzofr.itch.io/foxhole-clean-icons-essential) up to date. Open **Tips for a clear screenshot** in the import window, or read it under **Help & shortcuts → Tech**. It shows how to frame the Research rows and their status icons. An open padlock means unlocked, a document means in progress and a closed padlock means locked. The importer can also locate the Research panel in a full-screen capture.
+3. Vanilla icons and English unlock notifications can also be read, with less reliable matches. The browser reads the notification locally and checks its faction. Expand **Detected unlocks** to see what was recognized and select **Apply unlocks** to record it.
+4. Use **Clear** in the Tech toolbar at the start of a new war to restore starting tech and end simulations for both factions. **Undo** restores both factions' previous progress and simulations. Use **Unlock all** to simulate full research for the selected faction and **Return to tracked tech** to end that simulation.
+
+The [starting catalogue](game-data.md#starting-tech) includes production, resources and gear supplied at spawn. These entries are available to the planning filters and hidden from **Research**. Items in **Research** start locked. Use **Unlock** or **Lock** on the item to change its status manually. Screenshot imports only add unlocks. Your imported screenshots stay in the browser during review.
+
+**Research** follows an [estimated unlock order](game-data.md#research-order) for the selected faction and branch. The order can shift between wars. **Order unavailable** marks items whose position could not be established from the reference captures.
+
+With **Use tech tracking** on, the Production catalogue, Stockpile comparisons and Facilities objective picker show unlocked options. Locked orders remain visible in the Production editor with a **Tech: Locked** label. Its Discord preview and exports contain the unlocked orders. **Generate Todolist** skips locked production needs. **Prepare transport** uses unlocked targets for replenishment gaps, and existing stock remains available for manual loads and **Transport everything**.
 
 ## Saving and sharing
 

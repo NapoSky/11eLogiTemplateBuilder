@@ -11,6 +11,8 @@ import { BackgroundModal } from './components/BackgroundModal';
 import { TemplateLoadModal } from './components/TemplateLoadModal';
 import { StockpileView } from './components/StockpileView';
 import { FacilitiesView } from './components/FacilitiesView';
+import { TechView } from './components/TechView';
+import { TECH_STORAGE_KEY } from './services/techTracking';
 import { loadIcons, loadSubtypes } from './services/iconLoader';
 import { loadMpfData } from './services/mpfDataLoader';
 import { loadItemData } from './services/itemDataLoader';
@@ -24,6 +26,7 @@ export class App {
   private todolistView: TodoListView;
   private stockpileView: StockpileView;
   private facilitiesView: FacilitiesView;
+  private techView = new TechView();
   private toolbar: Toolbar;
   private modal: SectionModal;
   private todolistLoadModal: TodoListLoadModal;
@@ -67,6 +70,9 @@ export class App {
 
     // Load saved template + todolist + viewMode
     store.load();
+    window.addEventListener('storage', event => {
+      if (event.key === TECH_STORAGE_KEY || event.key === null) store.restoreTech(event.newValue);
+    });
 
     // Build layout
     this.container.className = 'app-shell h-screen flex flex-col bg-gray-900 text-white overflow-hidden';
@@ -127,6 +133,8 @@ export class App {
       this.stockpileView.unmount();
     } else if (previous === 'facilities') {
       this.facilitiesView.unmount();
+    } else if (previous === 'tech') {
+      this.techView.unmount();
     }
 
     mainView.innerHTML = '';
@@ -134,7 +142,7 @@ export class App {
 
     // Sidebar is only useful in template / todolist modes
     if (sidebar) {
-      sidebar.style.display = store.viewMode === 'stockpile' || store.viewMode === 'facilities' ? 'none' : '';
+      sidebar.style.display = store.viewMode === 'template' || store.viewMode === 'todolist' ? '' : 'none';
     }
 
     if (store.viewMode === 'todolist') {
@@ -143,6 +151,8 @@ export class App {
       this.stockpileView.mount(mainView);
     } else if (store.viewMode === 'facilities') {
       this.facilitiesView.mount(mainView);
+    } else if (store.viewMode === 'tech') {
+      this.techView.mount(mainView);
     } else {
       this.canvas.mount(mainView);
     }

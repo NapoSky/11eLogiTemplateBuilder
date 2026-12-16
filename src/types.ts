@@ -139,7 +139,7 @@ export const CATEGORIES: IconCategory[] = [
 // TodoList builder (mode #2)
 // =====================================================================
 
-export type ViewMode = 'template' | 'todolist' | 'stockpile' | 'facilities';
+export type ViewMode = 'template' | 'todolist' | 'stockpile' | 'facilities' | 'tech';
 
 export type Faction = 'neutral' | 'colonial' | 'warden';
 export type FactionFilter = 'all' | 'colonial' | 'warden';

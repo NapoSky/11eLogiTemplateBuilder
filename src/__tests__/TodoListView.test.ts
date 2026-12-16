@@ -48,6 +48,7 @@ beforeEach(() => {
 afterEach(() => {
   currentView?.unmount();
   currentView = null;
+  store.restoreTech(null);
   document.body.innerHTML = '';
   jest.restoreAllMocks();
 });
@@ -169,6 +170,34 @@ describe('TodoListView – réactivité', () => {
     expect(summary()?.textContent).toContain('3 Bmat crates / 3 Rmat crates');
     store.removeTodoListItem(mortar.id);
     expect(summary()).toBeNull();
+  });
+
+  test('keeps saved locked orders in the editor and omits them from the Discord text and material summary', () => {
+    store.setMpfData(mpfFixture);
+    store.setTechFaction('colonial');
+    store.addTodoListItemFromIcon('UI/ItemIcons/RifleCItemIcon.png');
+    store.addTodoListItemFromIcon('UI/ItemIcons/MortarItemIcon.png');
+    store.addTextBlock({ kind: 'top' });
+    const { container } = mountView();
+    const raw = () => container.querySelector<HTMLElement>('#tl-preview')?.dataset.raw;
+    expect(raw()).toContain('Cremari Mortar');
+
+    store.setTechTracking(true);
+    const mortar = store.todolist.items.find(item => item.itemName === 'Cremari Mortar')!;
+    expect(container.querySelector(`[data-item-id="${mortar.id}"]`)?.textContent).toContain('Tech: Locked');
+    expect(raw()).not.toContain('Cremari Mortar');
+    expect(raw()).toContain('Argenti r.II Rifle');
+    expect(container.querySelector('#tl-material-summary')?.textContent).toContain('1 asset · 1 order');
+
+    const block = container.querySelector<HTMLTextAreaElement>('textarea[data-action="set-content"]')!;
+    block.value = 'Delivery notes';
+    block.dispatchEvent(new Event('input'));
+    expect(raw()).toContain('Delivery notes');
+    expect(raw()).not.toContain('Cremari Mortar');
+
+    store.setTechTracking(false);
+    expect(raw()).toContain('Cremari Mortar');
+    expect(store.todolist.items).toHaveLength(2);
   });
 });
 

@@ -1,5 +1,6 @@
 import type { FacilityItem } from './facilitiesCatalog';
 import type { FacilityPlan } from './facilitiesPlanner';
+import { FACILITY_TIER_TECH } from './techTracking';
 
 interface FacilityTechnology {
   tier?: 1 | 2 | 3;
@@ -51,6 +52,19 @@ const buildings: Record<string, BuildingRequirements> = {
   'Water Pump': { base: { tier: 1 } },
   Refinery: { base: { worldStructure: true } },
 };
+
+export function facilityResearchRequirements(source: string, upgrade?: string): string[] | undefined {
+  const building = Object.hasOwn(buildings, source) ? buildings[source] : undefined;
+  const configuration = upgrade && building?.upgrades && Object.hasOwn(building.upgrades, upgrade)
+    ? building.upgrades[upgrade] : undefined;
+  if (!building || (upgrade && !configuration)) return undefined;
+  const names = [building.base, configuration].flatMap(requirement => {
+    if (requirement?.research) return [requirement.research];
+    if (requirement?.tier === 2 || requirement?.tier === 3) return [FACILITY_TIER_TECH[requirement.tier]];
+    return [];
+  });
+  return [...new Set(names)];
+}
 
 export interface FacilityRequirement {
   source: string;

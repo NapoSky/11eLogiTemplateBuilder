@@ -35,8 +35,11 @@
     "vite": "^8.3.8"
   },
   "dependencies": {
+    "@tesseract.js-data/eng": "^1.0.0",
     "html2canvas-pro": "^2.6.4",
     "interactjs": "^1.10.28",
-    "sortablejs": "^1.15.7"
+    "sortablejs": "^1.15.7",
+    "tesseract.js": "7.0.0",
+    "tesseract.js-core": "7.0.0"
   }
 }

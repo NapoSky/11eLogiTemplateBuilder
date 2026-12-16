@@ -3,6 +3,8 @@ import { tryWriteLocalValue as writeLocalValue, tryRemoveLocalValue as removeLoc
 import { store } from '../store';
 import { StockpileImportModal } from './StockpileImportModal';
 import { isTransportSupply } from '../services/transportScope';
+import { isTechConfirmed } from '../services/techTracking';
+import { techTrackingStatus } from './TechHelp';
 import { Template, Section, SectionIcon, MpfDataEntry, TodoProductionEntry, ProductionSource, IconCategory, CATEGORIES, generateId } from '../types';
 import { getBaseUrl } from '../config';
 import { factoryTodoEntries, MATERIAL_KEYS, MATERIALS } from '../services/productionPlanner';
@@ -387,6 +389,7 @@ function showFrenchWarningToast(): void {
 
 export class StockpileView {
   private container: HTMLElement | null = null;
+  private unsubscribeTech: (() => void) | null = null;
   private quantityTooltipController: ReturnType<typeof createStockpileTooltip> | null = null;
   private iconMapping: Record<string, string> = {};
   private mappingLoaded = false;
@@ -433,6 +436,13 @@ export class StockpileView {
     this.historyReady = false;
     setUndoScope('stockpile');
     this.container = container;
+    this.unsubscribeTech?.();
+    let displayedTech = store.tech;
+    this.unsubscribeTech = store.subscribe(() => {
+      if (store.tech === displayedTech) return;
+      displayedTech = store.tech;
+      if (this.historyReady) this.render();
+    });
     this.quantityTooltipController?.destroy();
     this.quantityTooltipController = createStockpileTooltip(container);
     window.addEventListener('stockpile:load-csv',       this.onLoadCsv);
@@ -486,6 +496,8 @@ export class StockpileView {
   unmount(): void {
     this.generation++;
     this.historyReady = false;
+    this.unsubscribeTech?.();
+    this.unsubscribeTech = null;
     this.closeSourceDialog(false);
     this.closeTodolistModal?.();
     this.closeTransportModal?.();
@@ -697,6 +709,19 @@ export class StockpileView {
   private isTransportItem(itemName: string): boolean {
     const name = translateFrenchItemName(itemName).replace(/ \(Crate\)$/i, '');
     return isTransportSupply(name, this.metadataFor(name));
+  }
+
+  private get techFaction() {
+    return this.officialFaction ?? (store.stockpileTplSource === 'current' ? store.templateFaction : 'all');
+  }
+
+  private isTechAvailable(itemName: string | null, iconPath?: string): boolean {
+    return !store.tech.enabled || itemName === null ||
+      isTechConfirmed(store.itemTechStatus(itemName, this.techFaction, iconPath ? iconPathToMappingKey(iconPath) : undefined));
+  }
+
+  private get visibleComparisonRows(): StockpileRow[] {
+    return (this.result?.rows ?? []).filter(row => this.isTechAvailable(row.itemName, row.iconPath));
   }
 
   private transportItems(items: Map<string, number>): Map<string, number> {
@@ -1136,6 +1161,7 @@ export class StockpileView {
     const hasResult = !!this.result;
     const sections = this.getSections();
     const hasSections = sections.length > 0;
+    const productionRows = this.stockViewMode === 'global' ? this.visibleComparisonRows : [];
 
     this.container.innerHTML = `
       <div class="stockpile-view h-full flex flex-col overflow-x-hidden overflow-y-auto bg-gray-900">
@@ -1155,7 +1181,7 @@ export class StockpileView {
             <span class="text-xs text-gray-400 mr-1">Show:</span>
             ${(['all', 'missing', 'partial', 'ok'] as FilterStatus[]).map(f => `
               <button data-filter="${f}" aria-pressed="${this.filterStatus === f}" class="filter-btn px-2 py-1 text-xs rounded transition-colors ${this.filterStatus === f ? 'bg-blue-600 text-white' : 'bg-gray-700 hover:bg-gray-600 text-gray-300'}">
-                ${f === 'all' ? 'All' : f === 'missing' ? '✗ Missing' : f === 'partial' ? '⚠ Partial' : '✓ OK'} ${this.stockViewMode === 'global' ? `<span class="filter-count">${this.result?.rows.filter(row => row.itemName !== null && (f === 'all' || row.status === f)).length ?? 0}</span>` : ''}
+                ${f === 'all' ? 'All' : f === 'missing' ? '✗ Missing' : f === 'partial' ? '⚠ Partial' : '✓ OK'} ${this.stockViewMode === 'global' ? `<span class="filter-count">${productionRows.filter(row => row.itemName !== null && (f === 'all' || row.status === f)).length}</span>` : ''}
               </button>
             `).join('')}
           </div>
@@ -1190,7 +1216,7 @@ export class StockpileView {
               ${this.stockViewMode === 'global' ? `
           <!-- Stats + Generate -->
           <div class="flex items-center gap-3 border-l border-gray-600 pl-3 text-xs ml-auto">
-            ${this.renderStats()}
+            ${this.renderStats(productionRows)}
             ${hasSections ? `
             <button id="btn-generate-todolist"
               class="flex items-center gap-1.5 px-2.5 py-1 bg-green-700 hover:bg-green-600 rounded text-xs font-medium transition-colors ml-1">
@@ -1220,7 +1246,7 @@ export class StockpileView {
               <span>This saved template uses the previous quantity calculation.</span><button id="btn-use-crate-equivalents" class="px-2 py-1 rounded bg-blue-700 hover:bg-blue-600 text-white">Use crate equivalents</button>
             </div>
           ` : ''}
-          ${!hasResult ? this.renderEmpty() : this.stockViewMode === 'global' ? this.renderTable() : this.renderDepotMatrix()}
+          ${!hasResult ? this.renderEmpty() : this.stockViewMode === 'global' ? this.renderTable(productionRows) : this.renderDepotMatrix()}
         </div>
       </div>
     `;
@@ -1233,13 +1259,13 @@ export class StockpileView {
     this.refreshSourceDialog();
   }
 
-  private renderStats(): string {
+  private renderStats(visible: readonly StockpileRow[]): string {
     if (!this.result) return '';
-    const rows = this.result.rows.filter(r => r.itemName !== null);
+    const rows = visible.filter(r => r.itemName !== null);
     const ok      = rows.filter(r => r.status === 'ok').length;
     const partial = rows.filter(r => r.status === 'partial').length;
     const missing = rows.filter(r => r.status === 'missing').length;
-    const unknown = this.result.rows.filter(r => r.status === 'unknown').length;
+    const unknown = visible.filter(r => r.status === 'unknown').length;
     const total   = rows.length;
     const pct     = total > 0 ? Math.round((ok / total) * 100) : 0;
     const barColor = pct === 100 ? '#22c55e' : pct >= 50 ? '#eab308' : '#ef4444';
@@ -1263,7 +1289,7 @@ export class StockpileView {
     if (!intermediate) return '<span class="text-amber-400">No Main depot</span>';
 
     const quantities = this.aggregateEntries(intermediate.entries);
-    const rows = this.transportTargets().filter(row => row.targetQty !== -1);
+    const rows = this.transportTargets().filter(row => row.targetQty !== -1 && this.isTechAvailable(row.itemName, row.iconPath));
     const statuses = rows.map(row => {
       const quantity = this.comparisonQuantity(this.quantitiesFor(quantities, row.itemName, row.iconPath), row);
       if (quantity === null) return 'unknown';
@@ -1628,7 +1654,7 @@ export class StockpileView {
       const quantity = this.comparisonQuantity(this.quantitiesFor(intermediateItems, row.itemName, row.iconPath || undefined), row);
       return quantity === null ? Infinity : quantity - row.targetQty;
     };
-    let rows = [...rowsByName.values()];
+    let rows = [...rowsByName.values()].filter(row => this.isTechAvailable(row.itemName, row.iconPath));
     if (this.filterStatus !== 'all') rows = rows.filter(row => getStatus(row) === this.filterStatus);
     if (this.hideOk) rows = rows.filter(row => getStatus(row) !== 'ok');
     if (this.searchQuery.trim()) {
@@ -1711,7 +1737,6 @@ export class StockpileView {
       '<td></td>'.repeat(depots.length + 4);
 
     return `
-      <div class="mb-3 text-xs text-gray-500">${rows.length} item${rows.length !== 1 ? 's' : ''}</div>
       ${sectionOrder.map(sectionTitle => {
         const sectionRows = rowsBySection.get(sectionTitle);
         if (!sectionRows) return '';
@@ -1754,7 +1779,7 @@ export class StockpileView {
     `;
   }
 
-  private renderTable(): string {
+  private renderTable(comparisonRows: readonly StockpileRow[]): string {
     if (!this.result) return '';
 
     const roleMaps = this.getRoleItemMaps();
@@ -1764,7 +1789,7 @@ export class StockpileView {
       .map(entry => canonicalIconFilename(entry.iconFilename)));
     const sectionOrder: string[] = [];
     const bySection = new Map<string, StockpileRow[]>();
-    for (const row of this.result.rows) {
+    for (const row of comparisonRows) {
       if (row.sectionTitle.toLowerCase().includes('facility') && !productionFilenames.has(iconPathToMappingKey(row.iconPath))) continue;
       if (!bySection.has(row.sectionTitle)) {
         sectionOrder.push(row.sectionTitle);
@@ -1887,7 +1912,7 @@ export class StockpileView {
     }
 
     // Surplus section — also collapsible; hidden when hideOk is active
-    const surplus = this.result.surplus.filter(item => this.matchesOfficialFaction(item.itemName));
+    const surplus = this.result.surplus.filter(item => this.matchesOfficialFaction(item.itemName) && this.isTechAvailable(item.itemName));
     if (surplus.length > 0 && this.filterStatus === 'all' && !this.hideOk) {
       const surplusKey = '__surplus__';
       const collapsed  = this.collapsedSections.has(surplusKey);
@@ -2045,12 +2070,22 @@ export class StockpileView {
           ? this.quantitiesFor(backlineItems, row.itemName!, row.iconPath)
           : null;
         const plan = calculateCrateShortage(row.targetQty, stock, backline, entry?.maxCrates ?? 1, this.getQuantityMode() === 'legacy' || row.isCrateTarget);
-        if (!plan) { otherRows.push(row); continue; }
+        const available = this.isTechAvailable(row.itemName, row.iconPath);
+        if (!plan) { if (available) otherRows.push(row); continue; }
         const { cratesNeeded, backlineAvailable, toProduce, orderCount } = plan;
         const need = { row, itemName: row.itemName!, cratesNeeded, backlineAvailable, toProduce };
+        if (!available) {
+          // Keep the part already supplied by Backline visible in its original tab.
+          if (backlineAvailable > 0) {
+            const supplied = { ...need, toProduce: 0 };
+            if (entry) mpfRows.push({ ...supplied, entry, orderCount: 0 });
+            else factoryRows.push({ ...supplied, entry: factoryEntry! });
+          }
+          continue;
+        }
         if (entry) mpfRows.push({ ...need, entry, orderCount });
         else factoryRows.push({ ...need, entry: factoryEntry! });
-      } else if (!row.sectionTitle.toLowerCase().includes('facility')) {
+      } else if (!row.sectionTitle.toLowerCase().includes('facility') && this.isTechAvailable(row.itemName, row.iconPath)) {
         otherRows.push(row);
       }
     }
@@ -2144,7 +2179,9 @@ export class StockpileView {
       panel.innerHTML = `
         <header id="shortage-titlebar" data-modal-move tabindex="0" class="work-titlebar modal-titlebar">
           ${workWindowIcon('clipboard')}<div><h2 id="shortage-modal-title">Generate Todolist</h2><p>${mpfToProduce.length} MPF items · ${factoryToProduce.length} Factory items</p></div>
-          <button type="button" id="close-shortage-modal" aria-label="Close Generate Todolist">×</button>
+          <div class="tech-titlebar-actions">${techTrackingStatus(store.tech.enabled)}
+            <button type="button" id="close-shortage-modal" aria-label="Close Generate Todolist">×</button>
+          </div>
         </header>
         <nav class="production-needs-tabs" role="tablist" aria-label="Production source">
           ${(['mpf', 'factory'] as const).map(source => `<button id="shortage-tab-${source}" type="button" role="tab" aria-selected="${activeSource === source}" aria-controls="shortage-production-panel" tabindex="${activeSource === source ? '0' : '-1'}" data-production-source="${source}">${source === 'mpf' ? 'MPF' : 'Factory'} <span>${source === 'mpf' ? mpfToProduce.length : factoryToProduce.length}</span></button>`).join('')}
@@ -2206,6 +2243,7 @@ export class StockpileView {
         if (editPending || activeSource !== 'mpf' || !mpfToProduce.length) return;
         const button = event.currentTarget as HTMLButtonElement;
         const previous = store.todolist;
+        const techBeforeConfirm = store.tech;
         const preview = discordText;
         const document = mpfProductionTodoList(mpfRows, customTitles.mpf ?? title);
         editPending = true; button.disabled = true;
@@ -2215,7 +2253,7 @@ export class StockpileView {
             { title: 'Replace MPF Todolist?', confirmLabel: 'Replace and edit MPF', variant: 'danger' },
           );
           if (!confirmed || !panel.isConnected || activeSource !== 'mpf') return;
-          if (store.todolist !== previous || discordText !== preview) {
+          if (store.todolist !== previous || store.tech !== techBeforeConfirm || discordText !== preview) {
             showToast('The todolist or preview changed. Please review it and click Edit MPF again.', { type: 'error' });
             return;
           }
@@ -2236,7 +2274,13 @@ export class StockpileView {
     };
     modal.addEventListener('click', event => { if (event.target === modal) close(); });
     renderModal();
-    close = openWorkDialog(panel, () => { movement.destroy(); modal.remove(); this.closeTodolistModal = null; });
+    let displayedTech = store.tech;
+    const unsubscribe = store.subscribe(() => {
+      if (store.tech === displayedTech) return;
+      displayedTech = store.tech;
+      renderModal();
+    });
+    close = openWorkDialog(panel, () => { unsubscribe(); movement.destroy(); modal.remove(); this.closeTodolistModal = null; });
     this.closeTodolistModal = close; movement.refresh();
   }
 
@@ -2557,6 +2601,7 @@ export class StockpileView {
       const destinationGapFor = (itemName: string, inbound = plannedInbound): number | null => {
         const row = targetByItemName.get(itemName);
         if (!row || row.targetQty === -1) return null;
+        if (!this.isTechAvailable(itemName, row.iconPath)) return null;
         const inboundQuantity = inbound.quantities.get(itemName) ?? 0;
         const stock = this.comparisonQuantity(this.quantitiesFor(destinationItems, itemName, row.iconPath), row);
         if (stock === null || inbound.unknown.has(itemName)) return null;
@@ -2788,9 +2833,10 @@ export class StockpileView {
               <h2 id="transport-modal-title" class="font-semibold text-gray-100">Prepare transport</h2>
               <p class="text-xs text-gray-500">Build one or more loads. Enter the total to send; extra vehicles are added automatically.</p>
             </div>
-            <div class="flex items-center gap-1 shrink-0">
+            <div class="tech-titlebar-actions">
 
               <span id="transport-move-help" class="sr-only">Drag the title bar or use arrow keys. Hold Shift for larger steps. Press Home to center.</span>
+              ${techTrackingStatus(store.tech.enabled)}
               <button id="transport-close" class="p-1 text-gray-400 hover:text-white" aria-label="Close">✕</button>
             </div>
           </header>
@@ -3144,12 +3190,18 @@ export class StockpileView {
 
     modal.addEventListener('click', event => { if (event.target === modal) close(); });
     renderModal();
+    let displayedTech = store.tech;
+    const unsubscribe = store.subscribe(() => {
+      if (store.tech === displayedTech) return;
+      displayedTech = store.tech;
+      renderModal();
+    });
     close = openWorkDialog(panel, () => {
       this.transportDraft = {
         ...capturePlan(), context: contextSignature(), categoryFilter, itemSearch, exclusionsPanelOpen,
         preClearSnapshot: preClearSnapshot ? JSON.parse(JSON.stringify(preClearSnapshot)) : null,
       };
-      movement.destroy(); tooltip.remove(); modal.remove(); this.closeTransportModal = null;
+      unsubscribe(); movement.destroy(); tooltip.remove(); modal.remove(); this.closeTransportModal = null;
     });
     this.closeTransportModal = close; movement.refresh();
   }

@@ -1,9 +1,10 @@
 import { isFacilityMission, isFacilityProfile } from './facilitiesPlanner';
+import { isTechState, techFactionLabel, TECH_STORAGE_KEY, type TechState } from './techTracking';
 import { isValidBackground } from '../types';
 export const LOCAL_DATA_EVENT = 'local-data:changed';
 const META_KEY = '11e.localData.timestamps.v1';
 const failures = new Map<string, string>();
-type Group = 'Template' | 'Production' | 'Stockpiles' | 'Facilities' | 'Preferences' | 'Recovery copies';
+type Group = 'Template' | 'Production' | 'Stockpiles' | 'Facilities' | 'Tech' | 'Preferences' | 'Recovery copies';
 export interface LocalDataEntry { key: string; group: Group; name: string; json?: boolean; shape?: (value: any) => boolean; summary?: (value: any) => string; }
 const array = (value: any) => Array.isArray(value);
 const document = (value: any) => value && array(value.items) && (value.textBlocks === undefined || array(value.textBlocks));
@@ -25,6 +26,11 @@ export const LOCAL_DATA_ENTRIES: readonly LocalDataEntry[] = [
   { key: 'stockpile_deduct_backline', group: 'Stockpiles', name: 'Backline deduction' },
   { key: 'facilitiesMission.v1', group: 'Facilities', name: 'Task force mission and allocated stock', json: true, shape: isFacilityMission, summary: value => `${value.title || 'Unnamed task force'} · ${count(value.objectives.length, 'objective')}${Object.values(value.available).some(amount => Number(amount) > 0) ? ` · ${count(Object.values(value.available).filter(amount => Number(amount) > 0).length, 'allocated material')}` : ''}` },
   { key: 'facilitiesProfile.v1', group: 'Facilities', name: 'Facility profile', json: true, shape: isFacilityProfile, summary: value => `${value.name}${value.location ? ` · ${value.location}` : ''}` },
+  { key: TECH_STORAGE_KEY, group: 'Tech', name: 'Research progress', json: true, shape: isTechState, summary: (value: TechState) => {
+    const { faction, research } = value;
+    const unlocks = Object.values(research[faction].observed).filter(status => status === 'unlocked').length;
+    return `${techFactionLabel(faction)} selected · ${count(unlocks, 'confirmed unlock')}`;
+  } },
   ...['iconScale', 'templateFaction', 'viewMode', 'productionWorkspace', 'productionRunTransport', '11e-caution-notice-dismissed'].map(key => ({ key, group: 'Preferences' as const, name: ({ iconScale: 'Icon size', templateFaction: 'Template faction', viewMode: 'Last workspace', productionWorkspace: 'Production workspace', productionRunTransport: 'Legacy transport choice', '11e-caution-notice-dismissed': 'Information notice' } as Record<string, string>)[key] })),
   { key: 'stockpile_collapsed', group: 'Preferences', name: 'Collapsed stockpile sections', json: true, shape: array, summary: value => `${value.length} collapsed sections` },
   ...['productionRun_beforeSingleQueue', 'productionRun_beforeSingleOrder', 'productionRun_beforeFactoryCapacity'].map((key, index) => ({ key, group: 'Recovery copies' as const, name: ['Before queue migration', 'Before order migration', 'Before Factory capacity migration'][index], json: true })),

@@ -6,6 +6,11 @@ import type { ItemDataEntry, QuantityMode } from './services/gameData';
 import { canonicalIconFilename, migrateSectionIcon, migrateTodoListItem } from './services/iconPaths';
 import { FACTORY_QUEUE_CAPACITY, factoryCrateLimit, factoryTodoEntries, normalizeFactoryQueueItems, LoadingTransport } from './services/productionPlanner';
 import { orderCrateCount, productionSource } from './services/mpfCalculator';
+import {
+  applyTechObservations, emptyTechResearch, emptyTechState, isTechConfirmed, isTechState, migrateTechState,
+  startingTechLabel, techStatus, TECH_STORAGE_KEY, type TechChange, type TechFaction, type TechObservation,
+  type TechResearch, type TechState, type TechStatus,
+} from './services/techTracking';
 
 export type { IconScale };
 export { ICON_SCALES };
@@ -76,6 +81,7 @@ class Store {
   viewMode: ViewMode = 'template';
   mpfData: MpfDataEntry[] = [];
   itemData: ItemDataEntry[] = [];
+  tech: TechState = emptyTechState();
   quantityMode: QuantityMode = 'legacy';
   todolist: TodoList = defaultTodoList();
   private productionRuns = defaultProductionRuns();
@@ -445,6 +451,86 @@ class Store {
     this.emit();
   }
 
+  setTechTracking(enabled: boolean): boolean {
+    if (enabled === this.tech.enabled) return true;
+    return this.saveTech({ ...this.tech, enabled }, { requireSaved: true });
+  }
+
+  setTechFaction(faction: TechFaction): void {
+    if (faction !== this.tech.faction) this.saveTech({ ...this.tech, faction });
+  }
+
+  itemTechStatus(name: string, context: FactionFilter = 'all', filename?: string): TechStatus {
+    if (!this.tech.enabled) return 'inactive';
+    const item = filename
+      ? this.itemData.find(entry => entry.iconFilename === canonicalIconFilename(filename))
+      : this.itemData.find(entry => entry.itemName === name || entry.aliases.includes(name));
+    const production = item ? undefined : this.mpfData.find(entry =>
+      filename ? entry.iconFilename === canonicalIconFilename(filename) : entry.itemName === name);
+    const factions = item?.faction ?? production?.faction.filter(faction => faction !== 'neutral') ?? [];
+    return techStatus(this.tech, item?.itemName ?? production?.itemName ?? name, factions, context);
+  }
+
+  recordTechObservations(faction: TechFaction, changes: readonly TechChange[]): boolean {
+    return this.changeTechResearch(faction, 'Update tech', research =>
+      applyTechObservations(research, changes, new Date().toISOString()));
+  }
+
+  setTechItemStatus(faction: TechFaction, name: string, status: TechObservation): boolean {
+    if (startingTechLabel(name, faction) || this.tech.research[faction].simulated) return false;
+    return this.changeTechResearch(faction, status === 'unlocked' ? 'Unlock research' : 'Lock research', research =>
+      applyTechObservations(research, [{ name, status }], new Date().toISOString(), { allowRelock: true }));
+  }
+
+  simulateTech(faction: TechFaction, simulated: boolean): boolean {
+    return this.changeTechResearch(faction, simulated ? 'Unlock all tech' : 'Return to tracked tech',
+      research => research.simulated === simulated ? research : { ...research, simulated });
+  }
+
+  clearTech(): boolean {
+    const read = () => this.tech.research;
+    const write = (research: TechState['research']) => this.saveTech({ ...this.tech, research }, { requireSaved: true });
+    const current = read();
+    return undoable('tech', 'Clear tech research', { read, write }, () => write({
+      warden: { ...emptyTechResearch(), resetCount: current.warden.resetCount + 1 },
+      colonial: { ...emptyTechResearch(), resetCount: current.colonial.resetCount + 1 },
+    }));
+  }
+
+  restoreTech(raw: string | null, notify = true): void {
+    try {
+      const state: unknown = raw === null ? emptyTechState() : JSON.parse(raw);
+      if (isTechState(state)) this.tech = state;
+      else {
+        const migrated = migrateTechState(state);
+        if (migrated) {
+          this.tech = migrated;
+          if (!notify) writeLocalValue(TECH_STORAGE_KEY, JSON.stringify(migrated));
+        }
+      }
+      if (notify) this.emit();
+    } catch { /* An invalid copy is reported in Settings & data. */ }
+  }
+
+  private saveTech(state: TechState, { requireSaved = false } = {}): boolean {
+    const saved = writeLocalValue(TECH_STORAGE_KEY, JSON.stringify(state));
+    if (requireSaved && !saved) return false;
+    this.tech = state;
+    this.emit();
+    return true;
+  }
+
+  private changeTechResearch(faction: TechFaction, label: string, update: (research: TechResearch) => TechResearch): boolean {
+    if (faction !== this.tech.faction) return false;
+    const read = () => this.tech.research[faction];
+    const current = read();
+    const next = update(current);
+    if (next === current) return false;
+    const restore = (value: TechResearch) => this.saveTech({ ...this.tech, research: { ...this.tech.research, [faction]: value } });
+    undoable('tech', label, { read, write: restore }, () => restore(next));
+    return true;
+  }
+
   setStockpileTplSource(source: 'current' | 'official' | 'official-colonial' | 'file', fileName: string | null = null): void {
     this.stockpileTplSource = source;
     this.stockpileTplFileName = fileName;
@@ -719,7 +805,7 @@ class Store {
         };
       }
       const savedMode = localStorage.getItem('viewMode');
-      if (savedMode === 'template' || savedMode === 'todolist' || savedMode === 'stockpile' || savedMode === 'facilities') {
+      if (savedMode === 'template' || savedMode === 'todolist' || savedMode === 'stockpile' || savedMode === 'facilities' || savedMode === 'tech') {
         this.viewMode = savedMode;
       }
     } catch (e) {
@@ -832,6 +918,7 @@ class Store {
         const entry = entries.find(e => canonicalIconFilename(e.iconFilename) === canonicalIconFilename(i.filename));
         if (!entry) return false;
         if (this.selectedCategory !== 'Toutes' && entry.category !== this.selectedCategory) return false;
+        if (this.tech.enabled && !isTechConfirmed(this.itemTechStatus(entry.itemName, f, entry.iconFilename))) return false;
         if (f === 'all') return true;
         return entry.faction.includes(f);
       });
@@ -859,6 +946,7 @@ class Store {
   }  
   load(): void {
     try {
+      this.restoreTech(localStorage.getItem(TECH_STORAGE_KEY), false);
       // Charger la taille des icônes
       const savedScale = localStorage.getItem('iconScale') as IconScale | null;
       if (savedScale && (['small', 'medium', 'large', 'xlarge', 'xxlarge'] as string[]).includes(savedScale)) {

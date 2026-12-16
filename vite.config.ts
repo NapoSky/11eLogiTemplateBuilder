@@ -25,5 +25,12 @@ export default defineConfig({
   build: {
     outDir: 'dist',
     assetsDir: 'assets',
+    rolldownOptions: {
+      output: {
+        assetFileNames: asset => asset.names.includes('eng.traineddata.gz')
+          ? 'assets/tech/ocr/[name][extname]'
+          : 'assets/[name]-[hash][extname]',
+      },
+    },
   },
 });

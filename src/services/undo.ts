@@ -1,5 +1,5 @@
 import { showToast } from './toast';
-export type UndoScope = 'template' | 'todolist' | 'stockpile' | 'facilities' | `run:${string}:${number}`;
+export type UndoScope = 'template' | 'todolist' | 'stockpile' | 'facilities' | 'tech' | `run:${string}:${number}`;
 interface Binding<T> {
   read: () => T;
   write: (value: T) => void;
@@ -131,7 +131,7 @@ export function clearUndoHistory(): void { histories.clear(); document.getElemen
 window.addEventListener('storage', event => {
   if (event.key === null) { clearUndoHistory(); return; }
   const key = event.key;
-  const affected = key === 'todolist' ? ['todolist'] : key === 'productionRun' ? [...histories.keys()].filter(scope => scope.startsWith('run:')) : key.startsWith('facilities') ? ['facilities'] : key.startsWith('stockpile_') ? ['stockpile'] : ['template', 'templateBackground', 'iconScale'].includes(key) ? ['template'] : [];
+  const affected = key === 'todolist' ? ['todolist'] : key === 'productionRun' ? [...histories.keys()].filter(scope => scope.startsWith('run:')) : key === 'techTracking.v1' ? ['tech'] : key.startsWith('facilities') ? ['facilities'] : key.startsWith('stockpile_') ? ['stockpile'] : ['template', 'templateBackground', 'iconScale'].includes(key) ? ['template'] : [];
   for (const scope of affected) histories.delete(scope as UndoScope);
   if (affected.length) notify();
 });

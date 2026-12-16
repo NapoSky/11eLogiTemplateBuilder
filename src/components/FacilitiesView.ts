@@ -9,7 +9,9 @@ import type { FacilitiesCatalog, FacilityItem, FacilityRecipe } from '../service
 import { FACILITY_DISCORD_LIMIT, canSupplyByPipeline, emptyFacilityMission, exportFacilityMission, facilityAmount, facilityDiscordChunks, facilityLiquidSupply, facilityStageAmount, facilitySupplyAmount, facilitySupplyTooltip, groupFacilitySupplies, planFacilities } from '../services/facilitiesPlanner';
 import type { FacilityPlan } from '../services/facilitiesPlanner';
 import { FacilitiesWorkspace, loadFacilitiesCatalog } from '../services/facilitiesStorage';
-import { requiredFacilityBuildings } from '../services/facilityRequirements';
+import { facilityResearchRequirements, requiredFacilityBuildings } from '../services/facilityRequirements';
+import { store } from '../store';
+import { isTechConfirmed, TECH_STATUS_LABELS, techStatus, techStatusMessage, type TechStatus } from '../services/techTracking';
 import { confirmDialog } from '../services/confirmDialog';
 import { attachModalMovement } from '../services/modalMovement';
 import { trapDialogFocus, workWindowIcon } from '../services/workWindow';
@@ -33,20 +35,20 @@ export class FacilitiesView {
   private loadError = '';
   private search = '';
   private objectiveGroup: ObjectiveGroup = 'All';
+  private unsubscribeTech?: () => void;
   private activeDialog: 'settings' | 'stock' | 'picker' | null = null;
   private settingsSearch = '';
   private materialGroups: Record<'settings' | 'stock', MaterialGroup> = { settings: 'All', stock: 'All' };
   private allMaterials = false;
   private recipeDetailId = '';
   private requirementsOpen = false;
-  private previewOpen = true;
   private dialogReturnFocus = 'fc-open-settings';
   private generation = 0;
   private rendering = false;
   private titleEdit: { group: object; time: number } | null = null;
   private dialogMovement: ReturnType<typeof attachModalMovement> | null = null;
   private untrapDialog: (() => void) | null = null;
-  private editorPosition: Partial<Record<'settings' | 'stock', { left: number; top: number }>> = {};
+  private dialogPosition: Partial<Record<NonNullable<FacilitiesView['activeDialog']>, { left: number; top: number }>> = {};
   private onHistoryChanged = () => this.updateDialogUndo();
   private tooltip: ReturnType<typeof createStockpileTooltip> | null = null;
   private onClick = (event: Event) => { void this.click(event); };
@@ -102,10 +104,17 @@ export class FacilitiesView {
     window.addEventListener('facilities:open-stock', this.onOpenStock);
     window.addEventListener('facilities:request-state', this.onStateRequest);
     window.addEventListener('undo:changed', this.onHistoryChanged);
+    let displayedTech = store.tech;
+    this.unsubscribeTech = store.subscribe(() => {
+      if (store.tech === displayedTech) return;
+      displayedTech = store.tech;
+      this.render();
+    });
     void this.load();
   }
 
   unmount(): void {
+    this.unsubscribeTech?.();
     this.generation++;
     this.titleEdit = null;
     this.releaseDialog();
@@ -189,6 +198,24 @@ export class FacilitiesView {
     return planFacilities(this.catalog!, this.workspace.mission, this.workspace.profile);
   }
 
+  private recipeTech(item: FacilityItem, recipe: FacilityRecipe): { status: TechStatus; reasons: string[] } {
+    const faction = this.workspace.mission.faction;
+    const product = techStatus(store.tech, item.name, item.factions, faction);
+    if (product === 'inactive' || product === 'different-faction' || store.tech.research[store.tech.faction].simulated) {
+      return { status: product, reasons: [] };
+    }
+    const requirements = facilityResearchRequirements(recipe.source, recipe.category);
+    const reasons = (requirements ?? []).filter(name => techStatus(store.tech, name, [], faction) === 'locked');
+    const status = product === 'locked' || reasons.length ? 'locked' : requirements ? 'unlocked' : 'unknown';
+    if (product !== 'unlocked' && !reasons.length) reasons.push(item.name);
+    if (!requirements) reasons.push(recipe.category ?? recipe.source);
+    return { status, reasons };
+  }
+
+  private hasUnlockedRecipe(item: FacilityItem): boolean {
+    return item.recipes.some(recipe => FACILITY_SOURCES.has(recipe.source) && isTechConfirmed(this.recipeTech(item, recipe).status));
+  }
+
   private withUndo<R>(label: string, action: () => R): R {
     return undoable('facilities', label, {
       canRestore: () => Boolean(this.container && this.catalog),
@@ -227,6 +254,8 @@ export class FacilitiesView {
       }
       const { mission, profile } = this.workspace;
       const plan = this.plan();
+      const techContext = techStatusMessage(store.tech, mission.faction);
+      const reviewSteps = techContext ? plan.steps.filter(step => !isTechConfirmed(this.recipeTech(step.item, step.recipe).status)).length : 0;
       this.publishToolbarState(plan);
       const discord = exportFacilityMission(this.catalog, mission, profile, plan);
       const chunks = facilityDiscordChunks(discord);
@@ -234,7 +263,8 @@ export class FacilitiesView {
         <div class="facilities-content">
           <input id="fc-load-mission" type="file" accept=".json" class="hidden" aria-label="Load facility mission">
           ${this.workspace.warning ? `<p role="status" class="text-sm text-amber-300 mb-4">${html(this.workspace.warning)}</p>` : ''}
-          <div class="fc-workspace ${this.previewOpen ? '' : 'fc-preview-hidden'}">
+          ${techContext ? `<p class="tech-note mb-3" role="status">${techContext}${reviewSteps ? ` · ${reviewSteps} production steps need tech review` : ''}</p>` : ''}
+          <div class="fc-workspace">
             <div class="min-w-0 space-y-4">
               <div class="fc-setup">
               <section class="fc-taskforce" aria-label="Task force">
@@ -258,11 +288,11 @@ export class FacilitiesView {
                 ${!mission.objectives.length ? '<p class="text-xs text-gray-400 py-2">Add an objective to start planning this task force.</p>' : ''}
               </section>
               </div>
-              <div class="fc-plan-controls"><span>Plan includes production inputs and external supplies</span><button id="fc-toggle-preview" type="button" class="${button}" data-fc-action="toggle-preview" aria-expanded="${this.previewOpen}" aria-controls="fc-preview">${this.previewOpen ? 'Hide' : 'Show'} Discord preview</button></div>
+              <p class="fc-plan-note">Plan includes production inputs and external supplies</p>
               ${this.renderRequirements(plan)}
               ${plan.errors.length ? `<section role="alert" class="rounded-lg border border-amber-700 bg-amber-950/20 text-amber-200 p-4 text-sm"><strong>Review this mission</strong><ul class="list-disc pl-5 mt-2 space-y-1">${plan.errors.map(error => `<li>${html(error)}</li>`).join('')}</ul></section>` : this.renderPlan(plan)}
             </div>
-            <aside id="fc-preview" ${this.previewOpen ? '' : 'hidden'} class="fc-preview min-w-0 rounded-lg border border-gray-700 bg-gray-800 overflow-hidden" aria-label="Discord preview">
+            <aside id="fc-preview" class="fc-preview min-w-0 rounded-lg border border-gray-700 bg-gray-800 overflow-hidden" aria-label="Discord preview">
               <h3 class="px-4 py-3 border-b border-gray-700 text-sm">Discord Preview</h3>
               <div class="px-4 py-3 flex flex-wrap items-center gap-2 border-b border-gray-700">
                 <span id="fc-char-count" class="text-xs font-mono ${discord.length > FACILITY_DISCORD_LIMIT ? 'text-red-400 font-bold' : 'text-gray-400'}">${discord.length} / ${FACILITY_DISCORD_LIMIT}</span>
@@ -278,16 +308,16 @@ export class FacilitiesView {
       </div>${this.activeDialog === 'picker' ? this.renderObjectivePicker() : this.activeDialog ? this.renderDialog(plan) : ''}`;
       this.container.querySelector('#fc-scroll')!.scrollTop = scroll;
       const dialog = this.container.querySelector<HTMLDialogElement>('dialog[data-fc-dialog]');
-      if (dialog) {
+      if (dialog && this.activeDialog) {
         if (typeof dialog.showModal === 'function') dialog.showModal();
         else dialog.setAttribute('open', '');
         const list = this.container.querySelector('[data-fc-dialog-list]');
         if (list) list.scrollTop = settingsScroll;
         this.untrapDialog = trapDialogFocus(dialog);
-        if (this.activeDialog === 'settings' || this.activeDialog === 'stock') {
-          this.dialogMovement = attachModalMovement(dialog); this.dialogMovement.refresh();
-          const position = this.editorPosition[this.activeDialog];
-          if (position) this.dialogMovement.placeAt(position.left, position.top);
+        this.dialogMovement = attachModalMovement(dialog); this.dialogMovement.refresh();
+        const position = this.dialogPosition[this.activeDialog];
+        if (position) this.dialogMovement.placeAt(position.left, position.top);
+        if (this.activeDialog !== 'picker') {
           dialog.querySelector<HTMLElement>('[data-modal-move]')?.focus({ preventScroll: true });
           this.updateDialogUndo();
         }
@@ -366,6 +396,7 @@ export class FacilitiesView {
     const query = this.search.trim().toLowerCase();
     const candidates = this.catalog!.items.filter(item => isFacilityObjective(item) &&
       (faction === 'all' || !item.factions.length || item.factions.includes(faction)) &&
+      (!store.tech.enabled || this.hasUnlockedRecipe(item)) &&
       (this.objectiveGroup === 'All' || this.itemGroup(item) === this.objectiveGroup) && this.itemLabel(item).toLowerCase().includes(query))
       .sort((a, b) => a.name.localeCompare(b.name, 'en'));
     return `<p class="text-xs text-gray-400 mb-2" aria-live="polite">${candidates.length} ${candidates.length === 1 ? 'item' : 'items'} · Click an item to add it</p>
@@ -395,7 +426,7 @@ export class FacilitiesView {
   private renderObjectivePicker(): string {
     const selectedFaction = this.workspace.mission.faction;
     return `<dialog id="fc-picker-panel" data-fc-dialog="picker" aria-labelledby="fc-picker-title" class="fc-picker-dialog">
-      <header class="work-titlebar">${workWindowIcon('clipboard')}<div><h3 id="fc-picker-title">Add objective</h3></div><button type="button" id="fc-close-picker" data-fc-action="close-dialog" aria-label="Close item selection">×</button></header>
+      <header id="fc-picker-titlebar" class="work-titlebar modal-titlebar" data-modal-move tabindex="0">${workWindowIcon('clipboard')}<div><h3 id="fc-picker-title">Add objective</h3></div><button type="button" id="fc-close-picker" data-fc-action="close-dialog" aria-label="Close item selection">×</button></header>
       <div class="work-scope fc-picker-scope">
         <label for="fc-search" class="sr-only">Search objectives</label>
         <input id="fc-search" type="search" autofocus value="${html(this.search)}" placeholder="Search vehicles, equipment or materials…" class="${field}">
@@ -515,7 +546,10 @@ export class FacilitiesView {
             ${stale ? `<option value="${html(choice)}" selected>Saved recipe changed — choose again</option>` : ''}
             <option value="" ${!choice ? 'selected' : ''}>Default: ${html(defaultFacilityRecipe(item) ? this.recipeName(defaultFacilityRecipe(item)!) : 'Supply from outside')}</option>
             <option value="supply" ${choice === 'supply' ? 'selected' : ''}>Supply from outside</option>
-            ${item.recipes.map(recipe => `<option value="${html(recipe.id)}" ${recipe.id === choice ? 'selected' : ''}>${html(this.recipeName(recipe))} (${recipe.amount} ${html(item.unit)}/batch)</option>`).join('')}
+            ${item.recipes.map(recipe => {
+              const { status } = this.recipeTech(item, recipe);
+              return `<option value="${html(recipe.id)}" ${recipe.id === choice ? 'selected' : ''}>${html(this.recipeName(recipe))} (${recipe.amount} ${html(item.unit)}/batch)${isTechConfirmed(status) ? '' : ` · ${TECH_STATUS_LABELS[status]}`}</option>`;
+            }).join('')}
           </select>
           <button type="button" id="${html(this.controlId('info', item))}" data-fc-recipe-info="${html(item.id)}" aria-label="Recipe inputs for ${html(item.name)}" aria-expanded="${expanded}" class="w-7 h-7 shrink-0 rounded-full border border-gray-600 text-xs text-blue-300 hover:bg-gray-700 disabled:opacity-30" ${recipe && !piped ? '' : 'disabled'}>i</button>
         </div>
@@ -533,9 +567,9 @@ export class FacilitiesView {
   private releaseDialog(): void {
     const dialog = this.container?.querySelector<HTMLDialogElement>('dialog[data-fc-dialog]');
     const kind = dialog?.dataset.fcDialog;
-    if (dialog && (kind === 'settings' || kind === 'stock')) {
+    if (dialog && (kind === 'settings' || kind === 'stock' || kind === 'picker')) {
       const bounds = dialog.getBoundingClientRect();
-      if (bounds.width > 0) this.editorPosition[kind] = { left: bounds.left, top: bounds.top };
+      if (bounds.width > 0) this.dialogPosition[kind] = { left: bounds.left, top: bounds.top };
     }
     this.dialogMovement?.destroy(); this.dialogMovement = null;
     this.untrapDialog?.(); this.untrapDialog = null;
@@ -583,13 +617,18 @@ export class FacilitiesView {
     <div class="fc-stages"><h3 class="fc-stages-title">Production stages <span>${plan.steps.length} recipes · ${groups.length} stages</span></h3>
     ${groups.map(level => `<section class="rounded-lg border border-gray-700 bg-gray-800 overflow-hidden" data-fc-stage="${level}">
       <h3 class="px-4 py-3 text-sm font-semibold border-b border-gray-700">Stage ${level}</h3>
-      ${plan.steps.filter(step => step.level === level).map(step => `<div class="px-4 py-3 border-b border-gray-700 last:border-b-0" data-fc-step="${html(step.item.id)}">
+      ${plan.steps.filter(step => step.level === level).map(step => {
+        const { status, reasons } = this.recipeTech(step.item, step.recipe);
+        const technology = isTechConfirmed(status) ? '' : `<p class="text-xs text-amber-300">Tech: ${TECH_STATUS_LABELS[status]}${reasons.length ? ` · ${html(reasons.join(', '))}` : ''}</p>`;
+        return `<div class="px-4 py-3 border-b border-gray-700 last:border-b-0" data-fc-step="${html(step.item.id)}">
         <div class="flex items-center gap-2">${this.icon(step.item)}<strong class="text-sm">${this.stageAmount(step.produced, step.item, true)}</strong><span class="ml-auto text-xs text-gray-400 shrink-0">${step.batches} batch${step.batches === 1 ? '' : 'es'}</span></div>
         <div class="flex flex-wrap items-center gap-2 mt-1"><p class="text-xs text-blue-300">${html(this.recipeName(step.recipe))}${step.recipe.power ? ` · ${step.recipe.power} MW` : ''}</p>${this.pipelineButton(step.item)}</div>
+        ${technology}
         <p class="text-xs text-gray-400 mt-1">Inputs: ${step.inputs.map(input => this.stageAmount(input.amount, input.item, false, this.workspace.profile.piped?.includes(input.item.id))).join(' + ') || 'None'}</p>
         ${step.surplus ? `<p class="text-xs text-gray-400 mt-1">${this.stageAmount(step.needed, step.item)} needed · Surplus: ${this.stageAmount(step.surplus, step.item, true)}</p>` : ''}
         ${step.byproducts.length ? `<p class="text-xs text-gray-400 mt-1">Byproducts, not deducted: ${step.byproducts.map(output => this.stageAmount(output.amount, output.item, true)).join(' + ')}</p>` : ''}
-      </div>`).join('')}
+      </div>`;
+      }).join('')}
     </section>`).join('')}
     ${!plan.steps.length ? '<p class="text-sm text-gray-400">Objectives covered by allocated stock or external supplies.</p>' : ''}</div></div>`;
   }
@@ -609,8 +648,10 @@ export class FacilitiesView {
     const target = event.target as HTMLInputElement;
     if (target.id !== 'fc-title') this.titleEdit = null;
     if (target.id === 'fc-search') {
+      const position = target.closest('dialog')?.getBoundingClientRect();
       this.search = target.value;
       this.container!.querySelector('#fc-picker')!.innerHTML = this.renderPicker();
+      if (position) this.dialogMovement?.placeAt(position.left, position.top);
     } else if (target.id === 'fc-settings-search' || target.id === 'fc-stock-search') {
       this.settingsSearch = target.value; this.render();
     } else if (target.id === 'fc-title') {
@@ -714,7 +755,6 @@ export class FacilitiesView {
       this.withUndo('Remove facility objective', () => { this.workspace.mission.objectives.splice(Number(target.dataset.fcRemove), 1); this.save(); }); return;
     }
     switch (target.dataset.fcAction) {
-      case 'toggle-preview': this.previewOpen = !this.previewOpen; this.render(); break;
       case 'toggle-requirements': this.requirementsOpen = !this.requirementsOpen; this.render(); break;
       case 'retry': await this.load(); break;
       case 'toggle-picker':

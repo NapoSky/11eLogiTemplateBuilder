@@ -5,7 +5,18 @@ import { confirmDialog } from '../services/confirmDialog';
 import { attachModalMovement } from '../services/modalMovement';
 import { openWorkDialog, workWindowIcon } from '../services/workWindow';
 import { LOCAL_DATA_EVENT, localSaveFailureCount, latestLocalWrite } from '../services/localData';
+import { showToast } from '../services/toast';
 import { setUndoScope, undoState, undoAction, type UndoScope } from '../services/undo';
+import type { ViewMode } from '../types';
+import { techScreenshotGuide, techTrackingStatus } from './TechHelp';
+
+const WORKSPACE_NAV: Record<ViewMode, { icon: string; label: string }> = {
+  template: { icon: '🎨', label: 'Template' },
+  todolist: { icon: '📋', label: 'Production' },
+  stockpile: { icon: '📦', label: 'Stockpiles' },
+  facilities: { icon: '🏭', label: 'Facilities' },
+  tech: { icon: '🔧', label: 'Tech' },
+};
 
 export class Toolbar {
   private properties = new TemplateProperties();
@@ -18,7 +29,10 @@ export class Toolbar {
   private isExportingPng = false;
   private helpLang: 'en' | 'fr' = 'en';
   private facilityState = { ready: false, stockCount: 0 };
-  private undoScope(): UndoScope { return store.viewMode === 'todolist' ? store.productionWorkspace === 'run' ? `run:${store.productionRunSource}:${store.productionRunProfile}` : 'todolist' : store.viewMode; }
+  private undoScope(): UndoScope {
+    if (store.viewMode === 'todolist' && store.productionWorkspace === 'run') return `run:${store.productionRunSource}:${store.productionRunProfile}`;
+    return store.viewMode;
+  }
   private updateUndoActions = () => {
     const state = undoState(this.undoScope());
     for (const kind of ['undo', 'redo'] as const) {
@@ -76,6 +90,7 @@ export class Toolbar {
       }
       setUndoScope(this.undoScope());
       this.updateUndoActions();
+      this.query('.tech-tracking-status')?.toggleAttribute('hidden', !store.tech.enabled);
     });
 
     // Setup global keyboard shortcuts (once)
@@ -102,14 +117,14 @@ export class Toolbar {
       ? 'bg-blue-600 text-white'
       : 'bg-gray-700 hover:bg-gray-600 text-gray-300';
 
-    const title = isTemplate ? 'Template' : isTodolist ? (isRun ? 'Logi Calculator' : 'MPF Todolist') : isStockpile ? 'Stockpile comparison' : 'Facilities';
-    const description = isTemplate ? 'Build a shared reference · Entire template fitted to your screen' : isTodolist ? (isRun ? 'Plan production and material loading' : 'Prepare the regiment production list and Discord briefing') : isStockpile ? 'Compare exported stocks with your targets · Front excluded from production totals' : 'Plan supplies and production stages for your objectives';
+    const title = isTemplate ? 'Template' : isTodolist ? (isRun ? 'Logi Calculator' : 'MPF Todolist') : isStockpile ? 'Stockpile comparison' : WORKSPACE_NAV[store.viewMode].label;
+    const description = isTemplate ? 'Build a shared reference · Entire template fitted to your screen' : isTodolist ? (isRun ? 'Plan production and material loading' : 'Prepare the regiment production list and Discord briefing') : isStockpile ? 'Compare exported stocks with your targets · Front excluded from production totals' : isFacilities ? 'Plan supplies and production stages for your objectives' : 'Track research for production, stockpiles and facilities';
     this.container.className = `app-toolbar shrink-0 ${this.workspaceContainer ? 'global-toolbar' : ''}`;
     const navigation = `
       <nav class="app-nav" aria-label="Main navigation">
         <a class="app-brand" href="#" aria-label="11e Template Builder"><img src="/logo.png" alt="" width="30" height="30"><span>11e <strong>Template Builder</strong></span></a>
         <div data-mode-tabs class="app-mode-tabs">
-          ${(['template', 'todolist', 'stockpile', 'facilities'] as const).map(mode => `<button id="btn-mode-${mode}" aria-current="${store.viewMode === mode ? 'page' : 'false'}" class="${activeTab(store.viewMode === mode)}"><span aria-hidden="true">${{ template: '🎨', todolist: '📋', stockpile: '📦', facilities: '🏭' }[mode]}</span> ${mode === 'todolist' ? 'Production' : mode === 'stockpile' ? 'Stockpiles' : mode === 'template' ? 'Template' : 'Facilities'}</button>`).join('')}
+          ${Object.entries(WORKSPACE_NAV).map(([mode, { icon, label }]) => `<button id="btn-mode-${mode}" aria-current="${store.viewMode === mode ? 'page' : 'false'}" class="${activeTab(store.viewMode === mode)}"><span aria-hidden="true">${icon}</span> ${label}</button>`).join('')}
         </div>
         <div class="app-utilities"><button id="btn-local-data" type="button" class="app-help" aria-haspopup="dialog">Settings &amp; data</button><button id="btn-help" class="app-help" title="Help & Shortcuts (?)">? <span>Help & shortcuts</span></button></div>
       </nav>
@@ -117,7 +132,7 @@ export class Toolbar {
     const workspace = `
       <div class="workspace-header">
         <div class="workspace-heading"><h1>${title}</h1><p>${description}</p></div>
-        <div class="document-actions"><div class="undo-actions" role="group" aria-label="Workspace history"><button id="btn-undo" type="button" disabled>↶ Undo</button><button id="btn-redo" type="button" disabled>↷ Redo</button></div>${isFacilities ? `
+        <div class="document-actions">${isTemplate ? '' : techTrackingStatus(store.tech.enabled)}<div class="undo-actions" role="group" aria-label="Workspace history"><button id="btn-undo" type="button" disabled>↶ Undo</button><button id="btn-redo" type="button" disabled>↷ Redo</button></div>${isFacilities ? `
           <div class="fc-configuration-actions" role="group" aria-label="Plan configuration">
             <button id="fc-open-settings" type="button" class="px-3 py-1.5" aria-haspopup="dialog" aria-controls="fc-settings" disabled>Facility Settings</button>
             <button id="fc-open-stock" type="button" class="px-3 py-1.5" aria-haspopup="dialog" aria-controls="fc-stock" title="Stock allocated to this task force, deducted before production" disabled>Available Stock</button>
@@ -226,7 +241,7 @@ export class Toolbar {
           </div><button type="button" id="btn-close-help" aria-label="Close help">×</button></div>
         </header>
         <nav class="work-scope help-topics" aria-label="Help topics">
-          ${(['template', 'todolist', 'stockpile', 'facilities'] as const).map(topic => `<button type="button" data-help-topic="${topic}" aria-pressed="${this.helpTopic === topic}">${topic === 'template' ? '🎨 Template' : topic === 'todolist' ? '📋 Production' : topic === 'stockpile' ? '📦 Stockpiles' : '🏭 Facilities'}</button>`).join('')}
+          ${Object.entries(WORKSPACE_NAV).map(([topic, { icon, label }]) => `<button type="button" data-help-topic="${topic}" aria-pressed="${this.helpTopic === topic}"><span aria-hidden="true">${icon}</span> ${label}</button>`).join('')}
         </nav>
         <div class="help-work-body"><section id="help-body" class="help-guide" aria-label="Workspace guide">${this.renderHelpBody()}</section><aside id="help-shortcuts" class="help-reference" aria-label="Keyboard shortcuts"></aside></div>
         <footer class="work-footer help-footer"><span>11eRC-FL Template Builder v3.0</span><a href="https://github.com/NapoSky/11eLogiTemplateBuilder" target="_blank" rel="noopener noreferrer" id="help-github">Contribute on GitHub ↗</a><button type="button" id="btn-help-done" class="work-primary">Done</button></footer>
@@ -275,6 +290,20 @@ export class Toolbar {
         <p class="text-xs text-gray-400 mt-2">${fr ? 'Settings & data affiche vos documents sauvegardés et permet de désactiver séparément les confirmations Clear dans ce navigateur. Vous pouvez aussi cocher « Don’t ask again for this action » en confirmant un nettoyage. L’historique Undo est propre à chaque espace et disparaît au rechargement.' : 'Settings & data shows your saved work and lets you turn off individual Clear confirmations in this browser. You can also select “Don’t ask again for this action” when confirming a clear. Each workspace has its own Undo history, cleared on reload.'}</p>
       </div>
     `;
+
+    if (this.helpTopic === 'tech') {
+      return `<div class="space-y-3 text-sm"><h3 class="font-semibold">🔧 Tech</h3>
+        <p>${fr ? 'Sélectionnez une faction dans Tech. Vous pouvez activer ou désactiver le suivi dans Tech et dans Settings &amp; data. La progression de chaque faction est sauvegardée dans ce navigateur.' : 'Select a faction in Tech. You can turn tracking on or off in Tech and in Settings &amp; data. Research progress for each faction is saved in this browser.'}</p>
+        <aside class="space-y-2 rounded border border-amber-800/60 bg-amber-950/20 px-3 py-2 text-xs text-amber-300" aria-labelledby="tech-filter-help-title">
+          <h4 id="tech-filter-help-title" class="font-semibold">${fr ? 'Activer le suivi Tech filtre aussi les autres menus' : 'Turning on Tech tracking filters other workspaces'}</h4>
+          <p><strong>Production.</strong> ${fr ? 'Le catalogue propose les articles débloqués. Les commandes verrouillées sont exclues de l’aperçu Discord et des exports.' : 'The catalogue shows unlocked items. Locked orders are excluded from the Discord preview and exports.'}</p>
+          <p><strong>Stockpiles.</strong> ${fr ? 'Production needs et Transport planning masquent les articles verrouillés. Generate Todolist et le réapprovisionnement de Prepare transport s’appuient sur les objectifs débloqués.' : 'Production needs and Transport planning hide locked items. Generate Todolist and replenishment in Prepare transport use unlocked targets.'}</p>
+          <p><strong>Facilities.</strong> ${fr ? 'Add objective propose les objectifs débloqués.' : 'Add objective shows unlocked objectives.'}</p>
+        </aside>
+        <p>${fr ? 'Chargez des captures par fichier, Ctrl+V ou Win+V. Appliquez en une fois les déblocages détectés sur les lignes terminées et dans les notifications. Utilisez Unlock ou Lock dans Research pour corriger un état manuellement.' : 'Load screenshots from files, Ctrl+V or Win+V. Apply the detected unlocks from completed rows and notifications together. Use Unlock or Lock in Research to change an item manually.'}</p>
+        ${techScreenshotGuide({ collapsible: false, language: this.helpLang })}
+        <p>${fr ? 'Unlock all simule une recherche complète. Clear rétablit le socle de départ des deux factions. Undo restaure leur progression et leurs simulations.' : 'Unlock all simulates full research. Clear restores starting tech for both factions. Undo restores their progress and simulations.'}</p></div>`;
+    }
 
     if (this.helpTopic === 'facilities') {
       return `<div class="space-y-3 text-sm"><h3 class="font-semibold text-gray-200">🏭 Facilities</h3>
@@ -378,18 +407,10 @@ export class Toolbar {
     if (!this.container) return;
 
     // Mode toggle
-    this.query('#btn-mode-template')?.addEventListener('click', () => {
-      store.setViewMode('template');
-    });
-    this.query('#btn-mode-todolist')?.addEventListener('click', () => {
-      store.setViewMode('todolist');
-    });
-    this.query('#btn-mode-stockpile')?.addEventListener('click', () => {
-      store.setViewMode('stockpile');
-    });
-    this.query('#btn-mode-facilities')?.addEventListener('click', () => {
-      store.setViewMode('facilities');
-    });
+    (Object.keys(WORKSPACE_NAV) as ViewMode[]).forEach(mode => this.query(`#btn-mode-${mode}`)?.addEventListener('click', () => {
+      store.setViewMode(mode);
+      this.query<HTMLButtonElement>(`#btn-mode-${mode}`)?.focus();
+    }));
 
     const selectWorkspace = (target: 'todolist' | 'run') => {
       store.setProductionWorkspace(target);
@@ -494,6 +515,13 @@ export class Toolbar {
     this.query('#btn-clear')?.addEventListener('click', async () => {
       if (store.viewMode === 'facilities') {
         window.dispatchEvent(new CustomEvent('facilities:clear-mission'));
+      } else if (store.viewMode === 'tech') {
+        const confirmed = await confirmDialog('Clear recorded research and end simulations for both factions?', {
+          title: 'Clear tech research', confirmLabel: 'Clear', variant: 'danger', clearAction: 'tech-research',
+        });
+        if (confirmed && store.viewMode === 'tech' && !store.clearTech()) {
+          showToast('Could not clear Tech research. Please try again.', { type: 'error' });
+        }
       } else if (store.viewMode === 'todolist') {
         const isRun = store.productionWorkspace === 'run';
         const source = store.productionRunSource;

@@ -1,6 +1,8 @@
 import { latestLocalWrite, readLocalData, removeLocalValue, writeLocalValue } from '../services/localData';
 import { LocalDataPanel } from '../components/LocalDataPanel';
 import { CLEAR_CONFIRMATIONS_KEY, isClearConfirmationSkipped } from '../services/clearConfirmations';
+import { TECH_STORAGE_KEY } from '../services/techTracking';
+import { store } from '../store';
 const panel = new LocalDataPanel();
 beforeAll(() => panel.mount());
 afterEach(() => { document.querySelector<HTMLDialogElement>('.local-data-dialog')?.dispatchEvent(new Event('cancel', { cancelable: true })); document.body.innerHTML = ''; });
@@ -83,7 +85,7 @@ test('settings default to asking and let each clear be skipped and restored acro
   window.dispatchEvent(new Event('local-data:open'));
   expect(document.querySelector('#local-data-title')!.textContent).toBe('Settings & data');
   const inputs = [...document.querySelectorAll<HTMLInputElement>('[data-clear-confirmation]')];
-  expect(inputs).toHaveLength(9);
+  expect(inputs).toHaveLength(10);
   expect(inputs.every(input => input.checked)).toBe(true);
   const mpf = document.querySelector<HTMLInputElement>('[data-clear-confirmation="mpf-todolist"]')!;
   mpf.click();
@@ -97,11 +99,45 @@ test('settings default to asking and let each clear be skipped and restored acro
   expect(isClearConfirmationSkipped('mpf-todolist')).toBe(false);
 });
 
+test('settings and the shared Tech tracking preference stay in sync without saved research', () => {
+  store.restoreTech(null);
+  window.dispatchEvent(new Event('local-data:open'));
+  const status = document.querySelector('[data-tech-tracking-status]')!;
+  const toggle = document.querySelector<HTMLInputElement>('#local-data-tech-tracking')!;
+  const error = document.querySelector<HTMLElement>('[data-tech-tracking-error]')!;
+  const setItem = localStorage.setItem as jest.Mock;
+  const write = setItem.getMockImplementation()!;
+  try {
+    expect(status.textContent).toBe('Off');
+    expect(toggle.checked).toBe(false);
+    setItem.mockImplementation((key, value) => {
+      if (key === TECH_STORAGE_KEY) throw new Error('Quota');
+      write(key, value);
+    });
+    toggle.click();
+    expect(store.tech.enabled).toBe(false);
+    expect(toggle.checked).toBe(false);
+    expect(error.hidden).toBe(false);
+    setItem.mockImplementation(write);
+    toggle.click();
+    expect(store.tech.enabled).toBe(true);
+    expect(toggle.checked).toBe(true);
+    expect(status.textContent).toBe('On');
+    expect(error.hidden).toBe(true);
+    store.setTechTracking(false);
+    expect(status.textContent).toBe('Off');
+    expect(toggle.checked).toBe(false);
+  } finally {
+    setItem.mockImplementation(write);
+    store.restoreTech(null);
+  }
+});
+
 test('settings track other-tab changes and report a failed save without displaying an unsaved preference', () => {
   window.dispatchEvent(new Event('local-data:open'));
   const mpf = document.querySelector<HTMLInputElement>('[data-clear-confirmation="mpf-todolist"]')!;
   localStorage.setItem(CLEAR_CONFIRMATIONS_KEY, '["mpf-todolist"]');
-  window.dispatchEvent(new Event('storage'));
+  window.dispatchEvent(new StorageEvent('storage', { key: CLEAR_CONFIRMATIONS_KEY }));
   expect(mpf.checked).toBe(false);
   (localStorage.setItem as jest.Mock).mockImplementationOnce(() => { throw new Error('Quota'); });
   mpf.click();

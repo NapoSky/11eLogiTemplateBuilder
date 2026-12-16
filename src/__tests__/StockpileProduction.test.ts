@@ -95,8 +95,31 @@ describe('Stockpile production tabs', () => {
 
   afterEach(() => {
     view.unmount(); host.remove(); document.body.innerHTML = '';
+    store.restoreTech(null);
     store.setItemData([]); store.setIcons([]); store.setMpfData([]);
     store.setProductionWorkspace('todolist'); store.setViewMode('template');
+  });
+
+  test('applies Tech tracking to comparison and generation while keeping the Backline section', async () => {
+    document.querySelector<HTMLElement>('#close-shortage-modal')!.click();
+    window.dispatchEvent(new Event('stockpile:set-tpl-official-colonial'));
+    await flush();
+    host.querySelector<HTMLButtonElement>('#btn-generate-todolist')!.click();
+    store.setTechFaction('colonial');
+    store.setTechTracking(true);
+    expect(raw()).toContain('Argenti r.II Rifle');
+    tab('factory').click();
+    expect(raw()).toContain('Barbed Wire');
+    expect(raw()).toContain('Radio');
+    expect(raw()).not.toContain('Tripod');
+    expect(document.querySelector('#shortage-titlebar .tech-tracking-status')?.textContent).toContain('Tech Tracking activated');
+    expect(document.querySelector('.generate-work-side')!.textContent).not.toContain('Waiting for tech');
+    expect(document.querySelector('.generate-work-side')!.textContent).toContain('Other needs');
+    expect(document.querySelector('.generate-work-side')!.textContent).toContain('Available in Backline');
+    expect(host.querySelector('.stockpile-results')?.textContent).not.toContain('Tripod');
+    store.recordTechObservations('colonial', [{ name: 'Tripod', status: 'unlocked' }]);
+    expect(raw()).toContain('Tripod');
+    expect(host.querySelector('.stockpile-results')?.textContent).toContain('Tripod');
   });
 
   test('shows header subtabs and keeps Discord categories, titles and copies independent', async () => {

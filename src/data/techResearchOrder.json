@@ -1,0 +1,137 @@
+{
+  "warden": {
+    "vehicles": [
+      ["Kivela Power Wheel 80-1", "Dunne Responder 3e", "Swallowtail 988/127-2", "Duncan's Coin 14.5mm"],
+      ["O'Brien V.110", "O'Brien V.190 Knave"],
+      ["Drummond 100a", "O'Brien V.101 Freeman", "Drummond Spitfire 100d"],
+      ["Niska Mk. I Gun Motor Carriage", "Dunne Caravaner 2f"],
+      [
+        "Mulloy LPC", "Balfour Wolfhound 40mm", "King Spire Mk. I", "Luminary Mk. VI Emissary",
+        "Luminary Mk. IV Herald"
+      ],
+      [
+        "Collins Cannon 68mm", "BMS Black Bolt", "O'Brien V.200 Squire", "BMS - Scrap Hauler",
+        "Luminary Mk. II Harbinger", "Sharkey-Devitt Birdeater Mk. I", "74b-1 Ronan Gunship", "Hodari",
+        "Rinnspeir Reefward Patrol Boat"
+      ],
+      [
+        "Devitt Mk. III", "Blacksteele", "BMS - Longhook", "BMS - Bowhead", "BMS - Bluefin",
+        "BMS - Fabricator", "Niska-Rycker Mk. IX Skycaller", "Mercy", "Tulka I1.9 White Raven",
+        "Tümmler by VAC"
+      ],
+      ["Balfour Falconer 250mm", "Niska Mk. II Blinder", "M925 Austringer Man-O-War"],
+      ["Callahan", "Nakki", "Tulka S2 Wyvern"],
+      ["Gallagher Brigand Mk. I", "Gallagher Outlaw Mk. II", "Balfour Rampart 68mm"],
+      ["Silverhand - Mk. IV", "Noble Widow MK. XIV", "Noble Firebrand Mk. XVII", "King Jester Mk. I-1"],
+      ["Flood Mk. I", "Cullen Predator Mk. III", "Rinnspeir Mk. I Zealot"],
+      ["Tulka P4 Welkinrive"]
+    ],
+    "equipment": [
+      [
+        "Construction Equipment", "Concrete Mixer", "Buckhorn CCQ-18", "No.2B Hawthorne",
+        "Gunner's Breastplate", "Physician's Jacket", "Officer's Regalia", "Tank Trap", "Field Bridge"
+      ],
+      [
+        "The Hangman 757", "Leary Snare Trap 20", "Cascadier 873", "PT-815 Smoke Grenade", "Caoivish Parka",
+        "Sapper Gear", "Sampo Auto-Rifle 77", "Gas Mask", "Green Ash Grenade", "Malone Ratcatcher MK.1",
+        "Clancy Cinder M3"
+      ],
+      [
+        "Fiddler Submachine Gun Model 868", "Binoculars", "Cremari Mortar", "Radio Backpack", "Blakerow 871",
+        "Wind Sock", "Gate (Tier 2)", "Wall (Tier 2)"
+      ],
+      [
+        "Neville Anti-Tank Rifle", "Leary AA-70 Bolas", "Alligator Charge", "BF5 White Ash Flask Grenade",
+        "The Ospreay", "Sledge Hammer", "No.4 The Pillory Scattergun", "No.1 \"The Liar\" Submachine Gun",
+        "Machine Gun Pillbox", "Prepared Minefield", "Dragon's Teeth"
+      ],
+      [
+        "Tier 2 Facilities", "120mm", "Cutler Foebreaker", "Storm Cannon", "SC-3 Aerial Interceptor Array",
+        "Huber Lariat 120mm", "Cutler Launcher 4", "Outrider's Mantle", "Aviator's Raiment",
+        "Paratrooper's Ruck", "Offshore Platform", "Anti-Tank Rifle Pillbox"
+      ],
+      [
+        "Cometa T2-9", "Underground Fortress", "Intelligence Center", "Weather Station", "Listening Kit",
+        "Air Raid Siren", "Dry Dock", "Navy Pier", "E680-S Rudder Lock Minefield", "Physic's Cuirass"
+      ],
+      [
+        "Carnyx Anti-Tank Rocket Launcher", "Infantry Battledress", "Padded Boiler Suit", "Gentleman's Peacoat",
+        "Manticore Mortar", "Gate (Tier 3)", "Wall (Tier 3)", "Infantry Support Gun Pillbox"
+      ],
+      ["Malone MK.2", "Willow's Bane Model 845", "Mounted Bonesaw MK.3"],
+      ["Aalto Storm Rifle 24", "Leary Shellbore 68mm", "Havoc Charge", "Havoc Charge Detonator"],
+      [
+        "Tier 3 Facilities", "Bonesaw MK.3", "Huber Exalt 150mm", "Cloudrunner's Vesture",
+        "Booker Storm Rifle Model 838"
+      ],
+      [
+        "Booker Greyhound Model 910", "228 Satterley Heavy Storm Rifle", "Huber Starbreaker 94.5mm",
+        "Clancy-Raca M4", "300mm"
+      ]
+    ]
+  },
+  "colonial": {
+    "vehicles": [
+      ["03MM \"Caster\"", "R-12 - \"Salus\" Ambulance", "G40 \"Sagittarii\"", "GA6 \"Cestus\""],
+      ["T3 \"Xiphos\"", "T12 \"Actaeon\" Tankette"],
+      ["UV-05a \"Argonaut\"", "T8 \"Gemini\"", "UV-24 \"Icarus\""],
+      ["HH-a \"Javelin\"", "T5 \"Percutio\"", "R-15 - \"Chariot\"", "Type B - \"Lucian\""],
+      [
+        "AB-11 \"Doru\"", "120-68 \"Koronides\" Field Gun", "T20 \"Ixion\" Tankette",
+        "A51 Venti \"Daedalus\"", "A59 Venti \"Perdix\""
+      ],
+      [
+        "AA-2 \"Battering Ram\"", "BMS Black Bolt", "BMS - Scrap Hauler", "Toxot-902 \"Blind Silver\"",
+        "HA-1 \"Sagaris\"", "Type C - \"Charon\""
+      ],
+      [
+        "H-5 \"Hatchet\"", "Conqueror", "BMS - Longhook", "BMS - Bowhead", "BMS - Bluefin",
+        "BMS - Fabricator", "R-17 \"Retiarius\" Skirmisher", "Poseidon"
+      ],
+      ["30-250 \"Tisiphone\" Field Cannon", "HH-d \"Peltast\"", "H-10 \"Pelekys\"", "Mergo-4 \"Myrmidon\""],
+      ["Titan", "AC-b \"Trident\"", "H-19 \"Vulcan\""],
+      ["85K-b \"Falchion\"", "85K-a \"Spatha\"", "HC-7 \"Ballista\""],
+      [
+        "86K-a \"Bardiche\"", "HC-2 \"Scorpion\"", "90T-v \"Nemesis\"", "40-45 \"Smelter\"",
+        "40-250 \"Alekto\" Heavy Cannon"
+      ],
+      ["Lance-36", "O-75b \"Ares\"", "V-5b Pegasus"],
+      ["V-1 Tzykalia"]
+    ],
+    "equipment": [
+      [
+        "Construction Equipment", "Concrete Mixer", "Buckhorn CCQ-18", "KRR2-790 Omen",
+        "\"The Pitch Gun\" mc.V", "Lamentum mm.IV", "Velian Flak Vest", "Officialis' Attire", "Tank Trap"
+      ],
+      [
+        "DAE 1b-2 \"Serra\"", "PT-815 Smoke Grenade", "Legionary's Oilcoat", "Heavy Topcoat",
+        "Fabri Rucksack", "Catena rt.IV Auto-Rifle", "Gas Mask", "Green Ash Grenade", "Field Bridge"
+      ],
+      [
+        "\"Lionclaw\" mc.VIII", "Binoculars", "Cremari Mortar", "Radio Backpack", "Fuscina pi.I", "Wind Sock",
+        "Gate (Tier 2)", "Wall (Tier 2)"
+      ],
+      [
+        "\"Typhon\" ra.XII", "DAE 5b \"Zeal\"", "Hydra's Whisper", "Ignifist 30", "Sledge Hammer",
+        "KRF1-750 Dragonfly", "Mounted Fissura gd.I", "Machine Gun Pillbox", "Prepared Minefield", "Dragon's Teeth"
+      ],
+      [
+        "Tier 2 Facilities", "120mm", "Daucus isg.III", "Storm Cannon", "SC-3 Aerial Interceptor Array",
+        "DAE 3b-2 \"Hades' Net\"", "KLG901-2 Lunaire F", "Recon Camo", "Lodesman's Lorica",
+        "Paratrooper's Ruck", "Offshore Platform", "Anti-Tank Rifle Pillbox"
+      ],
+      [
+        "Cometa T2-9", "Underground Fortress", "Intelligence Center", "Weather Station", "Listening Kit",
+        "Air Raid Siren", "Dry Dock", "Navy Pier", "E680-S Rudder Lock Minefield"
+      ],
+      [
+        "Venom c.II 35", "Grenadier's Baldric", "Tankman's Coveralls", "Remex Garb", "Gate (Tier 3)",
+        "Wall (Tier 3)", "Infantry Support Gun Pillbox"
+      ],
+      ["KRN886-127 Gast Machine Gun", "\"Molten Wind\" v.II Flame Torch"],
+      ["\"Dusk\" ce.III", "DAE 1o-3 \"Polybolos\"", "Havoc Charge", "Havoc Charge Detonator"],
+      ["Tier 3 Facilities", "Bane 45", "50-500 \"Thunderbolt\" Cannon", "Auster's Harness", "Catara mo.II"],
+      ["\"Dawn\" Ve.II", "Volta r.I Repeater", "DAE 2a-1 \"Ruptura\"", "KRR3-792 Auger", "300mm"]
+    ]
+  }
+}

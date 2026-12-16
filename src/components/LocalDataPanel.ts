@@ -1,5 +1,7 @@
+import { store } from '../store';
 import { LOCAL_DATA_EVENT, readLocalData, type LocalDataRow } from '../services/localData';
 import { CLEAR_CONFIRMATIONS, isClearConfirmationSkipped, setClearConfirmationSkipped } from '../services/clearConfirmations';
+import { TECH_STORAGE_KEY } from '../services/techTracking';
 const html = (value: string) => value.replace(/[&<>"']/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[character]!));
 const fullDate = (value: string) => new Date(value).toLocaleString('en-GB', { year: 'numeric', month: 'short', day: '2-digit', hour: '2-digit', minute: '2-digit' });
 const workspaces = [
@@ -7,11 +9,13 @@ const workspaces = [
   { name: 'Production', icon: '📋', keys: ['todolist', 'productionRun'] },
   { name: 'Stockpiles', icon: '📦', keys: ['stockpile_csv_entries', 'stockpile_tpl_file'] },
   { name: 'Facilities', icon: '🏭', keys: ['facilitiesMission.v1', 'facilitiesProfile.v1'] },
+  { name: 'Tech', icon: '🔧', keys: [TECH_STORAGE_KEY] },
 ];
 const problem = (row: LocalDataRow) => ['Needs review', 'Save failed', 'Unavailable'].includes(row.state);
 const labels: Record<string, string> = {
   template: '', todolist: 'MPF Todolist', productionRun: 'Logi Calculator', stockpile_csv_entries: '',
   stockpile_tpl_file: 'Comparison template', 'facilitiesMission.v1': 'Task force', 'facilitiesProfile.v1': 'Facility profile',
+  [TECH_STORAGE_KEY]: 'Research progress',
 };
 let sharedPanel: LocalDataPanel | null = null;
 export function openLocalDataPanel(): void {
@@ -25,9 +29,17 @@ export class LocalDataPanel {
     window.addEventListener('local-data:open', () => this.open());
     window.addEventListener(LOCAL_DATA_EVENT, () => this.refresh());
     window.addEventListener('storage', () => this.refresh());
+    store.subscribe(() => this.refreshTech());
+  }
+  private refreshTech(): void {
+    if (!this.dialog) return;
+    const enabled = store.tech.enabled;
+    this.dialog.querySelector<HTMLInputElement>('#local-data-tech-tracking')!.checked = enabled;
+    this.dialog.querySelector('[data-tech-tracking-status]')!.textContent = enabled ? 'On' : 'Off';
   }
   private refresh(): void {
     if (!this.dialog) return;
+    this.refreshTech();
     this.dialog.querySelectorAll<HTMLInputElement>('[data-clear-confirmation]').forEach(input => {
       const action = CLEAR_CONFIRMATIONS.find(action => action.id === input.dataset.clearConfirmation);
       if (action) input.checked = !isClearConfirmationSkipped(action.id);
@@ -77,6 +89,16 @@ export class LocalDataPanel {
     dialog.innerHTML = `<header class="ui-confirm-header"><h2 id="local-data-title">Settings &amp; data</h2><button type="button" data-local-close aria-label="Close settings and data">×</button></header>
       <p class="local-data-explanation">Stored in this browser on this device.</p>
       <div class="local-data-content">
+        <div class="local-data-tech-setting">
+          <label class="local-data-tech-status" for="local-data-tech-tracking">Tech tracking
+            <span class="local-data-tech-control">
+              <strong data-tech-tracking-status aria-hidden="true"></strong>
+              <input id="local-data-tech-tracking" type="checkbox" role="switch" aria-label="Tech tracking" aria-describedby="local-data-tech-help">
+            </span>
+          </label>
+          <p id="local-data-tech-help">Filters Production, Stockpiles and Facilities using your tracked unlocks.</p>
+          <p data-tech-tracking-error role="alert" hidden>Could not save Tech tracking. Please try again.</p>
+        </div>
         <section class="clear-confirmation-settings" aria-labelledby="clear-confirmations-title">
           <h3 id="clear-confirmations-title">Clear confirmations</h3>
           <p>Ask before clearing the selected actions. Uncheck an action to clear it immediately. Undo remains available until you reload.</p>
@@ -89,6 +111,12 @@ export class LocalDataPanel {
       <footer class="local-data-footer"><span data-local-notes></span><button type="button" data-local-close>Done</button></footer>`;
     dialog.addEventListener('change', event => {
       const input = event.target as HTMLInputElement;
+      if (input.id === 'local-data-tech-tracking') {
+        const saved = store.setTechTracking(input.checked);
+        dialog.querySelector<HTMLElement>('[data-tech-tracking-error]')!.hidden = saved;
+        this.refreshTech();
+        return;
+      }
       const action = CLEAR_CONFIRMATIONS.find(action => action.id === input.dataset.clearConfirmation);
       if (!action) return;
       const saved = setClearConfirmationSkipped(action.id, !input.checked);

@@ -11,6 +11,7 @@ export const CLEAR_CONFIRMATIONS = [
   { id: 'facility-mission', label: 'Facility mission', detail: 'Clear the mission and its allocated stock.' },
   { id: 'facility-stock', label: 'Facility allocated stock', detail: 'Clear every allocated quantity, including filtered items.' },
   { id: 'facility-recipes', label: 'Facility recipes', detail: 'Reset all recipe choices to defaults.' },
+  { id: 'tech-research', label: 'Tech research', detail: 'Clear recorded research and end simulations for both factions.' },
 ] as const;
 export type ClearConfirmation = typeof CLEAR_CONFIRMATIONS[number]['id'];
 
