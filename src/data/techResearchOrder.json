@@ -46,7 +46,7 @@
         "Machine Gun Pillbox", "Prepared Minefield", "Dragon's Teeth"
       ],
       [
-        "Tier 2 Facilities", "120mm", "Cutler Foebreaker", "Storm Cannon", "SC-3 Aerial Interceptor Array",
+        "Tier 2 Facilities", "Cutler Foebreaker", "Storm Cannon", "SC-3 Aerial Interceptor Array",
         "Huber Lariat 120mm", "Cutler Launcher 4", "Outrider's Mantle", "Aviator's Raiment",
         "Paratrooper's Ruck", "Offshore Platform", "Anti-Tank Rifle Pillbox"
       ],
@@ -66,7 +66,7 @@
       ],
       [
         "Booker Greyhound Model 910", "228 Satterley Heavy Storm Rifle", "Huber Starbreaker 94.5mm",
-        "Clancy-Raca M4", "300mm"
+        "Clancy-Raca M4"
       ]
     ]
   },
@@ -116,7 +116,7 @@
         "KRF1-750 Dragonfly", "Mounted Fissura gd.I", "Machine Gun Pillbox", "Prepared Minefield", "Dragon's Teeth"
       ],
       [
-        "Tier 2 Facilities", "120mm", "Daucus isg.III", "Storm Cannon", "SC-3 Aerial Interceptor Array",
+        "Tier 2 Facilities", "Daucus isg.III", "Storm Cannon", "SC-3 Aerial Interceptor Array",
         "DAE 3b-2 \"Hades' Net\"", "KLG901-2 Lunaire F", "Recon Camo", "Lodesman's Lorica",
         "Paratrooper's Ruck", "Offshore Platform", "Anti-Tank Rifle Pillbox"
       ],
@@ -131,7 +131,7 @@
       ["KRN886-127 Gast Machine Gun", "\"Molten Wind\" v.II Flame Torch"],
       ["\"Dusk\" ce.III", "DAE 1o-3 \"Polybolos\"", "Havoc Charge", "Havoc Charge Detonator"],
       ["Tier 3 Facilities", "Bane 45", "50-500 \"Thunderbolt\" Cannon", "Auster's Harness", "Catara mo.II"],
-      ["\"Dawn\" Ve.II", "Volta r.I Repeater", "DAE 2a-1 \"Ruptura\"", "KRR3-792 Auger", "300mm"]
+      ["\"Dawn\" Ve.II", "Volta r.I Repeater", "DAE 2a-1 \"Ruptura\"", "KRR3-792 Auger"]
     ]
   }
 }

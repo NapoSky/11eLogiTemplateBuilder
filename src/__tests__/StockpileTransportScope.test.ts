@@ -130,21 +130,27 @@ describe('Stockpile transport scope with real item metadata', () => {
   });
 
   test('protects existing physical cargo while limiting automatic shortages to unlocked targets', async () => {
+    store.sections.push(itemSection('Locked equipment', { 'Cremari Mortar': 10 }));
+    const stock = snapshots().map(snapshot => snapshot.role === 'backline'
+      ? { ...snapshot, items: { ...snapshot.items, 'Cremari Mortar (Crate)': 15 } } : snapshot);
+    localStorage.setItem('stockpile_csv_entries', JSON.stringify(stock));
     store.setTechFaction('warden');
     store.setTechTracking(true);
     try {
       await open();
-      expect(targetCell('120mm')).toBeUndefined();
+      expect(targetCell('120mm')?.textContent).toBe('20');
+      expect(targetCell('Cremari Mortar')).toBeUndefined();
       click('#btn-prepare-transport');
       expect(document.querySelector('#transport-titlebar .tech-tracking-status')?.textContent).toContain('Tech Tracking activated');
       expect(document.querySelector('#transport-tech-filter')).toBeNull();
-      expect(document.querySelector('#transport-cargo-rows')!.textContent).toContain('120mm');
-      click('#transport-auto-fill-gap');
-      expect(document.querySelector<HTMLTextAreaElement>('#transport-preview')!.value).not.toContain('20 120mm');
-      store.recordTechObservations('warden', [{ name: 'Tier 2 Facilities', status: 'unlocked' }]);
-      expect(targetCell('120mm')?.textContent).toBe('20');
+      expect(document.querySelector('#transport-cargo-rows')!.textContent).toContain('Cremari Mortar');
       click('#transport-auto-fill-gap');
       expect(document.querySelector<HTMLTextAreaElement>('#transport-preview')!.value).toContain('20 120mm');
+      expect(document.querySelector<HTMLTextAreaElement>('#transport-preview')!.value).not.toContain('Cremari Mortar');
+      store.recordTechObservations('warden', [{ name: 'Cremari Mortar', status: 'unlocked' }]);
+      expect(targetCell('Cremari Mortar')?.textContent).toBe('10');
+      click('#transport-auto-fill-gap');
+      expect(document.querySelector<HTMLTextAreaElement>('#transport-preview')!.value).toContain('10 Cremari Mortar');
       click('#transport-auto-fill-all');
       expect(document.querySelector<HTMLTextAreaElement>('#transport-preview')!.value).toContain('20 150mm');
     } finally { store.restoreTech(null); }

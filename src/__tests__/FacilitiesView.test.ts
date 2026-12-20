@@ -50,6 +50,21 @@ test('opens its own objectives, collapsed settings and preview without legacy co
   expect(container.querySelector('#fc-requirements')).toBeNull();
 });
 
+test('requires Tier 2 to plan a facility ammunition recipe even when the item has starting tech', () => {
+  const shell = catalog.items.find(item => item.name === '120mm')!;
+  const entry = () => container.querySelector(`[data-fc-add-item="${shell.id}"]`);
+  store.restoreTech(null);
+  try {
+    store.setTechTracking(true);
+    expect(store.itemTechStatus(shell.name)).toBe('unlocked');
+    openPicker();
+    input('#fc-search', '120mm', 'input');
+    expect(entry()).toBeNull();
+    store.recordTechObservations('warden', [{ name: 'Tier 2 Facilities', status: 'unlocked' }]);
+    expect(entry()).not.toBeNull();
+  } finally { store.restoreTech(null); }
+});
+
 test('Required facilities starts collapsed, keeps its open state during edits and follows remaining production without changing Discord', () => {
   addItem(catalog.items.find(item => item.name === 'Callahan')!.id);
   const briefing = container.querySelector<HTMLElement>('#fc-discord')!.dataset.raw;

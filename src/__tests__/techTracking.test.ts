@@ -19,7 +19,8 @@ const timestamp = '2026-12-16T12:00:00Z';
 describe('Research reference order', () => {
   it('uses the selected faction and branch and leaves items without evidence unplaced', () => {
     expect(researchRank('No.2B Hawthorne', 'warden', 'equipment')).toBeLessThan(researchRank('Huber Lariat 120mm', 'warden', 'equipment')!);
-    expect(researchRank('Tier 2 Facilities', 'colonial', 'equipment')).toBe(researchRank('120mm', 'colonial', 'equipment'));
+    expect(researchRank('120mm', 'colonial', 'equipment')).toBeUndefined();
+    expect(researchRank('300mm', 'warden', 'equipment')).toBeUndefined();
     expect(researchRank('Tier 3 Facilities', 'colonial', 'equipment')).toBeGreaterThan(researchRank('Tier 2 Facilities', 'colonial', 'equipment')!);
     expect(researchRank('BMS Black Bolt', 'warden', 'vehicles')).toBeLessThan(researchRank('Flood Mk. I', 'warden', 'vehicles')!);
     expect(researchRank('Flood Mk. I', 'colonial', 'vehicles')).toBeUndefined();
@@ -82,17 +83,18 @@ describe('Tech tracking', () => {
 
   it('keeps factions independent and simulates without modifying observations', () => {
     const state = { ...emptyTechState(), enabled: true };
-    const research = applyTechObservations(state.research.warden, [{ name: '120mm', status: 'locked' }], timestamp);
+    const name = 'Cremari Mortar';
+    const research = applyTechObservations(state.research.warden, [{ name, status: 'locked' }], timestamp);
     state.research.warden = research;
     expect(isTechState(JSON.parse(JSON.stringify(state)))).toBe(true);
-    expect(techStatus(state, '120mm')).toBe('locked');
-    expect(techStatus(state, '120mm', [], 'colonial')).toBe('different-faction');
-    expect(techStatus({ ...state, faction: 'colonial' }, '120mm')).toBe('locked');
+    expect(techStatus(state, name)).toBe('locked');
+    expect(techStatus(state, name, [], 'colonial')).toBe('different-faction');
+    expect(techStatus({ ...state, faction: 'colonial' }, name)).toBe('locked');
     state.research.warden = { ...research, simulated: true };
-    expect(techStatus(state, '120mm')).toBe('unlocked');
+    expect(techStatus(state, name)).toBe('unlocked');
     expect(state.research.warden.observed).toEqual(research.observed);
     state.research.warden = research;
-    expect(techStatus(state, '120mm')).toBe('locked');
+    expect(techStatus(state, name)).toBe('locked');
   });
 
   it('compacts old saves into one entry per faction without accumulating unlocks from multiple wars', () => {
@@ -117,10 +119,28 @@ describe('Tech tracking', () => {
     expect(techStatus(initial, 'Unreviewed item')).toBe('locked');
     expect(facilityResearchRequirements('Metalworks Factory', 'Engineering Station')).toEqual(['Tier 2 Facilities', 'Tier 3 Facilities']);
     expect(facilityResearchRequirements('Metalworks Factory', 'Unreviewed upgrade')).toBeUndefined();
-    initial.research.warden = applyTechObservations(initial.research.warden, [{ name: 'Tier 2 Facilities', status: 'unlocked' }], timestamp);
-    expect(techStatus(initial, '120mm')).toBe('unlocked');
-    expect(techStatus(initial, 'Assembly Materials V')).toBe('locked');
-    expect(techStatus({ ...initial, enabled: false }, 'Assembly Materials V')).toBe('inactive');
+    const name = 'Assembly Materials V';
+    expect(techStatus(initial, name)).toBe('locked');
+    initial.research.warden = applyTechObservations(initial.research.warden, [{ name: 'Tier 3 Facilities', status: 'unlocked' }], timestamp);
+    expect(techStatus(initial, name)).toBe('unlocked');
+    expect(techStatus({ ...initial, enabled: false }, name)).toBe('inactive');
+  });
+
+  it('unlocks reviewed ammunition by default without unlocking the gun, facility or researched ordnance', () => {
+    const state = { ...emptyTechState(), enabled: true };
+    state.research.warden = applyTechObservations(state.research.warden, [{ name: '120mm', status: 'locked' }], timestamp);
+    for (const faction of ['warden', 'colonial'] as const) {
+      const active = { ...state, faction };
+      for (const name of ['9mm', '40mm', '68mm', '120mm', '150mm', '300mm', '75mm', 'ARC⧸RPG', 'Tremola Grenade GPb-1', 'Quillback Torpedo']) {
+        expect(techStatus(active, name)).toBe('unlocked');
+      }
+      for (const name of ['Huber Lariat 120mm', 'Tier 2 Facilities', 'White Arrow', 'PT-815 Smoke Grenade', 'Green Ash Grenade']) {
+        expect(techStatus(active, name)).toBe('locked');
+      }
+    }
+    expect(techStatus(state, 'Cloud Tooth Rocket', ['warden'])).toBe('unlocked');
+    expect(techStatus(state, '912 Shrike Rounds', ['colonial'])).toBe('different-faction');
+    expect(techStatus({ ...state, faction: 'colonial' }, '912 Shrike Rounds', ['colonial'])).toBe('unlocked');
   });
 
   it('distinguishes starting production, spawn gear, and technologies that require research', () => {
@@ -155,15 +175,11 @@ describe('Tech tracking', () => {
 
   it('lets a manual lock reverse an unlock and a later capture unlock it again', () => {
     const state = { ...emptyTechState(), enabled: true };
-    state.research.warden = applyTechObservations(state.research.warden, [
-      { name: 'Tier 2 Facilities', status: 'unlocked' }, { name: 'Binoculars', status: 'unlocked' },
-    ], timestamp);
-    expect(techStatus(state, '120mm')).toBe('unlocked');
+    state.research.warden = applyTechObservations(state.research.warden, [{ name: 'Binoculars', status: 'unlocked' }], timestamp);
     expect(techStatus(state, 'Binoculars')).toBe('unlocked');
     state.research.warden = applyTechObservations(state.research.warden, [
-      { name: '120mm', status: 'locked' }, { name: 'Binoculars', status: 'locked' },
+      { name: 'Binoculars', status: 'locked' },
     ], timestamp, { allowRelock: true });
-    expect(techStatus(state, '120mm')).toBe('locked');
     expect(techStatus(state, 'Binoculars')).toBe('locked');
     state.research.warden = applyTechObservations(state.research.warden, [{ name: 'Binoculars', status: 'unlocked' }], timestamp);
     expect(techStatus(state, 'Binoculars')).toBe('unlocked');

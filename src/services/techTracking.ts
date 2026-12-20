@@ -99,17 +99,30 @@ export const TECH_RESEARCH_NAMES = [
 // Sources and acquisition methods for the starting catalogue are documented in docs/game-data.md.
 // Production views still require a recipe in the relevant catalogue.
 const startingEquipment = new Set([
-  '7.62mm', '8mm', 'Bandages', 'Barbed Wire', 'Blood Plasma', 'First Aid Kit', 'Mammon 91-b',
+  'Bandages', 'Barbed Wire', 'Blood Plasma', 'First Aid Kit', 'Mammon 91-b',
   'Metal Beam', 'Radio', 'Sandbag', 'Shovel', 'Soldier Supplies', 'Trauma Kit', 'Wrench',
   'BMS - Class 2 Mobile Auto-Crane', 'BMS - Universal Assembly Rig',
   'Material Pallet', 'Resource Container', 'Shipping Container',
 ].map(techKey));
+// Ammunition without its own research unlock. Facilities checks the recipe's building and upgrade separately.
+const startingAmmunition = new Set([
+  '.44 Mag', '7.62mm', '7.92mm', '8mm', '9mm', '12.7mm', '14.5mm', '20mm', 'Buckshot', 'Absol Anti-Aircraft Rounds',
+  '30mm', '40mm', '68mm', '75mm', '94.5mm', '950-70b Anti-Aircraft Shell', '120mm', '150mm', '300mm',
+  'Mortar Shell', 'Flare Mortar Shell', 'Shrapnel Mortar Shell', 'Incendiary Mortar Shell', 'White Ember Bomblet',
+  'RPG', 'AP/RPG', 'ARC/RPG', '3C-High Explosive Rocket', '4C-Fire Rocket', '921 Ogre Rocket',
+  '250mm "Fury" Shell', '250mm "Purity" Shell', 'Shatter Missile', 'Flame Ammo',
+  'Tremola Grenade GPb-1',
+  'Moray Torpedo', 'Quillback Torpedo', 'Tenta Torpedo', 'E680-S Rudder Lock', 'E681-B Hullbreaker Mine', 'Naval Buoy',
+  'Model-7 "Evie"', 'Model-8 "Kappa"', 'Mark II Raidbreaker',
+].map(techKey));
 const factionStartingEquipment: Record<TechFaction, ReadonlySet<string>> = {
   warden: new Set([
     'No.2 Loughcaster', 'A3 Harpa Fragmentation Grenade', "Willow's Bane Ammo", 'Dunne Transport', 'Dunne Loadlugger 3c',
+    'B2 Varsi Anti-Tank Grenade', 'Cloud Tooth Rocket',
   ].map(techKey)),
   colonial: new Set([
     'Argenti r.II Rifle', 'Bomastone Grenade', '"Molten Wind" v.II Ammo', 'R-1 Hauler', 'R-5 "Atlas" Hauler',
+    '912 Shrike Rounds',
   ].map(techKey)),
 };
 const startingResources = new Set([
@@ -120,13 +133,12 @@ const startingResources = new Set([
 ].map(techKey));
 const spawnPistols: Record<TechFaction, string> = { warden: 'Ahti Model 2', colonial: 'Ferro 879' };
 const productionRequirements = new Map([
-  [techKey('120mm'), FACILITY_TIER_TECH[2]],
   [techKey('Assembly Materials V'), FACILITY_TIER_TECH[3]],
 ]);
 
 export function startingTechLabel(name: string, faction: TechFaction): string | undefined {
   const key = techKey(name);
-  if (startingEquipment.has(key) || factionStartingEquipment[faction].has(key)) return 'Starting tech';
+  if (startingAmmunition.has(key) || startingEquipment.has(key) || factionStartingEquipment[faction].has(key)) return 'Starting tech';
   if (startingResources.has(key)) return 'Starting resource';
   if (key === techKey('Hammer') || key === techKey(spawnPistols[faction])) return 'Spawn equipment';
   if (key === techKey('Blumfield LK205')) return 'Map spawn';

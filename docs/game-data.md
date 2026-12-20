@@ -30,11 +30,12 @@ Names and general faction metadata do not depend on MPF eligibility. Unresolved 
 
 ## Starting tech
 
-Each faction has a reviewed starting catalogue. The production catalogues determine where an item can be made. A starting resource can require a working mine, a powered facility or the corresponding input materials.
+Each faction has a reviewed starting catalogue. The production catalogues determine where an item can be made. A starting resource can require a working mine, a powered facility or the corresponding input materials. Ammunition in the starting catalogue has no separate research step in the tracker. Facility recipes still require the appropriate building and upgrade.
 
 | Entries | Evidence |
 | --- | --- |
-| Faction rifles and fragmentation grenades, 7.62mm, 8mm, Mammon, medical supplies, Soldier Supplies, radio, wrench and shovel | [Starting resources](https://foxhole.wiki.gg/wiki/World_Conquest#Starting_Resources), [start-of-war logistics](https://wiki.11e-foxhole.com/start-war/logistique), [Factory](https://foxhole.wiki.gg/wiki/Factory), [8mm](https://foxhole.wiki.gg/wiki/8mm#Production), [standard medic loadout](https://foxhole.wiki.gg/wiki/Community_Guides/Medic_Guide) |
+| Faction rifles and fragmentation grenades, Mammon, medical supplies, Soldier Supplies, radio, wrench and shovel | [Starting resources](https://foxhole.wiki.gg/wiki/World_Conquest#Starting_Resources), [start-of-war logistics](https://wiki.11e-foxhole.com/start-war/logistique), [Factory](https://foxhole.wiki.gg/wiki/Factory), [standard medic loadout](https://foxhole.wiki.gg/wiki/Community_Guides/Medic_Guide) |
+| Magazines, shells, rockets, torpedoes and other reviewed ammunition with no individual unlock | [Ammunition](https://foxhole.wiki.gg/wiki/Ammunition), [120mm production](https://foxhole.wiki.gg/wiki/120mm#Production), [150mm production](https://foxhole.wiki.gg/wiki/150mm#Production), [Ammunition Factory](https://foxhole.wiki.gg/wiki/Ammunition_Factory#Construction), [Update 61 release notes for 300mm](https://www.foxholegame.com/post/update-61-release-notes) |
 | Flamethrower fuel for each faction | [Update 51 release notes](https://www.foxholegame.com/post/update-51-release-notes) |
 | Sandbags, barbed wire and metal beams | [Starting resources](https://foxhole.wiki.gg/wiki/World_Conquest#Starting_Resources), [Materials Factory Assembly Bay](https://foxhole.wiki.gg/wiki/Materials_Factory#Upgrades), [Metal Beam acquisition](https://foxhole.wiki.gg/wiki/Metal_Beam#Acquisition) |
 | Standard and resource trucks for each faction, mobile crane and construction vehicle | [Starting depot stock](https://foxhole.wiki.gg/wiki/World_Conquest#Starting_Resources), [Truck](https://foxhole.wiki.gg/wiki/Truck), [Garage](https://foxhole.wiki.gg/wiki/Garage), [MPF](https://foxhole.wiki.gg/wiki/Mass_Production_Factory) |
@@ -45,6 +46,8 @@ Each faction has a reviewed starting catalogue. The production catalogues determ
 | Oil, Water, Petrol, Coke, Construction Materials, Maintenance Supplies and Assembly Materials I/II | [Tier 1 Facilities](https://foxhole.wiki.gg/wiki/Community_Guides/Facilities_Guide#Tech_Progression), [Materials Factory](https://foxhole.wiki.gg/wiki/Materials_Factory), [Oil Refinery](https://foxhole.wiki.gg/wiki/Oil_Refinery), [Coal Refinery](https://foxhole.wiki.gg/wiki/Coal_Refinery) |
 
 Binoculars and Construction Equipment start locked. The Small Shipping Container was removed in Update 1.50. [Binoculars](https://foxhole.wiki.gg/wiki/Binoculars#Production), [Construction Equipment](https://foxhole.wiki.gg/wiki/Construction_Equipment#Production), [Small Shipping Container](https://foxhole.wiki.gg/wiki/Small_Shipping_Container).
+
+Items such as White Arrow, smoke grenades and Green Ash have their own research requirement. The Huber Lariat remains a Warden Tech spike while 120mm shells count as starting ammunition. [White Arrow](https://foxhole.wiki.gg/wiki/White_Arrow#Production), [PT-815 Smoke Grenade](https://foxhole.wiki.gg/wiki/PT-815_Smoke_Grenade#Production), [Green Ash Grenade](https://foxhole.wiki.gg/wiki/Green_Ash_Grenade#Production), [Huber Lariat 120mm](https://foxhole.wiki.gg/wiki/Huber_Lariat_120mm#Production).
 
 ## Research order
 

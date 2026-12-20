@@ -18,7 +18,7 @@ const escapeHtml = (value: string): string => value.replace(/[&<>"']/g, characte
 const wardenTechSpikes = {
   equipment: [
     'Cremari Mortar',
-    '120mm',
+    'Huber Lariat 120mm',
     'Cutler Launcher 4',
     'Bonesaw MK.3',
     'Huber Exalt 150mm',
@@ -140,7 +140,7 @@ export class TechView {
       if (faction === 'warden') return wardenTechSpikes[branch].find(name => !unlocked(name));
       if (branch === 'vehicles') return undefined;
       const fieldGun = '120-68 "Koronides" Field Gun';
-      if (!unlocked('120mm') || !['Huber Lariat 120mm', fieldGun].some(unlocked)) return fieldGun;
+      if (!unlocked(fieldGun)) return fieldGun;
       return unlocked(FACILITY_TIER_TECH[3]) ? undefined : FACILITY_TIER_TECH[3];
     };
     const renderSpike = (branch: TechBranch): string => {
