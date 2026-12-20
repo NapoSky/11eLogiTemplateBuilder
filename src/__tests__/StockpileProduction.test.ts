@@ -69,20 +69,23 @@ describe('Stockpile production tabs', () => {
     store.setItemData(catalogue); store.setMpfData(mpf); store.setIcons(icons);
     dismissCautionNotice();
     const names = ['Radio', 'Barbed Wire', 'Sandbag', 'Metal Beam', 'Tripod', 'Soldier Supplies', 'Argenti r.II Rifle'];
-    const template: { sections: Section[]; quantityMode: string } = {
+    const makeTemplate = (itemNames: string[]): { sections: Section[]; quantityMode: string } => ({
       quantityMode: 'crate-equivalents-v1',
       sections: [{ id: 'production', title: 'Equipment', color: '#ffffff', x: 0, y: 0, width: 400, height: 400,
-        icons: names.map(name => {
+        icons: itemNames.map(name => {
           const item = catalogue.find(item => item.itemName === name)!;
           return { id: name, iconId: item.iconFilename, filename: item.iconFilename, path: `/assets/icons/${item.iconFilename}`,
             quantity: name === 'Radio' ? 20 : name === 'Barbed Wire' ? 40 : name === 'Argenti r.II Rifle' ? 10 : 1,
             gridRow: 0, gridCol: 0 };
         }),
       }],
-    };
+    });
+    const template = makeTemplate(names);
+    const colonialTemplate = makeTemplate([...names, 'Gas Mask']);
     const mapping = Object.fromEntries(catalogue.map(item => [item.iconFilename, item.itemName]));
     global.fetch = jest.fn().mockImplementation(async (url: string) => ({
-      ok: true, json: async () => url.includes('iconMapping') ? mapping : template,
+      ok: true, json: async () => url.includes('iconMapping') ? mapping
+        : url.includes('referenceTemplateColonial.json') ? colonialTemplate : template,
     }));
     localStorage.setItem('stockpile_csv_entries', JSON.stringify([
       { id: 'main', depotName: 'Main Depot', role: 'intermediate', label: 'Main', header: { location: 'Main', date: 'now' }, items: { 'Radio (Crate)': 6 } },
@@ -111,15 +114,17 @@ describe('Stockpile production tabs', () => {
     tab('factory').click();
     expect(raw()).toContain('Barbed Wire');
     expect(raw()).toContain('Radio');
-    expect(raw()).not.toContain('Tripod');
+    expect(raw()).toContain('Tripod');
+    expect(raw()).not.toContain('Gas Mask');
     expect(document.querySelector('#shortage-titlebar .tech-tracking-status')?.textContent).toContain('Tech Tracking activated');
     expect(document.querySelector('.generate-work-side')!.textContent).not.toContain('Waiting for tech');
     expect(document.querySelector('.generate-work-side')!.textContent).toContain('Other needs');
     expect(document.querySelector('.generate-work-side')!.textContent).toContain('Available in Backline');
-    expect(host.querySelector('.stockpile-results')?.textContent).not.toContain('Tripod');
-    store.recordTechObservations('colonial', [{ name: 'Tripod', status: 'unlocked' }]);
-    expect(raw()).toContain('Tripod');
     expect(host.querySelector('.stockpile-results')?.textContent).toContain('Tripod');
+    expect(host.querySelector('.stockpile-results')?.textContent).not.toContain('Gas Mask');
+    store.recordTechObservations('colonial', [{ name: 'Gas Mask', status: 'unlocked' }]);
+    expect(raw()).toContain('Gas Mask');
+    expect(host.querySelector('.stockpile-results')?.textContent).toContain('Gas Mask');
   });
 
   test('shows header subtabs and keeps Discord categories, titles and copies independent', async () => {

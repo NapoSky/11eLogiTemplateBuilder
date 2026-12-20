@@ -159,6 +159,34 @@ describe('Tech tracking', () => {
     expect(techStatus(initial, 'Construction Equipment')).toBe('unlocked');
   });
 
+  it('unlocks Day 1 logistics for both factions while leaving the gas mask behind research', () => {
+    const state = { ...emptyTechState(), enabled: true };
+    state.research.warden = applyTechObservations(state.research.warden, [
+      { name: 'Gas Mask Filter', status: 'locked' }, { name: 'BMS Mineseeker', status: 'locked' },
+    ], timestamp);
+
+    for (const faction of ['warden', 'colonial'] as const) {
+      const active = { ...state, faction };
+      for (const name of [
+        'BMS Mineseeker', 'BMS Linerunner', 'BMS Railtruck', 'BMS Tinderbox', 'BMS Stowheel',
+        'BMS - Ironship', 'BMS - Aquatipper', 'Liquid Container', 'Water Bucket', 'Tripod', 'Gas Mask Filter',
+      ]) {
+        expect(startingTechLabel(name, faction)).toBe('Starting tech');
+        expect(techStatus(active, name)).toBe('unlocked');
+      }
+      expect(startingTechLabel('Gas Mask', faction)).toBeUndefined();
+      expect(techStatus(active, 'Gas Mask')).toBe('locked');
+      expect(techStatus(active, 'Tier 2 Facilities')).toBe('locked');
+      expect(techStatus(active, 'BMS Black Bolt')).toBe('locked');
+    }
+
+    const colonial = { ...state, faction: 'colonial' as const };
+    expect(techStatus(state, 'Dunne Fuelrunner 2d', ['warden'])).toBe('unlocked');
+    expect(techStatus(colonial, 'RR-3 “Stolon” Tanker', ['colonial'])).toBe('unlocked');
+    expect(startingTechLabel('Dunne Fuelrunner 2d', 'colonial')).toBeUndefined();
+    expect(startingTechLabel('RR-3 "Stolon" Tanker', 'warden')).toBeUndefined();
+  });
+
   it('includes starting resources even with older locked observations', () => {
     const initial = { ...emptyTechState(), enabled: true };
     initial.research.warden = applyTechObservations(initial.research.warden, [

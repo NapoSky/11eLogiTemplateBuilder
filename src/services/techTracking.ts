@@ -101,8 +101,11 @@ export const TECH_RESEARCH_NAMES = [
 const startingEquipment = new Set([
   'Bandages', 'Barbed Wire', 'Blood Plasma', 'First Aid Kit', 'Mammon 91-b',
   'Metal Beam', 'Radio', 'Sandbag', 'Shovel', 'Soldier Supplies', 'Trauma Kit', 'Wrench',
+  'Gas Mask Filter', 'Tripod', 'Water Bucket',
   'BMS - Class 2 Mobile Auto-Crane', 'BMS - Universal Assembly Rig',
-  'Material Pallet', 'Resource Container', 'Shipping Container',
+  'BMS - Aquatipper', 'BMS - Ironship',
+  'BMS Linerunner', 'BMS Mineseeker', 'BMS Railtruck', 'BMS Stowheel', 'BMS Tinderbox',
+  'Liquid Container', 'Material Pallet', 'Resource Container', 'Shipping Container',
 ].map(techKey));
 // Ammunition without its own research unlock. Facilities checks the recipe's building and upgrade separately.
 const startingAmmunition = new Set([
@@ -118,11 +121,11 @@ const startingAmmunition = new Set([
 const factionStartingEquipment: Record<TechFaction, ReadonlySet<string>> = {
   warden: new Set([
     'No.2 Loughcaster', 'A3 Harpa Fragmentation Grenade', "Willow's Bane Ammo", 'Dunne Transport', 'Dunne Loadlugger 3c',
-    'B2 Varsi Anti-Tank Grenade', 'Cloud Tooth Rocket',
+    'B2 Varsi Anti-Tank Grenade', 'Cloud Tooth Rocket', 'Dunne Fuelrunner 2d',
   ].map(techKey)),
   colonial: new Set([
     'Argenti r.II Rifle', 'Bomastone Grenade', '"Molten Wind" v.II Ammo', 'R-1 Hauler', 'R-5 "Atlas" Hauler',
-    '912 Shrike Rounds',
+    '912 Shrike Rounds', 'RR-3 "Stolon" Tanker',
   ].map(techKey)),
 };
 const startingResources = new Set([
