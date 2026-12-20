@@ -14,8 +14,9 @@ export function workWindowIcon(kind: 'clipboard' | 'truck' | 'settings' | 'stock
 export function trapDialogFocus(dialog: HTMLDialogElement): () => void {
   const keydown = (event: KeyboardEvent) => {
     if (event.key !== 'Tab') return;
-    const controls = [...dialog.querySelectorAll<HTMLElement>('button:not(:disabled), input:not(:disabled), textarea:not(:disabled), select:not(:disabled), a[href], [tabindex="0"]')]
-      .filter(node => !node.closest('[hidden], .hidden') && getComputedStyle(node).display !== 'none' && getComputedStyle(node).visibility !== 'hidden');
+    const controls = [...dialog.querySelectorAll<HTMLElement>('button:not(:disabled), input:not(:disabled), textarea:not(:disabled), select:not(:disabled), a[href], summary, [tabindex="0"]')]
+      .filter(node => !node.closest('[hidden], .hidden, details:not([open]) > :not(summary)')
+        && getComputedStyle(node).display !== 'none' && getComputedStyle(node).visibility !== 'hidden');
     const first = controls[0], last = controls.at(-1);
     if (!first) { event.preventDefault(); dialog.focus(); }
     else if (event.shiftKey && (document.activeElement === first || !dialog.contains(document.activeElement))) { event.preventDefault(); last?.focus(); }

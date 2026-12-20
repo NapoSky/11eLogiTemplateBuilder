@@ -677,6 +677,12 @@ describe('Toolbar - Composant réel', () => {
     expect(helpBody).not.toContain('Template Mode');
     const headings = [...container.querySelectorAll('#help-body h3')].map(heading => heading.textContent?.trim());
     expect(headings).not.toContain('📋 MPF Todolist');
+    const productionHelp = () => container.querySelector('#help-body ol > li:nth-child(3)')!.textContent;
+    expect(productionHelp()).toContain('a Refinery and Factory briefing in Farm / Prod');
+    expect(productionHelp()).toContain('Copy Discord text');
+    container.querySelector<HTMLButtonElement>('#btn-help-lang-fr')!.click();
+    expect(productionHelp()).toContain('le briefing Raffinerie et Usine dans Farm / Prod');
+    expect(productionHelp()).toContain('Le brouillon reste disponible pendant la session');
   });
 
   test('help topics and language can change without navigating the workspace; shortcuts stay separate', () => {
