@@ -22,7 +22,6 @@ const factoryOrderCount = (need: FactoryProductionNeed): number => Math.ceil(nee
 export function productionNeedTotals(
   mpf: readonly MpfProductionNeed[],
   factory: readonly FactoryProductionNeed[],
-  exactFactory = false,
 ): MaterialTotals {
   const total: MaterialTotals = { bmat: 0, rmat: 0, emat: 0, hemat: 0 };
   for (const { entry, orderCount } of mpf) {
@@ -30,7 +29,7 @@ export function productionNeedTotals(
     for (const material of MATERIAL_KEYS) total[material] += cost[material] * orderCount;
   }
   for (const need of factory) {
-    const crates = exactFactory ? Math.ceil(need.toProduce) : factoryOrderCount(need) * FACTORY_QUEUE_CAPACITY;
+    const crates = factoryOrderCount(need) * FACTORY_QUEUE_CAPACITY;
     for (const material of MATERIAL_KEYS) total[material] += (need.entry.cost[material] ?? 0) * crates;
   }
   return total;
@@ -68,23 +67,12 @@ export function renderFactoryProductionNeeds(
   factory: readonly FactoryProductionNeed[],
   title: string,
   now = new Date(),
-  exact = false,
 ): string {
   const crates = factory.filter(need => need.toProduce > 0);
   if (!crates.length) return '*(nothing to order)*';
-  const items: TodoListItem[] = crates.flatMap(need => {
-    const item: TodoListItem = {
-      ...need.entry, id: generateId(), itemName: need.itemName, productionSource: 'factory',
-      maxCrates: FACTORY_QUEUE_CAPACITY, orderCount: factoryOrderCount(need),
-    };
-    if (!exact) return [item];
-    const quantity = Math.ceil(need.toProduce);
-    const fullOrders = Math.floor(quantity / FACTORY_QUEUE_CAPACITY);
-    const remainder = quantity % FACTORY_QUEUE_CAPACITY;
-    const orders: TodoListItem[] = [];
-    if (fullOrders) orders.push({ ...item, orderCount: fullOrders });
-    if (remainder) orders.push({ ...item, id: generateId(), orderCount: 1, cratesPerOrder: remainder });
-    return orders;
-  });
-  return renderTodoList({ title, autoDate: true, faction: 'all', items, textBlocks: [] }, now, !exact);
+  const items: TodoListItem[] = crates.map(need => ({
+    ...need.entry, id: generateId(), itemName: need.itemName, productionSource: 'factory',
+    maxCrates: FACTORY_QUEUE_CAPACITY, orderCount: factoryOrderCount(need),
+  }));
+  return renderTodoList({ title, autoDate: true, faction: 'all', items, textBlocks: [] }, now, true);
 }

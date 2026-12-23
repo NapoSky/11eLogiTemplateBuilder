@@ -45,13 +45,12 @@ describe('Stockpile production Discord quantities', () => {
     expect(renderFactoryProductionNeeds([], 'EMPTY')).toBe('*(nothing to order)*');
   });
 
-  test('Farm / Prod exports the full and partial Factory orders with their actual cost and crate counts', () => {
-    const factory = [need('Radio', 11), need('Barbed Wire', 1)];
-    const raw = renderFactoryProductionNeeds(factory, 'FACTORY', new Date(2026, 11, 16), true);
-    expect(raw).toContain('Radio [Factory: 4 crates/order] – 300 Bmats (x2)');
-    expect(raw).toContain('Radio [Factory: 3 crates/order] – 225 Bmats');
-    expect(raw).toContain('Barbed Wire [Factory: 1 crates/order] – 15 Bmats');
-    expect(formatProductionMaterials(productionNeedTotals([], factory, true))).toBe('840 Bmats');
+  test('still imports the previous detailed Factory format with partial orders', () => {
+    const raw = [
+      '__**FACTORY 16/12**__', '', '__Utility__',
+      '🇦・Radio [Factory: 4 crates/order] – 300 Bmats (x2)',
+      '🇧・Radio [Factory: 3 crates/order] – 225 Bmats',
+    ].join('\n');
     const parsed = parseTodoList(raw, mpf, factories);
     expect(parsed.warnings).toEqual([]);
     expect(parsed.result.items.filter(item => item.itemName === 'Radio').map(item =>
@@ -179,6 +178,14 @@ describe('Stockpile production tabs', () => {
     const factoryTitle = document.querySelector<HTMLInputElement>('#todolist-export-title')!;
     factoryTitle.value = 'FACTORY Custom'; factoryTitle.dispatchEvent(new Event('input'));
     const factoryRaw = raw();
+    const factoryTotals = () => document.querySelector('[data-production-totals="factory"]')?.textContent;
+    const standardTotals = factoryTotals();
+    tab('farm-prod').click();
+    expect(document.querySelector('#apply-farm-prod')).toBeNull();
+    toggle('farm-show-covered', false);
+    tab('factory').click();
+    expect(raw()).toBe(factoryRaw);
+    expect(factoryTotals()).toBe(standardTotals);
     document.querySelector<HTMLButtonElement>('#copy-discord-text')!.click(); await flush();
     expect(writeText).toHaveBeenLastCalledWith(factoryRaw);
     expect(document.querySelector('#shortage-preview')?.getAttribute('data-raw')).toBe(factoryRaw);
@@ -201,7 +208,7 @@ describe('Stockpile production tabs', () => {
     expect(document.querySelector('#shortage-modal')?.textContent).not.toContain('Available in Backline');
   });
 
-  test('builds a Farm / Prod briefing and shares routing, pauses and exact orders with its detailed lists', async () => {
+  test('uses the same routing and pauses for the briefing and compact lists', async () => {
     document.querySelector<HTMLElement>('#close-shortage-modal')!.click();
     window.dispatchEvent(new Event('stockpile:set-tpl-official-colonial'));
     await flush();
@@ -304,7 +311,8 @@ describe('Stockpile production tabs', () => {
     store.setTechTracking(false);
     expect(raw()).not.toContain('Radio (11 crates)');
     tab('factory').click();
-    expect(raw()).toContain('Radio [Factory: 3 crates/order]');
+    expect(raw()).toContain('Radio – 300 Bmats (x3)');
+    expect(raw()).not.toContain('crates/order');
     expect(raw()).not.toContain('7.62mm');
     expect(raw()).toContain('Soldier Supplies');
     expect(raw()).not.toContain('Barbed Wire');
@@ -325,19 +333,24 @@ describe('Stockpile production tabs', () => {
     expect(override('add', 'AP/RPG').closest('details')).toBe(heavyOverrides());
     document.querySelector<HTMLButtonElement>('#close-shortage-modal')!.click();
     host.querySelector<HTMLButtonElement>('#btn-generate-todolist')!.click();
+    const sharedFactoryCount = tab('factory').textContent;
     tab('farm-prod').click();
+    expect(tab('factory').textContent).toBe(sharedFactoryCount);
     expect(raw()).toContain('**__LOGISTIC FARM/PROD ORG 16/12__**');
     expect(raw()).toContain('*Prod Stockpile : Cuttail Station*');
     expect(raw()).toContain('❌ Barbed Wire, Radio Backpack');
     expect(raw()).toContain('Anti-Tank Sticky Bomb (MPF)');
     expect(heavyOverrides().open).toBe(true);
     expect(document.querySelector('#review-farm-prod')).toBeNull();
+    tab('factory').click();
+    expect(raw()).toContain('Radio – 300 Bmats (x3)');
+    expect(raw()).toContain('7.62mm');
+    expect(raw()).not.toContain('[Factory:');
+    expect(raw()).not.toContain('Barbed Wire');
+    expect(raw()).not.toContain('Radio Backpack');
     tab('mpf').click();
     expect(raw()).not.toContain('7.62mm');
     expect(raw()).toContain('Anti-Tank Sticky Bomb');
-    tab('factory').click();
-    expect(raw()).toContain('7.62mm [Factory: 1 crates/order]');
-    expect(raw()).not.toContain('Radio Backpack');
     tab('farm-prod').click();
     expect(heavyOverrides().open).toBe(true);
     heavyOverrides().open = false;
@@ -348,12 +361,13 @@ describe('Stockpile production tabs', () => {
     expect(raw()).not.toContain('Anti-Tank Sticky Bomb');
     override('remove', '7.62mm').click();
     expect(raw()).not.toContain('7.62mm');
+    choose('priority', 'Barbed Wire', 'high');
     tab('mpf').click();
     expect(raw()).toContain('7.62mm');
     tab('factory').click();
-    document.querySelector<HTMLButtonElement>('#reset-farm-prod')!.click();
     expect(raw()).toContain('Radio – 300 Bmats (x3)');
-    expect(raw()).toContain('Barbed Wire');
+    expect(raw()).toContain('Barbed Wire – 60 Bmats (x10)');
+    expect(raw()).not.toContain('7.62mm');
     tab('farm-prod').click();
     toggle('todolist-role-backline', true);
     expect(document.querySelector('#review-farm-prod')).not.toBeNull();

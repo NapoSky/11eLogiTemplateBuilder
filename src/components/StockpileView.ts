@@ -2181,9 +2181,9 @@ export class StockpileView {
   // ─── Shortage / Todolist generation ─────────────────────────────────────────
 
   private buildShortageData(
-    includedRoles: ReadonlySet<DepotRole> = this.calculationRoles,
-    deductBackline = true,
-    briefing?: FarmProdChoices,
+    includedRoles: ReadonlySet<DepotRole>,
+    deductBackline: boolean,
+    briefing: FarmProdChoices,
   ): ProductionShortages {
     const mpfRows: MpfShortage[] = [];
     const factoryRows: FactoryShortage[] = [];
@@ -2197,23 +2197,19 @@ export class StockpileView {
     const includedItems = this.aggregateEntries(includedEntries);
     const legacy = this.getQuantityMode() === 'legacy';
     const targets = this.compare(this.getSections(), includedItems).rows.filter(row =>
-      row.itemName && row.targetQty !== -1 && row.status !== 'unknown' && (briefing || row.status !== 'ok'),
+      row.itemName && row.targetQty !== -1 && row.status !== 'unknown',
     );
-    const briefingTargets = new Map<string, { row: StockpileRow; quantity: number }>();
-    if (briefing) {
-      for (const row of targets) {
-        const key = iconPathToMappingKey(row.iconPath);
-        const quantity = !legacy && row.isCrateTarget ? row.targetQty * (row.quantities?.unitsPerCrate ?? 1) : row.targetQty;
-        // The same item can appear in more than one custom template section.
-        // One stock count meets all of its targets once it reaches the largest one.
-        const previous = briefingTargets.get(key);
-        if (!previous || quantity > previous.quantity) briefingTargets.set(key, { row, quantity });
-      }
+    const targetsByItem = new Map<string, { row: StockpileRow; quantity: number }>();
+    for (const row of targets) {
+      const key = iconPathToMappingKey(row.iconPath);
+      const quantity = !legacy && row.isCrateTarget ? row.targetQty * (row.quantities?.unitsPerCrate ?? 1) : row.targetQty;
+      // The same item can appear in more than one custom template section.
+      // One stock count meets all of its targets once it reaches the largest one.
+      const previous = targetsByItem.get(key);
+      if (!previous || quantity > previous.quantity) targetsByItem.set(key, { row, quantity });
     }
     const mpfEntries = new Map(this.getMpfData().map(entry => [canonicalIconFilename(entry.iconFilename), entry]));
-    const factories = briefing
-      ? factoryTodoEntries(store.itemData, store.icons, store.mpfData)
-      : this.getFactoryOnlyData();
+    const factories = factoryTodoEntries(store.itemData, store.icons, store.mpfData);
     const factoryEntries = new Map(factories.map(entry => [entry.iconFilename, entry]));
     const refineryMaterials = new Map(MATERIAL_KEYS.map(material => [
       canonicalIconFilename(MATERIALS[material].iconFilename), material,
@@ -2225,37 +2221,33 @@ export class StockpileView {
     const backlineItems = shouldDeductBackline
       ? this.aggregateEntries(this.csvEntries.filter(entry => entry.role === 'backline')) : null;
 
-    if (briefing) {
-      for (const [key, material] of refineryMaterials) {
-        const definition = MATERIALS[material];
-        const target = briefingTargets.get(key)?.row;
-        const itemName = target?.itemName ?? definition.name;
-        const iconPath = target?.iconPath ?? resolveIconPath(`/assets/icons/${key}`, getBaseUrl());
-        if (!this.isTechAvailable(itemName, iconPath)) continue;
-        const stock = this.quantitiesFor(includedItems, itemName, iconPath);
-        const backline = backlineItems && this.quantitiesFor(backlineItems, itemName, iconPath);
-        const capacity = stock.unitsPerCrate ?? definition.crateCapacity;
-        const units = (quantity: StockQuantities) => quantity.totalUnits
-          ?? (legacy ? (quantity.equivalentCrates ?? 0) * capacity : quantity.crates * capacity + quantity.units);
-        refineryStock.push({
-          material, key, name: definition.label, iconPath,
-          stockUnits: units(stock) + (backline ? units(backline) : 0),
-          reserveUnits: target ? target.targetQty * (legacy || target.isCrateTarget ? capacity : 1) : null,
-        });
-      }
+    for (const [key, material] of refineryMaterials) {
+      const definition = MATERIALS[material];
+      const target = targetsByItem.get(key)?.row;
+      const itemName = target?.itemName ?? definition.name;
+      const iconPath = target?.iconPath ?? resolveIconPath(`/assets/icons/${key}`, getBaseUrl());
+      if (!this.isTechAvailable(itemName, iconPath)) continue;
+      const stock = this.quantitiesFor(includedItems, itemName, iconPath);
+      const backline = backlineItems && this.quantitiesFor(backlineItems, itemName, iconPath);
+      const capacity = stock.unitsPerCrate ?? definition.crateCapacity;
+      const units = (quantity: StockQuantities) => quantity.totalUnits
+        ?? (legacy ? (quantity.equivalentCrates ?? 0) * capacity : quantity.crates * capacity + quantity.units);
+      refineryStock.push({
+        material, key, name: definition.label, iconPath,
+        stockUnits: units(stock) + (backline ? units(backline) : 0),
+        reserveUnits: target ? target.targetQty * (legacy || target.isCrateTarget ? capacity : 1) : null,
+      });
     }
 
-    for (const row of briefing ? [...briefingTargets.values()].map(target => target.row) : targets) {
+    for (const [filename, { row }] of targetsByItem) {
       if (!row.itemName) continue;
-      const filename = iconPathToMappingKey(row.iconPath);
-      if (briefing && refineryMaterials.has(filename)) continue;
       const mpf = mpfEntries.get(filename);
       const factory = factoryEntries.get(filename);
       const available = this.isTechAvailable(row.itemName, row.iconPath);
       const canSwitchSource = !!(mpf && factory);
-      const defaultSource: ProductionSource = factory && (!mpf || (briefing && FARM_PROD_FACTORY_DEFAULTS.has(factory.itemName)))
+      const defaultSource: ProductionSource = factory && (!mpf || FARM_PROD_FACTORY_DEFAULTS.has(factory.itemName))
         ? 'factory' : 'mpf';
-      const chooseFactory = factory && (!mpf || (briefing?.sources.get(filename) ?? defaultSource) === 'factory');
+      const chooseFactory = factory && (!mpf || (briefing.sources.get(filename) ?? defaultSource) === 'factory');
       const entry = chooseFactory ? undefined : mpf;
       const factoryEntry = chooseFactory ? factory : undefined;
 
@@ -2272,8 +2264,8 @@ export class StockpileView {
         const countedStock = stockQuantityForTarget(stock, usesCrates) ?? row.stockpileQty;
         const backlineQuantity = usesCrates ? backlineAvailable : backlineAvailable * (stock.unitsPerCrate ?? 1);
         const suggestedPriority = farmProdStockPriority(countedStock + backlineQuantity, row.targetQty);
-        const priority = briefing?.priorities.get(filename) ?? suggestedPriority;
-        if (briefing && available) {
+        const priority = briefing.priorities.get(filename) ?? suggestedPriority;
+        if (available) {
           const facts = {
             key: filename, iconPath: row.iconPath, stock: countedStock, target: row.targetQty,
             targetUnit: usesCrates ? 'crates' as const : 'units' as const, priority,
@@ -2285,7 +2277,7 @@ export class StockpileView {
             defaultSource, source: entry ? 'mpf' : 'factory', canSwitchSource, overridden: briefing.overrides.has(filename),
           });
         }
-        const willProduce = available && toProduce > 0 && (!briefing || priority !== 'pause');
+        const willProduce = available && toProduce > 0 && priority !== 'pause';
         // Stock already available in Backline remains actionable even for paused or locked items.
         if (backlineAvailable <= 0 && !willProduce) continue;
         const need = { row, itemName: row.itemName, cratesNeeded, backlineAvailable, toProduce: willProduce ? toProduce : 0 };
@@ -2355,7 +2347,6 @@ export class StockpileView {
     const depots = this.getDepots();
     const depotNames = (role: DepotRole) => depots.filter(depot => depot.role === role).map(depot => depot.name);
     const depotChoices = { backline: depotNames('backline'), intermediate: depotNames('intermediate'), front: depotNames('front') };
-    let useBriefingPlan = false;
     let editPending = false;
     let deductBackline = (() => { try { const saved = localStorage.getItem(DEDUCT_BACKLINE_KEY); return saved === null ? true : saved === '1'; } catch { return true; } })();
     const contextData = JSON.stringify({
@@ -2404,7 +2395,7 @@ export class StockpileView {
       if (currentSettings) stockSettingsOpen = currentSettings.open;
       const isBriefing = activeSource === 'farm-prod';
       const { mpfRows, factoryRows, otherRows, briefingRows, refineryStock } = this.buildShortageData(
-        includedRoles, deductBackline, useBriefingPlan ? briefingChoices : undefined,
+        includedRoles, deductBackline, briefingChoices,
       );
       const includedDepots = new Set(this.csvEntries.filter(entry => includedRoles.has(entry.role)).map(entry => entry.depotName));
       const defaultTitle = includedDepots.size === 1 ? `TODOLIST ${[...includedDepots][0]}` : 'TODOLIST';
@@ -2415,8 +2406,8 @@ export class StockpileView {
       const craftableCount = activeSource === 'mpf' ? mpfToProduce.length : factoryToProduce.length;
       const backlineRows = (activeSource === 'mpf' ? mpfRows : factoryRows).filter(row => row.backlineAvailable > 0);
       const mpfTotal = productionNeedTotals(mpfToProduce, []);
-      const factoryTotal = productionNeedTotals([], factoryToProduce, useBriefingPlan);
-      const briefingTotal = isBriefing ? productionNeedTotals(mpfToProduce, factoryToProduce, true) : null;
+      const factoryTotal = productionNeedTotals([], factoryToProduce);
+      const briefingTotal = isBriefing ? productionNeedTotals(mpfToProduce, factoryToProduce) : null;
       const refinery = briefingTotal ? refineryStock.map(stock => {
         const workshopUnits = briefingTotal[stock.material];
         return {
@@ -2429,7 +2420,7 @@ export class StockpileView {
         switch (activeSource) {
           case 'farm-prod': return renderFarmProdBriefing(briefingDraft, briefingRows, refinery);
           case 'mpf': return renderMpfProductionNeeds(mpfRows, exportTitle);
-          case 'factory': return renderFactoryProductionNeeds(factoryRows, exportTitle, new Date(), useBriefingPlan);
+          case 'factory': return renderFactoryProductionNeeds(factoryRows, exportTitle);
         }
       };
       let exportTitle = title;
@@ -2444,8 +2435,6 @@ export class StockpileView {
           ${roles.map(role => `<label class="flex items-center gap-1.5 text-xs"><input id="todolist-role-${role}" class="todolist-role-toggle accent-blue-500" type="checkbox" value="${role}" ${includedRoles.has(role) ? 'checked' : ''}>${ROLE_LABELS[role]} <span class="text-gray-500">(${depotCounts.get(role)})</span></label>`).join('')}
         </div>`;
       const deductionControl = hasBackline && !includedRoles.has('backline') ? `<label class="flex items-center gap-1.5 text-xs"><input id="deduct-backline-toggle" class="accent-blue-500" type="checkbox" ${deductBackline ? 'checked' : ''}>Deduct available Backline stock from production</label>` : '';
-      const planStatus = useBriefingPlan
-        ? `<div class="farm-prod-active"><span>MPF and Factory lists use the Farm / Prod plan.</span><button type="button" id="reset-farm-prod">Use standard production lists</button></div>` : '';
       const scopeDepots = (selected: DepotGroup[], showRole = true) => selected.map(depot => {
         const date = formatOldestSnapshotDate(depot.entries);
         return `<span><strong>${showRole ? `${ROLE_LABELS[depot.role]} ` : ''}${escapeHtml(depot.name)}</strong> · ${date === '—' ? 'Snapshot date unavailable' : escapeHtml(date)}</span>`;
@@ -2456,7 +2445,7 @@ export class StockpileView {
         current: 'Current template', official: 'Official (W)', 'official-colonial': 'Official (C)',
         file: this.externalTemplateFileName ?? 'Imported template',
       })[store.stockpileTplSource];
-      const contextChanged = useBriefingPlan && this.farmProdDraft === sessionDraft && sessionDraft.context !== contextSignature();
+      const contextChanged = this.farmProdDraft === sessionDraft && sessionDraft.context !== contextSignature();
       panel.classList.toggle('farm-prod-dialog', isBriefing);
       panel.innerHTML = `
         <header id="shortage-titlebar" data-modal-move tabindex="0" class="work-titlebar modal-titlebar">
@@ -2481,12 +2470,10 @@ export class StockpileView {
             <h3>Depots shown in Discord</h3>
             <div class="farm-prod-fields">${renderFarmProdDepots(briefingDraft, depotChoices)}</div>
           </div>
-          ${planStatus}
         </div>` : `<div class="work-scope space-y-2">
           ${roleControls}
           <p id="todolist-role-summary" class="text-xs text-gray-500">Counting ${includedDepots.size} depot${includedDepots.size !== 1 ? 's' : ''}: ${roleSummary}${includedDepots.size ? ` — ${[...includedDepots].map(escapeHtml).join(', ')}` : ''}</p>
           ${deductionControl}
-          ${planStatus}
         </div>`}
         ${contextChanged ? `<div class="work-alert farm-prod-review"><span role="status">Stocks, template or settings changed. The plan was recalculated. Review your saved choices.</span><button id="review-farm-prod" type="button">Mark reviewed</button></div>` : ''}
         <div id="shortage-production-panel" role="tabpanel" aria-labelledby="shortage-tab-${activeSource}" class="generate-work-body">
@@ -2543,7 +2530,6 @@ export class StockpileView {
         updatePreview();
       });
       const selectSource = (source: TodolistTab): void => {
-        if (source === 'farm-prod') useBriefingPlan = true;
         if (source !== activeSource) { activeSource = source; renderModal(); }
         panel.querySelector<HTMLButtonElement>(`#shortage-tab-${source}`)?.focus();
       };
@@ -2557,11 +2543,6 @@ export class StockpileView {
           selectSource(event.key === 'Home' ? TODOLIST_TABS[0] : event.key === 'End' ? TODOLIST_TABS.at(-1)!
             : TODOLIST_TABS[(index + step + TODOLIST_TABS.length) % TODOLIST_TABS.length]);
         });
-      });
-      panel.querySelector('#reset-farm-prod')?.addEventListener('click', () => {
-        useBriefingPlan = false;
-        if (activeSource === 'farm-prod') selectSource('mpf');
-        else { renderModal(); selectSource(activeSource); }
       });
       panel.querySelector('#review-farm-prod')?.addEventListener('click', () => {
         sessionDraft.context = contextSignature();
@@ -3639,8 +3620,8 @@ export class StockpileView {
           fr: 'Générer un plan ne fait qu’appliquer un template à un relevé de stock : ce relevé n’est pas forcément représentatif à l’instant T, ni complet, ni conscient de l’état actuel de la guerre. Un usage aveugle du résultat peut donc desservir le régiment.',
         },
         {
-          en: 'MPF and standard Factory lists round up to full orders. Farm / Prod caps Factory output at the remaining whole-crate need. Use "MPF Todolist" or "Logi Calculator" to learn how to plan production by hand before relying on automatic generation.',
-          fr: 'Les listes MPF et Factory standard arrondissent aux commandes complètes. Farm / Prod limite la production Factory aux caisses entières nécessaires. Utilisez « MPF Todolist » ou « Logi Calculator » pour apprendre à planifier la production à la main avant de vous fier à la génération automatique.',
+          en: 'MPF and Factory lists round up to full orders. Use "MPF Todolist" or "Logi Calculator" to learn how to plan production by hand before relying on automatic generation.',
+          fr: 'Les listes MPF et Factory arrondissent aux commandes complètes. Utilisez « MPF Todolist » ou « Logi Calculator » pour apprendre à planifier la production à la main avant de vous fier à la génération automatique.',
         },
       ], () => this.showTodolistModal());
     });
