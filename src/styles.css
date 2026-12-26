@@ -923,3 +923,32 @@ button.template-load-choice:hover { border-color: #80b4ff; background: #263d59; 
 .builder-tool strong { color:#91caff; }
 .learn-reader a.builder-tool:hover { border-color:#91caff; }
 @media(max-width:600px) { .learn-reader a.builder-tool { grid-template-columns:1fr; } }
+
+.field-practice { border-top:1px solid #38526d; margin-top:20px; padding-top:18px; }
+.practice-bank { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr)); gap:10px; }
+.practice-bank :is(label,button), .practice-controls button, .practice-jump { display:flex; gap:9px; align-items:center; padding:10px 12px; background:#1b334d; border:1px solid #5986af; border-radius:8px; line-height:1.35; text-align:left; }
+.practice-bank button:disabled { opacity:.45; cursor:default; }
+.practice-bank img { width:38px; }
+.practice-bank label { flex-wrap:wrap; }
+.practice-bank input { background:#091827; color:white; }
+.practice-plan:not(:empty), .practice-jump { margin:14px 0; }
+.practice-slots { display:grid; grid-template-columns:repeat(auto-fit,minmax(32px,1fr)); gap:4px; }
+.practice-slots span { display:grid; place-items:center; aspect-ratio:1; background:#0b1726; border:1px solid #38526d; }
+.practice-slots img { width:100%; }
+.practice-controls { display:flex; gap:10px; flex-wrap:wrap; }
+.practice-controls .check-plan, .learn-banner .practice-jump { background:#ffd18b; color:#142131; font-weight:700; border:none; }
+.learning :is(.check-plan,.practice-jump):hover { background:#ffe5ba; color:#142131; }
+.practice-finish:not(:empty) { margin-top:16px; padding:14px; background:#0b1726; color:#8ee4bc; }
+
+.run-cover .campaign-track { display:flex; flex-wrap:wrap; gap:5px; margin-top:22px; }
+.run-cover .campaign-track :is(a,span) { display:grid; place-items:center; width:32px; height:32px; border-radius:50%; margin:0; padding:0; font-size:14px; }
+.campaign-track span { background:#091827dd; border:1px solid #53667c; }
+.campaign-story { padding:clamp(20px,3vw,46px); background:linear-gradient(90deg,#0b1726 5%,#0b1726eb 43%,#0b172622 100%),var(--art) center 60% / cover; border-radius:14px; }
+.campaign-story h1 { font-size:clamp(28px,3vw,46px); }
+.run-page .campaign-story p { max-width:52ch; color:#fff; }
+.campaign-reader { display:block; margin-top:0; }
+.field-help,.practice-finish a { color:#91caff; text-decoration:underline; }
+.field-help,.radio-call { display:block; margin-top:18px; }
+@media(max-width:700px) {
+  .campaign-story { padding-top:120px; background:linear-gradient(0deg,#0b1726 50%,transparent 100%),var(--art) top center / 100% auto no-repeat; }
+}

@@ -1,20 +1,13 @@
 import { bindChoices } from './LearningMissions';
 import { route } from '../services/routes';
 
-export function firstRunIntro(fr: boolean) {
-  return `<div class="run-cover">
-    <small>01 &nbsp; / &nbsp; ${fr ? 'MISSION DÉBUTANT' : 'BEGINNER MISSION'} · 5 MIN</small>
-    <h2>${fr ? 'Ta première livraison' : 'Your first logi run'}</h2>
-    <p>${fr ? 'Il reste huit réapparitions au front. Un camion t’attend au dépôt. Que vas-tu charger ?' : 'Eight respawns left at the front. A truck is waiting at the depot. What will you load?'}</p>
-    <a href="${route('learning','first-run')}">${fr ? 'Prendre le volant' : 'Take the wheel'} →</a>
-  </div>`;
-}
+import { briefing } from './LogiCampaign';
 
 export class FirstRun {
   private cargo?: number;
   private road?: number;
 
-  mount(host: HTMLElement, fr: boolean) {
+  mount(host: HTMLElement, fr: boolean, complete: () => void) {
     const t = (en: string, french: string) => fr ? french : en;
     const icons = '/assets/icons/Textures/UI/';
     const answers = [
@@ -34,8 +27,8 @@ export class FirstRun {
       ['RifleAmmoItemIcon', t('7.62 mm clips','Chargeurs 7,62 mm'), 380],
     ];
     host.innerHTML = `
-      <small>11e / ${t('TRAINING SCENARIO','EXERCICE')} 01</small>
-      <h1 tabindex="-1">${t('Your first logi run','Ta première livraison')}</h1>
+      ${briefing('first-run',fr)}
+      <p class="radio-call">${t('“Case, eight respawns left at the bunker. Bring what we need. Leave the shovels.”','« Pigeokune, il reste huit réapparitions au bunker. Ramène le nécessaire. Et laisse les pelles. »')}</p>
       <div class="run-truck"><img alt="" src="${icons}VehicleIcons/TruckWarVehicleIcon.png">
         <div><strong>Dunne Transport · 15 ${t('slots','places')} · Diesel</strong>
         <p>${t('At a friendly storage depot, take an available truck from public stock and check the fuel. Open the map and hover over the front-line base to see its supplies.', 'Dans un dépôt allié, prends un camion disponible dans le stock public et vérifie le carburant. Ouvre la carte et survole la base du front pour consulter ses réserves.')}</p></div>
@@ -57,10 +50,22 @@ export class FirstRun {
         <h2>${t('Get the shirts into the base','Livre les shirts à la base')}</h2>
         <p>${t('Pull up close without blocking the entrance. From the driver’s seat, open the base inventory (E by default). Right-click a crate in your truck and select “Submit All to Stockpile”. Check that the Soldier Supplies count went up.', 'Gare-toi près de la base sans bloquer l’entrée. Depuis le siège conducteur, ouvre son inventaire (E par défaut). Fais un clic droit sur une caisse du camion et choisis « Submit All to Stockpile ». Vérifie que le nombre de Soldier Supplies a augmenté.')}</p>
       </section>
+      <button class="practice-jump deliver">${t('Submit the shipment','Déposer la cargaison')}</button>
+      <div class="practice-finish" role="status"></div>
       <footer><a href="${route('learning','bases')}">${t('Explore the full supply chain','Découvrir toute la chaîne logistique')} →</a>
       <a href="${route('learning','transport')}">${t('Transport guide','Guide du transport')} →</a></footer>`;
+    const report = host.querySelector<HTMLElement>('.practice-finish')!;
+    host.querySelector<HTMLButtonElement>('.deliver')!.onclick = () => {
+      if (this.cargo !== 1 || this.road !== 0) {
+        report.textContent = t('Check the load and the road before unloading.', 'Vérifie le chargement et la route avant de décharger.');
+        return;
+      }
+      complete();
+      report.innerHTML = `✓ ${t('“Shirts received, Case. You’re on the roster.”','« Shirts reçues, Pigeokune. Bienvenue dans la squad. »')} <a href="#/learning/mission-bases">${t('Return to the depot','Retour au dépôt')} →</a>`;
+    };
     host.querySelectorAll('.run-options').forEach((group, i) => {
       bindChoices(group, fr, i === 0 ? 1 : 0, answers[i], index => {
+        report.textContent = '';
         if (i === 0) this.cargo = index;
         else this.road = index;
       }, i === 0 ? this.cargo : this.road);

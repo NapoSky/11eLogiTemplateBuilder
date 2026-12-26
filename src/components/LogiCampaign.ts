@@ -1,0 +1,86 @@
+import { path } from './FieldPractice';
+import type { Guide } from '../data/fieldGuides';
+import { route } from '../services/routes';
+
+export type Chapter = 'first-run' | Guide;
+export const chapters: Chapter[] = ['first-run', ...path];
+type Story = [string, string, string, string];
+const story: Record<Chapter, Story> = {
+  'first-run': ['Just in case','J’en pige aucune',
+    'Meet Justin Case, fresh out of training. He’s packed three shovels “just in case”. His first order with the logi squad? Get a truck to the front before the bunker runs out of respawns.',
+    'Voici Jean Pigeokune, tout juste recruté au 11e. « Les shirts, les Bmats, les Emats… j’en pige aucune. » À peine affecté à la squad logi, le voilà au volant d’un camion en direction du front.'],
+  bases: ['The empty shelf','Le rayon vide',
+    '“Nice driving, Case. Now replace those shirts.” Justin finds an empty shelf and a hammer. Help him work backwards from the bunker to the field.',
+    '« Bien roulé, Pigeokune. Maintenant, remplace les shirts. » Devant le rayon vide, Jean regarde son marteau. « Je tape sur quoi, chef ? »'],
+  farm: ['A favour for the garage','Un service au garage',
+    'A mechanic offers Justin a ride back if he can bring refined materials. He heads for the nearest field. Is it the right one?',
+    'Un mécano propose de ramener Jean s’il lui rapporte des matériaux raffinés. Jean fonce vers le premier champ. « T’es sûr que c’est celui-là ? »'],
+  production: ['Hold the queue','Attends avant de lancer',
+    'The garage radios again. A repair crew needs basic materials this time. Justin reaches for the refinery controls as a second message comes in.',
+    'Le garage rappelle. Cette fois, les réparateurs demandent des matériaux de base. Jean pose le doigt sur le bouton de la raffinerie. La radio grésille à nouveau.'],
+  stocks: ['Whose crates?','Elles sont à qui, ces caisses ?',
+    'Back at the depot, Justin mixes two stacks. The quartermaster needs the squad’s share secured before the next shift.',
+    'Au dépôt, Jean mélange deux piles. Le responsable veut mettre la part de la squad à l’abri avant la relève.'],
+  transport: ['Room for one more stop','Un arrêt de plus',
+    'The bunker calls again. Justin can take the flatbed or the truck. A driver along the route also needs a pickup.',
+    'Le bunker rappelle. Jean hésite entre le plateau et le camion. En chemin, un chauffeur l’attend avec un complément de livraison.'],
+  facilities: ['Rejected at the gate','Refus au déchargement',
+    'The factory crew lends Justin a shipment. At the bunker, nothing unloads. “I swear the crates looked normal in the dark.”',
+    'L’équipe de la facility confie une cargaison à Jean. Au bunker, rien ne se décharge. « Je te jure, dans le noir elles avaient l’air normales. »'],
+  macro: ['The missing truck','Le camion fantôme',
+    'Justin is running the dispatch board tonight. Two drivers report different totals. One truck has gone silent. Rebuild the order.',
+    'Ce soir, Jean tient le tableau des départs. Deux chauffeurs annoncent des chiffres différents. Un camion ne répond plus. Reprends le calcul.'],
+  guerre: ['Two calls, one driver','Deux appels, un chauffeur',
+    'A new war begins. Builders and infantry call at once. Justin has one truck and a queue forming behind him.',
+    'Nouvelle guerre. Les builders et le front appellent en même temps. Jean a un camion et déjà trois chauffeurs qui klaxonnent derrière lui.'],
+  start: ['First six loads','Les six premières rotations',
+    'The squad leader hands Justin the refinery schedule. “Keep the grenades coming. And leave us enough fuel to get home.”',
+    'Le chef de squad passe la file de raffinerie à Jean. « Il nous faut des grenades. Et de quoi rentrer sans pousser le camion. »'],
+  primo: ['Five minutes to hold','Cinq minutes pour tenir',
+    'Justin leads three trucks to a new spawn. The border queue splits the convoy. Pack the first truck to hold until the others arrive.',
+    'Jean ouvre le convoi vers un nouveau point de réapparition. La file à la frontière coupe le groupe en deux. Prépare le camion de tête pour tenir seul.'],
+  regles: ['Night shift','La relève de nuit',
+    'The convoy made it. The next shift needs a reserve code and a reliable timer. Justin checks Discord and spots a warning.',
+    'Le convoi est passé. La relève a besoin du code de réserve et d’un délai fiable. En ouvrant Discord, Jean voit une alerte.'],
+  outils: ['Your turn to brief','À toi de briefer',
+    'A new recruit asks Justin what to load. He nearly says “a bit of everything”. Give the rookie a real order using the depot report.',
+    'Une recrue demande à Jean quoi charger. « J’en pige aucune, chef. » Jean sourit. À lui de préparer un ordre clair à partir du relevé du dépôt.'],
+};
+export function briefing(id: Chapter, fr: boolean) {
+  const pos = chapters.indexOf(id);
+  const scene = pos < 2 ? 'transport' : pos < 5 ? 'production' : pos < 8 ? 'facilities' : 'start';
+  const rank = (fr ? ['Recrue','Chauffeur','Logisticien','Chef de convoi'] : ['Recruit','Driver','Quartermaster','Convoy lead'])[Math.floor(pos/4)];
+  return `<div class="campaign-story" style="--art:url('/assets/learning/${scene}.webp')">
+    <small>${fr ? 'Jean Pigeokune' : 'Justin Case'} · ${rank} · ${pos+1}/${chapters.length}</small>
+    <h1 tabindex="-1">${story[id][fr ? 1 : 0]}</h1><p>${story[id][fr ? 3 : 2]}</p></div>`;
+}
+
+export class Campaign {
+  private cleared = new Set<Chapter>();
+  constructor() {
+    try {
+      const ids = JSON.parse(localStorage.getItem('learning.campaign.v1') ?? '[]');
+      if (Array.isArray(ids)) this.cleared = new Set(chapters.filter(id => ids.includes(id)));
+    } catch { /* Session only */ }
+  }
+  current() { return chapters.find(id => !this.cleared.has(id)); }
+  clear(id: Chapter) {
+    this.cleared.add(id);
+    try { localStorage.setItem('learning.campaign.v1', JSON.stringify([...this.cleared])); } catch { /* Session only */ }
+  }
+  home(fr: boolean) {
+    const current = this.current();
+    const id = current ?? 'first-run';
+    const action = !current ? (fr ? 'Rejouer' : 'Replay') : id === 'first-run' ? (fr ? 'Prendre le volant' : 'Take the wheel') : (fr ? 'Reprendre' : 'Resume');
+    return `<div class="run-cover">
+      <small>11e · ${fr ? 'CAMPAGNE LOGI' : 'LOGI CAMPAIGN'} · ${current ? chapters.indexOf(id)+1 : '✓'} / ${chapters.length}</small>
+      <h2>${fr ? 'Jean Pigeokune' : 'Justin Case'}</h2>
+      <p>${current ? story[id][fr ? 3 : 2] : (fr ? 'De recrue à chef de convoi. La relève est prête !' : 'From recruit to convoy lead. The next shift is ready!')}</p>
+      <a href="${route('learning',id === 'first-run' ? id : 'mission-'+id)}">${action} →</a>
+      <div class="campaign-track">${chapters.map((chapter,i) => {
+        const name = story[chapter][fr ? 1 : 0];
+        const link = route('learning',chapter === 'first-run' ? chapter : 'mission-'+chapter);
+        return this.cleared.has(chapter) || chapter === current ? `<a href="${link}" aria-label="${name}" title="${name}">${this.cleared.has(chapter) ? '✓' : i+1}</a>` : `<span title="${name}">${i+1}</span>`;
+      }).join('')}</div></div>`;
+  }
+}

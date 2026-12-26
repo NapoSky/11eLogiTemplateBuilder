@@ -34,7 +34,7 @@ const icons = {
   rmat: ['RefinedMaterialsIcon', 'Rmats', 'Rmats'],
 } as const;
 
-type Icon = keyof typeof icons;
+export type Icon = keyof typeof icons;
 type Cargo = Partial<Record<Icon, number>>;
 const trucks: Cargo[] = [
   { shirts: 5, rifle: 1, ammo: 1, bandage: 1, sticky: 1, frag: 1, bmat: 5 },
@@ -43,7 +43,7 @@ const trucks: Cargo[] = [
   { bmat: 6, radio: 1, plasma: 1, trauma: 1, shovel: 1, mammons: 4, frag: 1 },
 ];
 
-function image(key: Icon) {
+export function image(key: Icon) {
   const name = icons[key][0];
   const path = name.startsWith('Slate/') ? name : 'Textures/UI/' + (name.includes('/') ? name : 'ItemIcons/' + name);
   return `<img loading="lazy" alt="" src="/assets/icons/${path}.png">`;

@@ -134,3 +134,52 @@ test('field missions allow retries and keep the choice across translations', () 
     expect(root.querySelector('.run-options button:last-child')!.getAttribute('aria-pressed')).toBe('true');
   }
 });
+
+test('the convoy needs both a sound decision and a valid manifest', () => {
+  click('[data-guide="primo"]');
+  const inputs = root.querySelectorAll<HTMLInputElement>('.practice-bank input');
+  const load = (counts: number[]) => counts.forEach((value,i) => {
+    inputs[i].value = String(value);
+    inputs[i].dispatchEvent(new Event('input'));
+  });
+  load([11,1,2,2]);
+  click('.check-plan');
+  expect(root.textContent).toContain('overloaded');
+  load([10,1,2,2]);
+  click('.check-plan');
+  expect(root.querySelector('.practice-finish a')).toBeNull();
+  click('.run-options button:nth-child(2)');
+  expect(root.querySelector('.practice-finish a')!.getAttribute('href')).toBe('#/learning/regles');
+  new LearningView().mount(root);
+  expect(root.querySelector('[data-guide=primo]')!.textContent).toContain('✓ Mission');
+});
+
+test('the refinery queue accepts repeated loads and supports undo', () => {
+  click('[data-guide=start]');
+  const add = (name: string) => [...root.querySelectorAll<HTMLButtonElement>('.practice-bank button')].find(b => b.textContent === name)!.click();
+  add('Diesel');
+  click('.undo-plan');
+  ['Emats','Bmats','Bmats','Emats','Bmats','Diesel'].forEach(add);
+  click('.check-plan');
+  expect(root.querySelector('.field-practice')!.getAttribute('data-result')).toBe('correct');
+});
+
+test('campaign unlocks after delivery, resumes across languages and leaves the library open', () => {
+  expect(root.querySelector('.campaign-track')!.children).toHaveLength(13);
+  expect(root.querySelectorAll('.campaign-track a')).toHaveLength(1);
+  click('.run-cover a');
+  click('.deliver');
+  expect(root.querySelector('.practice-finish a')).toBeNull();
+  click('.run-options button:nth-child(2)');
+  click('section:nth-of-type(2) .run-options button');
+  click('.deliver');
+  new LearningView().mount(root);
+  click('button[lang="fr"]');
+  expect(root.textContent).toContain('Jean Pigeokune');
+  expect(root.querySelectorAll('.learn-grid a')).toHaveLength(12);
+  click('.run-cover a');
+  expect(location.hash).toBe('#/learning/mission-bases');
+  expect(root.querySelector('.campaign-story')!.textContent).toContain('Le rayon vide');
+  click('.field-help');
+  expect(location.hash).toBe('#/learning/bases');
+});

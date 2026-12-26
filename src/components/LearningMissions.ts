@@ -2,7 +2,37 @@ import type { Guide } from '../data/fieldGuides';
 
 type Pair = [string, string];
 type Mission = { question: Pair; options: Pair[]; correct: number; why: Pair };
-export const missions: Partial<Record<Guide, Mission>> = {
+export const missions: Record<Guide, Mission> = {
+  bases: {
+    question: ['The front needs shirts and the depot is empty. Where do you turn Bmats into shirts?', 'Le front demande des shirts et le dépôt est vide. Où transformer les Bmats en shirts ?'],
+    options: [['Refinery','Raffinerie'],['Factory','Usine']],
+    correct: 1, why: ['The refinery supplies materials. The factory uses them to make crates.', 'La raffinerie fournit les matériaux. L’usine les transforme en caisses.'],
+  },
+  facilities: {
+    question: ['The base refuses a disassembled crate. Where do you take it?', 'La base refuse une caisse démontée. Où l’apporter ?'],
+    options: [['Storage depot','Dépôt'],['Refinery','Raffinerie']],
+    correct: 0, why: ['Submit it at a depot or seaport before the final delivery.', 'Dépose-la dans un dépôt ou au port avant la livraison finale.'],
+  },
+  macro: {
+    question: ['A driver offers 15 crates but has not left yet. Count them as confirmed in transit?', 'Un chauffeur propose 15 caisses mais n’est pas encore parti. Les compter en transit confirmé ?'],
+    options: [['Yes','Oui'],['Wait for confirmation','Attendre la confirmation']],
+    correct: 1, why: ['Track promises separately so a cancelled trip does not leave a gap.', 'Distingue les promesses des trajets confirmés pour éviter un manque si le départ est annulé.'],
+  },
+  guerre: {
+    question: ['Two squads request the same truck at war start. What do you confirm before loading?', 'Deux escouades demandent le même camion au départ. Que confirmer avant de charger ?'],
+    options: [['Priority and destinations','Priorité et destinations'],['Only the total weight','Uniquement le poids total']],
+    correct: 0, why: ['Coordinate the drop order with both squads to avoid leaving one waiting at the wrong place.', 'Coordonne les étapes avec les deux groupes pour éviter une attente au mauvais endroit.'],
+  },
+  primo: {
+    question: ['The second truck is stuck at the border. What must already be on the first?', 'Le deuxième camion est bloqué à la frontière. Que doit déjà contenir le premier ?'],
+    options: [['Demolition equipment','Matériel de démolition'],['Shirts and defensive gear','Shirts et matériel de défense']],
+    correct: 1, why: ['The first arrivals need to respawn and hold the position immediately.', 'Les premiers arrivés doivent pouvoir réapparaître et tenir la position immédiatement.'],
+  },
+  outils: {
+    question: ['You have a depot CSV and a target checklist. Which tab finds the missing items?', 'Tu as le CSV du dépôt et une liste cible. Quel onglet identifie les manques ?'],
+    options: [['Stockpiles','Stockpiles'],['Tech','Tech']],
+    correct: 0, why: ['Stockpiles compares the export to the template. Tech tracks unlocks.', 'Stockpiles compare le relevé au modèle. Tech suit les déblocages.'],
+  },
   farm: {
     question: ['The garage needs refined materials (Rmats). Which field do you head for?', 'Le garage demande des matériaux raffinés (Rmats). Vers quel champ pars-tu ?'],
     options: [['Salvage','Ferraille'], ['Components','Composants'], ['Sulfur','Soufre']],
@@ -59,15 +89,16 @@ export function bindChoices(group: Element, fr: boolean, correct: number, feedba
   if (saved !== undefined) select(saved);
 }
 
-export function mountMission(article: HTMLElement, id: Guide, fr: boolean, choices: Map<Guide, number>) {
+export function mountMission(article: HTMLElement, id: Guide, fr: boolean, choices: Map<Guide, number>, onChange: () => void) {
   const mission = missions[id];
-  if (!mission) return;
+
   const lang = fr ? 1 : 0;
   const section = document.createElement('section');
   section.className = 'guide-mission';
   section.innerHTML = `<h3>Mission · ${mission.question[lang]}</h3>
     <div class="run-options">${mission.options.map(option => `<button>${option[lang]}</button>`).join('')}</div>
     <p role="status"></p>`;
-  article.querySelector('figure[data-visual]')!.after(section);
-  bindChoices(section.querySelector('.run-options')!, fr, mission.correct, mission.options.map(() => mission.why[lang]), i => choices.set(id,i), choices.get(id));
+  article.querySelector('figure[data-visual], [data-anchor]')!.after(section);
+  bindChoices(section.querySelector('.run-options')!, fr, mission.correct, mission.options.map(() => mission.why[lang]), i => { choices.set(id,i); onChange(); }, choices.get(id));
+  return section;
 }

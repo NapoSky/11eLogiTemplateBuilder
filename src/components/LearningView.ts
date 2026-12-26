@@ -1,5 +1,7 @@
+import { mountPractice, path } from './FieldPractice';
 import { missions, mountMission } from './LearningMissions';
-import { FirstRun, firstRunIntro } from './FirstRun';
+import { Campaign, briefing, chapters as stages } from './LogiCampaign';
+import { FirstRun } from './FirstRun';
 import english from '../data/learning.en.json';
 import { illustrate } from '../data/learningFigures';
 import chapters from '../data/learning.json';
@@ -27,6 +29,9 @@ const normalize = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLow
 const key = 'learning.completed.v1';
 
 export class LearningView {
+  private campaign = new Campaign();
+  private drafts = new Map<Guide, number[]>();
+  private passed = new Set<Guide>();
   private choices = new Map<Guide, number>();
   private done = new Set<Guide>();
   private query = '';
@@ -41,13 +46,16 @@ export class LearningView {
     try {
       const saved = JSON.parse(localStorage.getItem(key) ?? '[]');
       if (Array.isArray(saved)) this.done = new Set(ids.filter(id => saved.includes(id)));
+      const passed = JSON.parse(localStorage.getItem('learning.practice.v1') ?? '[]');
+      if (Array.isArray(passed)) this.passed = new Set(path.filter(id => passed.includes(id)));
       this.fr = localStorage.getItem('learning.lang') === 'fr';
     } catch { /* Storage is optional. */ }
     const root = document.createElement('section');
     root.className = 'learning';
     parent.replaceChildren(root);
     const resolve = (name?: string) => name === 'first-run' ? 'first-run' as const : ids.find(id => id === name);
-    let current = resolve(guide);
+    let campaignMode = guide?.startsWith('mission-') ?? false;
+    let current = resolve(campaignMode ? guide?.slice(8) : guide);
     const mission = new FirstRun();
     const render = () => {
       root.lang = this.fr ? 'fr' : 'en';
@@ -55,8 +63,8 @@ export class LearningView {
       root.scrollTop = 0;
       if (current === 'first-run') {
         root.innerHTML = `<div class="learn-wrap run-page"><header><button data-guide="">← ${this.fr ? 'Formations' : 'All guides'}</button>${this.language()}</header><article></article></div>`;
-        mission.mount(root.querySelector('article')!, this.fr);
-      } else if (current) this.read(root, current);
+        mission.mount(root.querySelector('article')!, this.fr, () => this.campaign.clear('first-run'));
+      } else if (current) this.read(root, current, campaignMode);
       else this.home(root);
       root.querySelector('h1')?.focus();
     };
@@ -69,8 +77,9 @@ export class LearningView {
         try { localStorage.setItem('learning.lang', target.lang); } catch { /* Session only */ }
       } else {
         const name = target.dataset.guide ?? target.getAttribute('href')?.split('/').pop();
-        current = resolve(name);
-        const hash = route('learning', current);
+        campaignMode = name?.startsWith('mission-') ?? false;
+        current = resolve(campaignMode ? name?.slice(8) : name);
+        const hash = route('learning', campaignMode ? name : current);
         if (hash !== location.hash) history.pushState(null, '', hash);
       }
       render();
@@ -83,7 +92,7 @@ export class LearningView {
     root.innerHTML = `<div class="learn-wrap">
       <header><div><small>11e RC-FL / LEARNING</small><h1 tabindex="-1">${fr ? 'Formations logistiques' : 'Logistics training'}</h1></div>
       ${this.language()}</header>
-      ${firstRunIntro(fr)}
+      ${this.campaign.home(fr)}
       <input type="search" aria-label="${fr ? 'Rechercher' : 'Search'}" placeholder="${fr ? 'Rechercher une formation, une ressource, un véhicule…' : 'Find a guide, resource or vehicle…'}">
       <div class="learn-results" aria-live="polite"></div></div>`;
     const search = root.querySelector('input')!;
@@ -108,7 +117,7 @@ export class LearningView {
         const [title, summary, scene] = guides[id];
         return `<a href="${route('learning', id)}" data-guide="${id}" style="--scene:url('/assets/backgrounds/template_${scene}.png')">
           <img alt="" src="/assets/icons/Textures/UI/${lessons[id].icon}.png"><strong>${fr ? lessons[id].title : title}</strong><span>${fr ? lessons[id].summary : summary}</span>
-          <small>${missions[id] ? 'Mission · ' : ''}${this.done.has(id) ? (fr ? '✓ Terminé' : '✓ Complete') : (fr ? 'Lire →' : 'Read →')}</small></a>`;
+          <small>${this.passed.has(id) ? '✓ ' : ''}Mission ${stages.indexOf(id)+1} · ${this.done.has(id) ? (fr ? '✓ Terminé' : '✓ Complete') : (fr ? 'Lire →' : 'Read →')}</small></a>`;
       }).join('')}</div>`;
       root.querySelector('.learn-results')!.innerHTML = term
         ? grid(matches.length ? (fr ? 'Résultats' : 'Results') : (fr ? 'Aucune fiche trouvée' : 'No guides found'), matches)
@@ -121,25 +130,68 @@ export class LearningView {
     render();
   }
 
-  private read(root: HTMLElement, id: Guide) {
+  private read(root: HTMLElement, id: Guide, campaignMode: boolean) {
     const fr = this.fr;
+    const index = path.indexOf(id);
+    const next = path[index+1];
     const [title, summary, scene, wiki] = guides[id];
-    root.innerHTML = `<div class="learn-wrap">
-      <header><button data-guide="">← ${fr ? 'Formations' : 'All guides'}</button>
-      <button class="learn-done"></button>${this.language()}</header>
-      <div class="learn-banner" style="--scene:url('/assets/backgrounds/template_${scene}.png')">
-        <h1 tabindex="-1">${fr ? lessons[id].title : title}</h1><p>${fr ? lessons[id].summary : summary}</p>
-      </div>
-      <div class="learn-reader">
-      <nav aria-label="${fr ? 'Sommaire' : 'Contents'}"><small>${fr ? 'SOMMAIRE' : 'CONTENTS'}</small></nav>
-      <article>${(fr ? chapters : english)[id].join('\n').replace(/href="#(?!\/)/g, 'href="#/learning/')}</article>
-      </div>
-      <footer><a href="https://foxhole.wiki.gg/wiki/${wiki}" target="_blank" rel="noopener noreferrer">Foxhole Wiki · EN ↗</a>
-      </footer>
-      </div>`;
+    const currentChapter = this.campaign.current();
+    if (campaignMode && currentChapter && stages.indexOf(currentChapter) < stages.indexOf(id)) {
+      this.home(root);
+      return;
+    }
+    const back = `<header><button data-guide="">← ${fr ? 'Formations' : 'All guides'}</button>${this.language()}</header>`;
+    if (campaignMode) {
+      root.innerHTML = `<div class="learn-wrap run-page">${back}${briefing(id,fr)}
+        <a class="field-help" href="${route('learning',id)}">${fr ? 'Consulter la fiche' : 'Open field guide'} · ${fr ? lessons[id].title : title} ↗</a>
+        <div class="learn-reader campaign-reader"><article><div data-anchor></div></article></div></div>`;
+    } else {
+      root.innerHTML = `<div class="learn-wrap">
+        <header><button data-guide="">← ${fr ? 'Formations' : 'All guides'}</button>
+        <button class="learn-done"></button>${this.language()}</header>
+        <div class="learn-banner" style="--scene:url('/assets/backgrounds/template_${scene}.png')">
+          <h1 tabindex="-1">${fr ? lessons[id].title : title}</h1><p>${fr ? lessons[id].summary : summary}</p>
+          <button class="practice-jump">${fr ? 'Accéder à la mission' : 'Go to mission'} ${stages.indexOf(id)+1} ↓</button>
+        </div>
+        <div class="learn-reader">
+        <nav aria-label="${fr ? 'Sommaire' : 'Contents'}"><small>${fr ? 'SOMMAIRE' : 'CONTENTS'}</small></nav>
+        <article>${(fr ? chapters : english)[id].join('\n').replace(/href="#(?!\/)/g, 'href="#/learning/')}</article>
+        </div>
+        <footer><a href="https://foxhole.wiki.gg/wiki/${wiki}" target="_blank" rel="noopener noreferrer">Foxhole Wiki · EN ↗</a>
+        </footer>
+        </div>`;
+    }
     const article = root.querySelector('article')!;
     illustrate(article, fr);
-    mountMission(article, id, fr, this.choices);
+    const practice = document.createElement('section');
+    practice.className = 'field-practice';
+    const finish = document.createElement('div');
+    finish.className = 'practice-finish';
+    const refresh = () => {
+      const passed = practice.dataset.result === 'correct' && this.choices.get(id) === missions[id].correct;
+      if (passed) {
+        if (campaignMode) this.campaign.clear(id);
+        this.passed.add(id);
+        try { localStorage.setItem('learning.practice.v1', JSON.stringify([...this.passed])); } catch { /* optional */ }
+      }
+      const destination = next && campaignMode ? 'mission-' + next : next;
+      const result = campaignMode && !next
+        ? (fr ? '« Merci, chef Pigeokune. » La recrue démarre. Tu as formé la relève !' : '“Thanks, Chief Case.” The rookie drives off. You trained your replacement!')
+        : (fr ? 'Mission réussie' : 'Mission complete');
+      finish.innerHTML = passed ? `✓ ${result} · <a href="${route('learning',destination)}">${next ? (fr ? lessons[next].title : guides[next][0]) : (fr ? 'Formations' : 'All guides')} →</a>`
+        : practice.dataset.result === 'correct' ? (fr ? 'Réponds aussi à la question ci-dessus.' : 'Also answer the question above.') : '';
+    };
+    const mission = mountMission(article, id, fr, this.choices, refresh);
+    mission.tabIndex = -1;
+    mission.append(practice, finish);
+    const draft = this.drafts.get(id) ?? [];
+    this.drafts.set(id,draft);
+    mountPractice(practice,id,fr,draft,refresh);
+    if (campaignMode) return;
+    root.querySelector<HTMLButtonElement>('.practice-jump')!.onclick = () => {
+      mission.focus();
+      mission.scrollIntoView({block:'start'});
+    };
     const exercise = article.querySelector<HTMLElement>('[data-exercise]');
     if (exercise) mountExercise(exercise, fr);
     const toggle = root.querySelector<HTMLButtonElement>('.learn-done')!;
