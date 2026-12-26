@@ -17,9 +17,14 @@ export const tasks: Record<Guide, Task | { kind: 'refinery' | Dispatch }> = {
   production: { kind: 'production' },
   stocks: { kind: 'stocks' },
   transport: {
-    brief: ['Load the 12 requested crates. The bunker wants 4 rifle crates and 8 ammo crates. Leave room for a pickup.', 'Charge les 12 caisses demandées. Le bunker veut 4 caisses de fusils et 8 de munitions. Garde de la place pour un retrait en route.'],
-    capacity:15, parts: [['rifle','Rifles','Fusils',4],['ammo','7.62 mm','7,62 mm',8]],
-    outcome: ['Three slots remain for the pickup. Confirm the road before leaving.', 'Il reste trois places pour le retrait. Confirme la route avant le départ.'],
+    brief: ['The bunker has enough rifles. Load 5 crates of shirts for respawns, 4 of Bmats for repairs, 2 of 7.62 mm and 1 of bandages. Split the last 3 slots between extra shirts and Bmats as you see fit. Only leave with a full truck.',
+      'Le bunker a assez de fusils. Charge 5 caisses de shirts pour les réapparitions, 4 de Bmats pour les réparations, 2 de 7,62 mm et 1 de bandages. Complète les 3 dernières places avec des shirts ou des Bmats, à toi de choisir. Départ à 15/15 uniquement.'],
+    capacity: 15, parts: [
+      ['shirts','Shirts','Shirts',5], ['bmat','Bmats','Bmats',4],
+      ['ammo','7.62 mm','7,62 mm',2], ['bandage','Bandages','Bandages',1],
+    ],
+    outcome: ['Full truck. You covered respawns, repairs, ammunition and first aid. Check the route before leaving.',
+      'Camion plein. Tu couvres les réapparitions, les réparations, les munitions et les soins. Vérifie la route avant de partir.'],
   },
   facilities: {
     brief: ['Move the shipment from the workshop to the bunker. The depot converts disassembled crates into standard ones.', 'Achemine les caisses de l’atelier au bunker. Au dépôt, les caisses démontées deviennent des caisses standard.'],
@@ -66,6 +71,11 @@ export function mountPractice(host: HTMLElement, id: Guide, fr: boolean, draft: 
   const label = (index: number) => String(parts[index][fr ? 2 : 1]);
   const numeric = !!capacity;
   const expected = parts.map(part => part[3] ?? parts.findIndex(other => other[1] === part[1]));
+  const flexible = (i: number) => id === 'transport' && ['shirts','bmat'].includes(parts[i][0]);
+  const matches = (i: number) => {
+    const n = draft[i];
+    return Number.isInteger(n) && (flexible(i) ? n >= expected[i] : n === expected[i]);
+  };
   const actions = [...new Set(expected)];
   const bank = [...actions.filter((_,i) => i%2), ...actions.filter((_,i) => !(i%2))];
   const history: number[][] = [];
@@ -96,7 +106,7 @@ export function mountPractice(host: HTMLElement, id: Guide, fr: boolean, draft: 
       inputs.forEach((input,i) => {
         const amount = draft[i] || 0;
         const output = input.nextElementSibling!;
-        output.textContent = (amount === expected[i] ? '✓ ' : '') + amount + ' / ' + expected[i];
+        output.textContent = (matches(i) ? '✓ ' : '') + amount + ' / ' + expected[i] + (flexible(i) ? '+' : '');
       });
       // Preserve manually placed crates while synchronizing quantity edits.
       const remaining = parts.map((_,i) => Math.max(0, Math.floor(draft[i] || 0)));
@@ -183,14 +193,20 @@ export function mountPractice(host: HTMLElement, id: Guide, fr: boolean, draft: 
   };
   host.querySelector<HTMLButtonElement>('.check-plan')!.onclick = () => {
     status.classList.remove('mission-error');
-    const wrong = expected.findIndex((value,i) => value !== draft[i]);
-    host.dataset.result = wrong < 0 ? 'correct' : 'retry';
+    const wrong = expected.findIndex((_,i) => !matches(i));
+    const full = !capacity || total() === capacity;
+    host.dataset.result = wrong < 0 && full ? 'correct' : 'retry';
     if (wrong >= 0) {
       const field = capacity ? inputs[wrong] : plan.querySelector('[data-slot="'+wrong+'"]');
       field?.classList.add('needs-fix');
     }
-    if (wrong < 0) status.textContent = '✓ ' + task.outcome[lang];
-    else if (capacity && total() > capacity) status.textContent = fr ? 'Camion surchargé. Retire des caisses avant le départ.' : 'Truck overloaded. Remove crates before departure.';
+    if (capacity && total() > capacity) status.textContent = fr ? 'Camion surchargé. Retire des caisses avant le départ.' : 'Truck overloaded. Remove crates before departure.';
+    else if (wrong < 0 && !full) {
+      const remaining = capacity! - total();
+      status.textContent = fr ? `Départ impossible. Places libres : ${remaining}. Complète avec des shirts ou des Bmats.`
+        : `Truck not ready. Empty slots: ${remaining}. Add shirts or Bmats.`;
+    }
+    else if (wrong < 0) status.textContent = '✓ ' + task.outcome[lang];
     else if (!numeric) status.textContent = fr ? `Reprends à l’étape ${wrong+1}. Action attendue — ${label(expected[wrong])}.` : `Review step ${wrong+1}. Expected action — ${label(expected[wrong])}.`;
     else {
       const n = draft[wrong];

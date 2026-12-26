@@ -49,9 +49,9 @@ export const missions: Record<Guide, Mission> = {
     correct: 0, why: ['Once pulled from public stock, a crate cannot go into a private reserve.', 'Une caisse sortie du public ne peut plus rejoindre une réserve privée.'],
   },
   transport: {
-    question: ['The bunker needs 12 crates. There is no crane on site. What do you drive?', 'Le bunker attend 12 caisses. Aucune grue sur place. Quel véhicule prends-tu ?'],
+    question: ['You need to deliver 15 crates directly to a bunker with no crane. Which vehicle do you take?', 'Tu dois livrer 15 caisses directement au bunker. Il n’y a pas de grue sur place. Quel véhicule prends-tu ?'],
     options: [['Flatbed with a container','Flatbed avec conteneur'],['Dunne Transport','Dunne Transport']],
-    correct: 1, why: ['All 12 crates fit in the 15-slot truck. You can deliver directly without lifting a container.', 'Les 12 caisses tiennent dans les 15 emplacements du camion. Tu peux livrer directement sans soulever de conteneur.'],
+    correct: 1, why: ['The Dunne carries all 15 crates. You can submit them directly to the bunker without a crane.', 'Le Dunne transporte les 15 caisses. Tu peux les déposer directement au bunker sans grue.'],
   },
   start: {
     question: ['Emats for Mammon grenades take longer to refine than Bmats. What do you start first to get grenades out early?', 'Les Emats pour les grenades Mammon prennent plus de temps à raffiner que les Bmats. Que lances-tu en premier pour les avoir au plus tôt ?'],

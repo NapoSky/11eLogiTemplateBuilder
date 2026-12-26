@@ -305,3 +305,24 @@ test('the first supply run separates refinery inputs from factory orders in both
     expect(root.textContent).not.toMatch(/shirts \(Uniforms\)|Uniformes \(Shirts\)/i);
   }
 });
+
+test('bunker delivery requires a full mixed load and accepts different repair priorities', () => {
+  click('[data-guide=transport]');
+  click('.run-options button:nth-child(2)');
+  const inputs = root.querySelectorAll<HTMLInputElement>('.practice-bank input');
+  const validate = (load: number[]) => {
+    load.forEach((value,i) => {
+      inputs[i].value = String(value);
+      inputs[i].dispatchEvent(new Event('input'));
+    });
+    click('.check-plan');
+    return root.querySelector('.practice-finish a') !== null;
+  };
+  expect(validate([5,4,2,1])).toBe(false);
+  expect(root.textContent).toContain('Empty slots: 3');
+  expect(validate([7,4,2,1])).toBe(false);
+  expect(validate([8,5,2,1])).toBe(false);
+  expect(validate([9,4,2,0])).toBe(false);
+  expect(validate([5.5,6.5,2,1])).toBe(false);
+  for (let i=0;i<=3;i++) expect(validate([5+i,7-i,2,1])).toBe(true);
+});
