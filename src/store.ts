@@ -805,7 +805,7 @@ class Store {
         };
       }
       const savedMode = localStorage.getItem('viewMode');
-      if (savedMode === 'template' || savedMode === 'todolist' || savedMode === 'stockpile' || savedMode === 'facilities' || savedMode === 'tech') {
+      if (savedMode === 'template' || savedMode === 'todolist' || savedMode === 'stockpile' || savedMode === 'facilities' || savedMode === 'tech' || savedMode === 'learning') {
         this.viewMode = savedMode;
       }
     } catch (e) {

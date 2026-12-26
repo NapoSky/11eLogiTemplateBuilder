@@ -1,5 +1,5 @@
 import { showToast } from './toast';
-export type UndoScope = 'template' | 'todolist' | 'stockpile' | 'facilities' | 'tech' | `run:${string}:${number}`;
+export type UndoScope = 'template' | 'todolist' | 'stockpile' | 'facilities' | 'tech' | 'learning' | `run:${string}:${number}`;
 interface Binding<T> {
   read: () => T;
   write: (value: T) => void;

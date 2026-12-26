@@ -202,3 +202,9 @@ Shortcuts apply when you are not typing in an input field. On macOS, use **Cmd**
 | Ctrl + Y / Ctrl + Shift + Z | Redo that action. |
 | ? | Toggle help. |
 | Escape | Close help, dialogs or active tooltips. |
+
+## Learning
+
+Open **Learning** to browse the 12 French logistics guides. Search matches titles and article text, including unaccented spellings. Use the contents list to jump to a section, or **← Formations** to return to the search results. **Marquer comme terminée** toggles completion on this browser. The tool shortcuts open the corresponding workspace without importing an example or changing a draft.
+
+The articles are bundled in `src/data/learning.json` from the 11e logistics export. The former overview is now the library. Images hosted by the old wiki are omitted. Links to the Foxhole wiki and GitHub are optional references. Guides marked as under construction still need editorial review.

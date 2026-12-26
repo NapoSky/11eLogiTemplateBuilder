@@ -1,3 +1,4 @@
+import { LearningView } from './components/LearningView';
 import { store } from './store';
 import { IconSidebar } from './components/IconSidebar';
 import { Canvas } from './components/Canvas';
@@ -26,6 +27,7 @@ export class App {
   private todolistView: TodoListView;
   private stockpileView: StockpileView;
   private facilitiesView: FacilitiesView;
+  private learningView = new LearningView();
   private techView = new TechView();
   private toolbar: Toolbar;
   private modal: SectionModal;
@@ -153,6 +155,8 @@ export class App {
       this.facilitiesView.mount(mainView);
     } else if (store.viewMode === 'tech') {
       this.techView.mount(mainView);
+    } else if (store.viewMode === 'learning') {
+      this.learningView.mount(mainView);
     } else {
       this.canvas.mount(mainView);
     }
