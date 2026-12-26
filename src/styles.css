@@ -878,3 +878,32 @@ button.template-load-choice:hover { border-color: #80b4ff; background: #263d59; 
 .learn-reader article figure.learn-scene { padding:0; overflow:hidden; border-radius:10px; }
 .learn-reader .learn-scene img { display:block; width:100%; height:auto; }
 .learn-reader .learn-scene figcaption { padding:12px 16px; line-height:1.55; }
+
+.run-cover {
+  padding:clamp(24px,4vw,70px); margin-bottom:22px; border-radius:16px;
+  background:linear-gradient(90deg,#0b1726 9%,#0b1726ed 30%,transparent 72%),
+    url('/assets/learning/transport.webp') right 62% / 74% auto no-repeat, #0b1726;
+}
+.run-cover small, .run-page small { color:#ffd18b; letter-spacing:.12em; }
+.run-cover h2, .run-page h1 { font-size:clamp(32px,4vw,68px); line-height:1.05; letter-spacing:-.04em; margin:14px 0; }
+.run-cover p { max-width:min(43%,42ch); color:#e4edf7; font-size:clamp(16px,1.3vw,21px); }
+.run-cover a { display:inline-block; padding:12px 22px; background:#ffd18b; color:#142131; border-radius:7px; font-weight:700; margin-top:24px; text-decoration:none; }
+.run-cover a:hover { background:#ffe5ba; }
+.learn-results .learn-grid:has(> a:nth-child(4):last-child), .learn-results .learn-grid:has(> a:nth-child(2):last-child) { grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr)); }
+.run-page { max-width:1100px; }
+.run-truck, .run-options { display:flex; gap:14px; align-items:center; }
+.run-truck { margin:24px 0; padding:18px; border-radius:12px; background:var(--ui-panel); }
+.run-truck img { width:clamp(80px,14vw,150px); }
+.run-page section { border-top:1px solid var(--ui-line); padding:22px 0; }
+.run-page h2 { margin:6px 0 16px; }
+.run-page p { color:#cedff1; line-height:1.65; }
+.run-options button { flex:1; display:flex; align-items:center; gap:12px; padding:14px; background:var(--ui-panel); border:1px solid var(--ui-line); border-radius:10px; text-align:left; align-self:stretch; }
+.run-options img { width:42px; }
+.run-options b { margin-left:auto; white-space:nowrap; }
+.run-page [role=status]:not(:empty) { padding:12px 16px; border-left:3px solid #91caff; margin-top:12px; background:#142131; }
+@media(max-width:850px) {
+  .run-cover { padding-top:145px; background:linear-gradient(0deg,#0b1726 48%,transparent 96%),url('/assets/learning/transport.webp') center 55% / cover; }
+  .run-cover p { max-width:100%; }
+  .run-options { flex-direction:column; gap:6px; }
+  .run-truck { flex-wrap:wrap; }
+}

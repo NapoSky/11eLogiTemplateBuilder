@@ -56,7 +56,7 @@ test('language switch keeps the route and loadout', () => {
   expect(root.querySelector('h1')!.textContent).toBe('Primo-logi');
   expect(root.innerHTML).not.toMatch(/foxhole\.wiki\.gg\/fr\//i);
   click('button[lang="en"]');
-  expect(root.querySelector('h1')!.textContent).toBe('First delivery');
+  expect(root.querySelector('h1')!.textContent).toBe('Supplying a new spawn');
 });
 
 test('both languages show full guides with matching sections and local illustrations', () => {
@@ -94,4 +94,19 @@ test('war start shows a single refinery sequence and leads to the first delivery
   ]);
   click('article a[href="#/learning/primo"]');
   expect(root.querySelectorAll('.learn-cargo')).toHaveLength(4);
+});
+
+test('first run gives localized feedback, keeps choices and links to the full guide', () => {
+  click('.run-cover a');
+  expect(location.hash).toBe('#/learning/first-run');
+  click('.run-options button');
+  expect(root.textContent).toContain('124 rifles');
+  click('.run-options button:nth-child(2)');
+  click('section:nth-of-type(2) .run-options button');
+  click('button[lang="fr"]');
+  expect(root.textContent).toContain('Chaque réapparition');
+  expect(root.textContent).toContain('Prends le détour');
+  expect(root.querySelectorAll('.run-options [aria-pressed=true]')).toHaveLength(2);
+  click('footer a');
+  expect(location.hash).toBe('#/learning/bases');
 });

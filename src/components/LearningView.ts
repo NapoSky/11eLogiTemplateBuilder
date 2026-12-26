@@ -1,3 +1,4 @@
+import { FirstRun, firstRunIntro } from './FirstRun';
 import english from '../data/learning.en.json';
 import { illustrate } from '../data/learningFigures';
 import chapters from '../data/learning.json';
@@ -9,7 +10,7 @@ type Lesson = { title: string; summary: string; icon: string };
 const lessons: Record<Guide, Lesson> = {
   bases: { title: 'Débuter en logistique', summary: 'Du premier coup de marteau à la livraison au front.', icon: 'ItemIcons/HammerIcon' },
   start: { title: 'Start de War', summary: 'Choisis ton rôle, prépare les premières rotations et anticipe les files.', icon: 'ItemIcons/RadioItemIcon' },
-  primo: { title: 'Primo-logi', summary: 'Équipe un nouveau point de spawn avec un ou trois camions.', icon: 'VehicleIcons/TruckVehicleIcon' },
+  primo: { title: 'Primo-logi', summary: 'Équipe un nouveau point de spawn avec un ou trois camions.', icon: 'VehicleIcons/TruckWarVehicleIcon' },
   guerre: { title: 'Comprendre le départ', summary: 'Les groupes et leurs missions en début de guerre.', icon: 'ItemIcons/WorkWrench' },
   farm: { title: 'Farm et récolte', summary: 'Ressources, mines, champs et cycles de récolte.', icon: 'ItemIcons/SalvageIcon' },
   production: { title: 'Production', summary: 'Raffinerie, Factory et commandes MPF.', icon: 'ItemIcons/ArtilleryFactoryIcon' },
@@ -43,12 +44,17 @@ export class LearningView {
     const root = document.createElement('section');
     root.className = 'learning';
     parent.replaceChildren(root);
-    let current = ids.find(id => id === guide);
+    const resolve = (name?: string) => name === 'first-run' ? 'first-run' as const : ids.find(id => id === name);
+    let current = resolve(guide);
+    const mission = new FirstRun();
     const render = () => {
       root.lang = this.fr ? 'fr' : 'en';
       root.onscroll = null;
       root.scrollTop = 0;
-      if (current) this.read(root, current);
+      if (current === 'first-run') {
+        root.innerHTML = `<div class="learn-wrap run-page"><header><button data-guide="">← ${this.fr ? 'Formations' : 'All guides'}</button>${this.language()}</header><article></article></div>`;
+        mission.mount(root.querySelector('article')!, this.fr);
+      } else if (current) this.read(root, current);
       else this.home(root);
       root.querySelector('h1')?.focus();
     };
@@ -61,7 +67,7 @@ export class LearningView {
         try { localStorage.setItem('learning.lang', target.lang); } catch { /* Session only */ }
       } else {
         const name = target.dataset.guide ?? target.getAttribute('href')?.split('/').pop();
-        current = ids.find(id => id === name);
+        current = resolve(name);
         const hash = route('learning', current);
         if (hash !== location.hash) history.pushState(null, '', hash);
       }
@@ -74,7 +80,8 @@ export class LearningView {
     const fr = this.fr;
     root.innerHTML = `<div class="learn-wrap">
       <header><div><small>11e RC-FL / LEARNING</small><h1 tabindex="-1">${fr ? 'Formations logistiques' : 'Logistics training'}</h1></div>
-      <span>${this.done.size} / ${ids.length} ${fr ? 'fiches terminées' : 'guides completed'}</span>${this.language()}</header>
+      ${this.language()}</header>
+      ${firstRunIntro(fr)}
       <input type="search" aria-label="${fr ? 'Rechercher' : 'Search'}" placeholder="${fr ? 'Rechercher une formation, une ressource, un véhicule…' : 'Find a guide, resource or vehicle…'}">
       <div class="learn-results" aria-live="polite"></div></div>`;
     const search = root.querySelector('input')!;
@@ -82,6 +89,7 @@ export class LearningView {
     const render = () => {
       this.query = search.value;
       const term = normalize(this.query.trim());
+      root.querySelector<HTMLElement>('.run-cover')!.hidden = !!term;
       const matches = term ? ids.filter(id => {
         if (!this.index.has(id)) {
           const bodies = [true, false].map(fr => {
@@ -102,7 +110,10 @@ export class LearningView {
       }).join('')}</div>`;
       root.querySelector('.learn-results')!.innerHTML = term
         ? grid(matches.length ? (fr ? 'Résultats' : 'Results') : (fr ? 'Aucune fiche trouvée' : 'No guides found'), matches)
-        : grid(fr ? 'Accès rapide' : 'Quick start', ids.slice(0, 3)) + grid(fr ? 'Bibliothèque' : 'Library', ids.slice(3));
+        : grid(fr ? 'De la récolte au front' : 'From field to front', ['farm','production','stocks','transport']) +
+          grid(fr ? 'Approfondir la logistique' : 'Inside logistics', ['bases','facilities','macro']) +
+          grid(fr ? 'Préparer une opération' : 'Operations', ['guerre','start','primo']) +
+          grid(fr ? 'Ressources du régiment' : 'Regiment resources', ['regles','outils']);
     };
     search.oninput = render;
     render();

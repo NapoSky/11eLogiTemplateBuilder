@@ -6,7 +6,7 @@ type Course = [title: string, description: string, scene: string, wiki: string];
 export const guides: Record<Guide, Course> = {
   bases: ['Getting started', 'From your first salvage run to a frontline delivery.', 'frontline_command', 'Community_Guides/Logistics_Quickstart'],
   start: ['War start', 'Pick a role and plan your first six refinery loads.', 'recon_partisan_ops', 'Refinery'],
-  primo: ['First delivery', 'Supply a new spawn in the first five minutes.', 'artillery_fire_control', 'Logistics'],
+  primo: ['Supplying a new spawn', 'Supply a new spawn in the first five minutes.', 'artillery_fire_control', 'Logistics'],
   guerre: ['Opening roles', 'Coordinate rear logistics, builders and front-line squads.', 'aerial_operation', 'Logistics'],
   farm: ['Gathering', 'Choose a field, a tool and a way home.', 'build_facilities', 'Resources'],
   production: ['Production', 'Choose between the Factory and mass production.', 'build_facilities', 'Production'],
