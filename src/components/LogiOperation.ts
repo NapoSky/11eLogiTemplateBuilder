@@ -21,6 +21,9 @@ export function mountOperation(host: HTMLElement, id: Operation, fr: boolean, dr
     ['ammo',t('7.62 mm','7,62 mm'),4,4,0,1],
   ] as const;
   const value = (i: number) => draft[i] ?? 0;
+  const shipments = [20,0,0,10];
+  const balance = (i: number) => lines[i][3] + lines[i][4] - shipments[i];
+  const need = (i: number) => lines[i][2] - balance(i);
   const total = () => lines.reduce((n,_,i) => n + value(i),0);
   const choice = (i: number, title: string, options: string[]) =>
     `<div class="op-question"><h3>${title}</h3><div class="run-options" data-question="${i}">${options.map((option,k) =>
@@ -28,21 +31,35 @@ export function mountOperation(host: HTMLElement, id: Operation, fr: boolean, dr
 
   function board() {
     const brief = back
-      ? t('Set production in batches of 10 crates. Meet each depot target after the confirmed deliveries to the front, then use the last factory batch for either shirts or ammo.',
-          'Ajuste la production par lots de 10 caisses. Garde au dépôt les quantités demandées après les livraisons prévues au front. Pour le dernier lot, choisis entre les shirts et le 7,62 mm.')
+      ? t('How many more crates could you send without dipping below the depot minimum? Set production in batches of 10. Only crates above the minimum are available for an extra run.',
+          'Combien de caisses peux-tu encore envoyer au front sans toucher au stock minimum du dépôt ? Ajuste la production par lots de 10. Seules les caisses au-dessus du minimum sont disponibles pour un départ imprévu.')
       : t('Op lead · Hold the bridge first. Meet all four minimums, then fill the truck with any of these requested supplies. Leave at least 2 shirts and 1 Bmats crate for the ridge. Its driver arrives at 18:45.',
           'Lead op · Priorité au pont. Charge au moins la quantité demandée pour chaque article, puis complète les 15 places avec les caisses disponibles. Garde au moins 2 caisses de shirts et 1 de Bmats pour la crête. Son chauffeur arrive à 18 h 45.');
     return `<h3>${back ? t('Production checklist','Todolist de production') : t('Bridge · First run','Pont · Première rotation')}</h3>
       <p>${brief}</p>${back ? intel() : `<p class="run-hint">${t('Drag crates to the truck or click to load. Click a loaded crate to remove it.', 'Glisse les caisses vers le camion ou clique pour charger. Clique sur une caisse chargée pour la retirer.')}</p>`}<div class="op-lines">${lines.map(([icon,name,target,stock,incoming,min],i) =>
         `<section>${back ? image(icon)+'<strong>'+name+'</strong>' : `<button class="op-crate" data-drag data-add="${i}">${image(icon)}${name}</button>`}
-        <span>${back ? `${t('At depot','Au dépôt')} · ${stock}<br>${t('Inbound to depot','En route vers le dépôt')} · ${incoming}<br>${t('Target at 18:30','À garder au dépôt')} · ${target}`
-          : t('Released','Disponible')+' '+target+' · '+t('Minimum','Demandé au pont')+' '+min}</span>
+        ${back ? `<dl class="stock-flow">
+          <dt>${t('At depot now','Au dépôt')}</dt><dd>${stock}</dd>
+          <dt>${t('Inbound','En route vers le dépôt')}</dt><dd>+${incoming}</dd>
+          <dt>${t('Promised to front','Promis au front')}</dt><dd>−${shipments[i]}</dd>
+          <dt>${t('Before production','Sans production')}</dt><dd>${balance(i)}</dd>
+        </dl>` : `<span>${t('Released','Disponible')} ${target} · ${t('Minimum','Demandé au pont')} ${min}</span>`}
         <label>${back ? t('New job','À produire') : t('Load','Charger')}
           <button data-row="${i}" data-step="-1" aria-label="− ${batch} ${name}">−${back ? 10 : ''}</button>
           <output>${value(i)}</output>
           <button data-row="${i}" data-step="1" aria-label="+ ${batch} ${name}">+${back ? 10 : ''}</button>
-        </label><small></small></section>`).join('')}</div>
-      <p class="op-count" aria-live="polite"></p>${back ? `<div class="practice-controls"><button class="check-plan op-check">${t('Check production','Vérifier ma production')}</button></div>
+        </label>${back ? `<dl class="stock-flow">
+          <dt>${t('Projected stock','Stock à 18 h 30')}</dt><dd class="projected"></dd>
+          <dt>${t('Depot minimum','Minimum à garder')}</dt><dd>${target}</dd>
+        </dl>` : ''}<small></small></section>`).join('')}</div>
+      <p class="op-count" aria-live="polite"></p>${back ? `<div class="op-buffer">
+        <h3>${t('What if the front calls again?', 'Et si le front rappelle ?')}</h3>
+        <p>${t('There is no second order yet. Once the minimums are met, Sam can make 10 more crates. Choose which risk to cover. Both plans are valid.', 'Aucune autre livraison n’est prévue. Une fois les minimums atteints, Sam peut produire 10 caisses de plus. Choisis quel risque couvrir. Les deux choix sont valables.')}</p>
+        <div class="run-options">
+          <button data-buffer="0">${image('shirts')}${t('Heavy losses · 10 extra shirts for respawns','Pertes élevées · 10 caisses de shirts en plus pour les réapparitions')}</button>
+          <button data-buffer="3">${image('ammo')}${t('Sustained fire · 10 extra ammo crates','Tirs soutenus · 10 caisses de 7,62 mm en plus pour l’infanterie')}</button>
+        </div><p class="buffer-report" role="status"></p>
+      </div><div class="practice-controls"><button class="check-plan op-check">${t('Check production','Vérifier ma production')}</button></div>
       <div class="op-verdict" role="status" tabindex="-1"></div>${assignments()}` : '<div class="op-truck" data-slot="0"></div>'}`;
   }
 
@@ -50,7 +67,7 @@ export function mountOperation(host: HTMLElement, id: Operation, fr: boolean, dr
     return `<div class="op-intel">
       <p><b>${t('Confirmed deliveries','À livrer au front')}</b>${t('Drivers will take 20 crates of shirts and 10 of 7.62 mm from West by 18:30. The earlier convoy is already accounted for.', 'D’ici 18 h 30, les chauffeurs prendront 20 caisses de shirts et 10 de 7,62 mm au dépôt Ouest. Le stock affiché tient déjà compte du premier convoi.')}</p>
       <p><b>${t('Production capacity','Capacité de production')}</b>${t('Sam has Bmats at the factory and can produce 70 crates in total. Mia has salvage at the refinery for 40 crates of Bmats.', 'Sam a de quoi produire 70 caisses au total en usine. À la raffinerie, Mia a assez de ferraille pour préparer 40 caisses de Bmats.')}</p>
-      <p><b>${t('Possible extra request','Si les combats s’intensifient')}</b>${t('The front may need 10 more crates of each. Covering both would take 80 factory crates. You can only cover one extra request.', 'Le front pourrait demander 10 caisses de plus de chaque. Il faudrait alors produire 80 caisses en usine. Tu ne peux anticiper qu’une des deux demandes.')}</p>
+      <p><b>${t('Example · 7.62 mm','Exemple · 7,62 mm')}</b>${t('You have 100 crates and must keep 100. Sending 10 leaves 90. Producing 10 restores the minimum, leaving none to spare.', 'Sur les 100 caisses au dépôt, 10 vont partir au front. Il en restera 90. En produire 10 te ramène au minimum de 100, avec zéro caisse de marge.')}</p>
     </div>`;
   }
 
@@ -111,16 +128,36 @@ export function mountOperation(host: HTMLElement, id: Operation, fr: boolean, dr
       const [,,target,stock,incoming,min] = lines[i];
       row.querySelector('output')!.textContent = String(value(i));
       const gap = min-value(i);
-      const available = stock + incoming + value(i);
-      const shipment = i === 0 ? 20 : i === 3 ? 10 : 0;
-      const forecast = available - shipment;
+      const forecast = balance(i) + value(i);
+      const spare = forecast - target;
+      if (back) {
+        row.querySelector('.projected')!.textContent = String(forecast);
+        row.dataset.balance = spare < 0 ? 'low' : spare === 0 ? 'met' : 'extra';
+      }
       row.querySelector('small')!.textContent = back
-        ? t('After delivery · ','Après livraison · ') + forecast + (forecast > target ? t(' · Buffer +',' · Marge +') + (forecast-target) : '')
+        ? spare < 0 ? t(`Missing ${-spare} crates`, `Il manque ${-spare} caisses`)
+          : spare === 0 ? t('Minimum met · 0 spare', 'Minimum atteint · 0 de marge')
+          : t(`Spare · +${spare} crates`, `Marge · +${spare} caisses`)
         : t('Left at depot ','Reste au dépôt ') + (target-value(i)) + (gap > 0 ? t(' · Missing ',' · Manque ') + gap : ' ✓');
       row.querySelector<HTMLButtonElement>('[data-step="-1"]')!.disabled = !value(i);
       row.querySelector<HTMLButtonElement>('[data-step="1"]')!.disabled = value(i) >= target || (!back && total() >= 15);
     });
-    if (!back) {
+    if (back) {
+      const ready = lines.every((_,i) => value(i) >= need(i)) && value(1) === need(1) && value(2) === need(2);
+      const allocated = total()-value(1);
+      const report = host.querySelector<HTMLElement>('.buffer-report')!;
+      host.querySelectorAll<HTMLButtonElement>('[data-buffer]').forEach(button => {
+        const i = Number(button.dataset.buffer);
+        button.disabled = !ready;
+        button.setAttribute('aria-pressed',String(ready && allocated === 70 && value(i) === need(i)+batch));
+      });
+      report.textContent = !ready ? t('First meet the four depot minimums above.', 'Commence par atteindre les quatre minimums du dépôt ci-dessus.')
+        : allocated > 70 ? t('Over capacity. Pick one option to reassign the last batch.', 'Capacité dépassée. Choisis une option pour réaffecter le dernier lot.')
+        : allocated < 70 ? t('Click one option to add 10 crates.', 'Clique sur une option pour ajouter 10 caisses à la production.')
+        : value(0)>need(0) ? t('10 spare shirt crates. No spare ammo.', 'Tu peux encore envoyer 10 caisses de shirts, mais aucune de 7,62 mm.')
+        : t('10 spare ammo crates. No spare shirts.', 'Tu peux encore envoyer 10 caisses de 7,62 mm, mais aucune de shirts.');
+      report.parentElement!.dataset.result = ready && allocated === 70 ? 'correct' : allocated > 70 ? 'retry' : '';
+    } else {
       host.querySelector('.op-truck')!.innerHTML = lines.map(([icon,name],i) =>
         `<button data-remove="${i}" aria-label="− ${batch} ${name}">${image(icon)}</button>`.repeat(value(i))).join('') +
         '<span></span>'.repeat(15-total());
@@ -132,8 +169,8 @@ export function mountOperation(host: HTMLElement, id: Operation, fr: boolean, dr
     const verdict = host.querySelector<HTMLElement>('.op-verdict')!;
     const errors: string[] = [];
     host.querySelectorAll<HTMLElement>('.op-lines section').forEach((card,i) => {
-      const [ ,name,target,stock,incoming] = lines[i];
-      const required = target + (i === 0 ? 20 : i === 3 ? 10 : 0) - stock - incoming;
+      const name = lines[i][1];
+      const required = need(i);
       const missing = required - value(i);
       const excess = -missing - (i === 0 || i === 3 ? batch : 0);
       card.classList.toggle('needs-fix',missing > 0 || excess > 0);
@@ -200,8 +237,10 @@ export function mountOperation(host: HTMLElement, id: Operation, fr: boolean, dr
       host.querySelector('.op-verdict')!.scrollIntoView?.({block:'nearest'});
       return;
     }
-    if (row !== undefined) {
-      draft[+row] = value(+row) + Number(step)*batch;
+    if (button.dataset.buffer !== undefined || row !== undefined) {
+      if (button.dataset.buffer !== undefined) {
+        for (const i of [0,3]) draft[i] = need(i) + (i === Number(button.dataset.buffer) ? batch : 0);
+      } else if (row !== undefined) draft[+row] = value(+row) + Number(step)*batch;
       if (id !== 'reroute') update();
       if (back && host.querySelector('.op-verdict[data-result]')) checkProduction();
       return;

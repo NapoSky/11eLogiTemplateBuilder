@@ -383,7 +383,7 @@ test('existing graduates reconcile the import, forecast usage and handle the op 
   expect(root.querySelector('.mission-error')!.textContent).toContain('last batch');
   add(0,1); add(3,1); submit();
   expect(root.querySelector('.op-lines output')!.textContent).toBe('60');
-  expect(root.querySelector('.op-lines small')!.textContent).toContain('130 · Buffer +10');
+  expect(root.querySelector('.op-lines small')!.textContent).toContain('Spare · +10 crates');
   expect(root.querySelector('.mission-error')!.textContent).toContain('Sam');
   click('[data-row="3"][data-step="-1"]');
   submit();
@@ -469,4 +469,20 @@ test('production can be checked locally, edited and rechecked without clearing t
   click('.op-submit');
   expect(root.querySelector('[data-question="4"] + [role=status]')?.textContent).toContain('Choose');
   expect(root.querySelector('.practice-finish')).toBeNull();
+});
+
+test('switching the extra batch moves ten crates without increasing factory work', () => {
+  localStorage.setItem('learning.campaign.v1', JSON.stringify(['first-run', ...path]));
+  new LearningView().mount(root,'mission-backline');
+  const amounts = () => Array.from(root.querySelectorAll('.projected'), el => el.textContent);
+  expect(amounts()).toEqual(['70','160','60','90']);
+  [5,4,0,1].forEach((n,i) => {
+    for (let j=0;j<n;j++) click(`[data-row="${i}"][data-step="1"]`);
+  });
+  expect(amounts()).toEqual(['120','200','60','100']);
+  click('[data-buffer="0"]');
+  expect(amounts()).toEqual(['130','200','60','100']);
+  click('[data-buffer="3"]');
+  expect(amounts()).toEqual(['120','200','60','110']);
+  expect(root.querySelector('.op-count')!.textContent).toContain('70 / 70');
 });
