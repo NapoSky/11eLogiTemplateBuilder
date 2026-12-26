@@ -18,7 +18,7 @@ test('each guide is local and all cross-references resolve', () => {
     const article = root.querySelector('article')!;
     expect(article.textContent!.length).toBeGreaterThan(500);
     expect(article.innerHTML).not.toContain('wiki.11e-foxhole.com');
-    expect(article.querySelector('script,iframe,[src],style')).toBeNull();
+    expect(article.querySelector('script,iframe,[src]:not(img),style')).toBeNull();
     for (const link of article.querySelectorAll('a')) {
       const href = link.getAttribute('href')!;
       if (href.startsWith('#')) expect(ids).toContain(href.split('/').pop());
@@ -54,13 +54,23 @@ test('language switch keeps the route and loadout', () => {
   expect(root.querySelector('h1')!.textContent).toBe('First delivery');
 });
 
-test('all guides link to English wiki paths and expose the French reference', () => {
+test('both languages show full guides with matching sections and local illustrations', () => {
   for (const card of root.querySelectorAll<HTMLAnchorElement>('.learn-grid a')) {
     const id = card.dataset.guide!;
     new LearningView().mount(root, id);
     click('button[lang="en"]');
     expect(root.querySelectorAll('.learn-steps img')).toHaveLength(3);
+    const structure = () => {
+      const article = root.querySelector('article')!;
+      expect(article.textContent!.length).toBeGreaterThan(500);
+      expect(root.querySelector('details, [data-full]')).toBeNull();
+      expect(article.querySelector('figure img')).not.toBeNull();
+      for (const img of article.querySelectorAll('img')) expect(img.getAttribute('src')).toMatch(/^\/assets\/icons\//);
+      return ['h2', 'h3', 'li', 'td', 'th', 'table', 'a'].map(tag => article.querySelectorAll(tag).length);
+    };
+    const en = structure();
     click('button[lang="fr"]');
+    expect(structure()).toEqual(en);
     for (const link of root.querySelectorAll<HTMLAnchorElement>('a')) {
       if (link.hostname === 'foxhole.wiki.gg') expect(link.pathname).toMatch(/^\/(wiki\/|$)/);
     }

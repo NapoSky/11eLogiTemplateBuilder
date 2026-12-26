@@ -1,3 +1,5 @@
+import english from '../data/learning.en.json';
+import { illustrate } from '../data/learningFigures';
 import chapters from '../data/learning.json';
 import { store } from '../store';
 import type { ViewMode } from '../types';
@@ -45,6 +47,7 @@ export class LearningView {
     let current = ids.find(id => id === guide);
     const render = () => {
       root.lang = this.fr ? 'fr' : 'en';
+      root.onscroll = null;
       root.scrollTop = 0;
       if (current) this.read(root, current);
       else this.home(root);
@@ -64,13 +67,6 @@ export class LearningView {
         if (hash !== location.hash) history.pushState(null, '', hash);
       }
       render();
-      if (target.hasAttribute('data-full')) {
-        const details = root.querySelector('details');
-        if (details) {
-          details.open = true;
-          details.scrollIntoView();
-        }
-      }
     };
     render();
   }
@@ -90,7 +86,7 @@ export class LearningView {
       const matches = term ? ids.filter(id => {
         if (!this.index.has(id)) {
           const text = document.createElement('div');
-          text.innerHTML = chapters[id].join(' ');
+          text.innerHTML = [...chapters[id], ...english[id]].join(' ');
           this.index.set(id, normalize([lessons[id].title, lessons[id].summary, text.textContent, ...guides[id].flat(2)].join(' ')));
         }
         return this.index.get(id)!.includes(term);
@@ -136,14 +132,20 @@ export class LearningView {
       <div class="learn-banner" style="--scene:url('/assets/backgrounds/template_${scene}.png')">
         <h1 tabindex="-1">${fr ? lessons[id].title : title}</h1><p>${fr ? lessons[id].summary : summary}</p>
       </div>
+      <div class="learn-reader">
+      <nav aria-label="${fr ? 'Sommaire' : 'Contents'}"><small>${fr ? 'SOMMAIRE' : 'CONTENTS'}</small></nav>
+      <article>${(fr ? chapters : english)[id].join('\n').replaceAll('href="#', 'href="#/learning/')}</article>
       <div class="learn-steps">${steps.map(([icon,en,label,body,conseil],i) =>
         `<section><img alt="" src="/assets/icons/Textures/UI/${icon.includes('/') ? icon : 'ItemIcons/' + icon}.png">
         <small>0${i + 1}</small><h2>${fr ? label : en}</h2><p>${fr ? conseil : body}</p></section>`).join('')}</div>
-      ${this.diagram(id)}
+      </div>
       <footer><a href="https://foxhole.wiki.gg/wiki/${wiki}" target="_blank" rel="noopener noreferrer">Foxhole Wiki · EN ↗</a>
-      ${fr ? '' : '<button lang="fr" data-full>Guide complet · FR</button>'}
       ${id === 'guerre' ? '<a href="#/learning/start">War start →</a>' : ''}</footer>
-      ${fr ? `<details><summary>Guide complet du 11e</summary><div class="learn-reader"><nav aria-label="Sommaire"></nav><article>${chapters[id].join('\n').replaceAll('href="#', 'href="#/learning/')}</article></div></details>` : ''}</div>`;
+      </div>`;
+    const article = root.querySelector('article')!;
+    illustrate(article, id, fr);
+    const anchor = id === 'start' ? 'h4' : 'h3';
+    article.querySelector(anchor)?.insertAdjacentHTML('afterend', this.diagram(id));
     if (tool) root.querySelector<HTMLButtonElement>('.learn-tool')!.onclick = () => store.setViewMode(tool[0]);
     const toggle = root.querySelector<HTMLButtonElement>('.learn-done')!;
     const update = () => {
@@ -158,11 +160,31 @@ export class LearningView {
       try { localStorage.setItem(key, JSON.stringify([...this.done])); }
       catch { toggle.textContent += fr ? ' (non enregistré)' : ' (unsaved)'; }
     };
-    root.querySelectorAll<HTMLElement>('article h2, article h3').forEach(heading => {
+    const headings = [...article.querySelectorAll<HTMLElement>('h2, h3')];
+    const nav = root.querySelector('nav')!;
+    const buttons = headings.map(heading => {
       const button = document.createElement('button');
       button.textContent = heading.textContent;
       button.onclick = () => heading.scrollIntoView({ block: 'start' });
-      root.querySelector('nav')!.append(button);
+      button.className = heading.localName;
+      nav.append(button);
+      return button;
     });
+    buttons[0]?.setAttribute("aria-current", "location");
+    let active = 0;
+    root.onscroll = () => {
+      const threshold = root.getBoundingClientRect().top + 64;
+      let next = 0;
+      while (next + 1 < headings.length && headings[next + 1].getBoundingClientRect().top <= threshold) next++;
+      if (active === next) return;
+      buttons[active]?.removeAttribute('aria-current');
+      active = next;
+      const button = buttons[next];
+      if (!button) return;
+      button.setAttribute('aria-current', 'location');
+      const rect = button.getBoundingClientRect();
+      const bounds = nav.getBoundingClientRect();
+      if (rect.bottom > bounds.bottom || rect.top < bounds.top) nav.scrollTop += rect.top - bounds.top - 32;
+    };
   }
 }

@@ -205,8 +205,8 @@ Shortcuts apply when you are not typing in an input field. On macOS, use **Cmd**
 
 ## Learning
 
-Open **Learning** for 12 illustrated guides. English is the default. Select **FR** for French or **Guide complet · FR** for the original long-form French material. The choice and completion status are saved in this browser. The English guides are condensed field instructions. Search matches both languages and ignores accents.
+Open **Learning** for 12 illustrated guides. English is the default. Select **FR** for French. Both languages display the full article immediately. The choice and completion status are saved in this browser. Use the contents to jump to a section. Search matches both languages and ignores accents.
 
 Each workspace and guide has a shareable address, for example `/#/learning/start`. Browser Back and Forward follow the pages you visit. Tool shortcuts open the corresponding workspace without changing your drafts.
 
-The illustrated steps live in `src/data/fieldGuides.ts`. The French articles in `src/data/learning.json` come from the 11e logistics export. The original screenshots were absent from the archive. Illustrations use local assets and optional Foxhole wiki references point to English pages.
+The illustrated steps live in `src/data/fieldGuides.ts`. The French articles in `src/data/learning.json` come from the 11e logistics export. The English articles in `src/data/learning.en.json` were machine-translated locally and need editorial review. The original screenshots were absent from the archive. Illustrations use local assets and optional Foxhole wiki references point to English pages.
