@@ -28,7 +28,6 @@ export class FirstRun {
     ];
     host.innerHTML = `
       ${briefing('first-run',fr)}
-      <p class="radio-call">${t('“Case, eight respawns left at the bunker. Bring what we need. Leave the shovels.”','« Pigeokune, il reste huit réapparitions au bunker. Ramène le nécessaire. Et laisse les pelles. »')}</p>
       <div class="run-truck"><img alt="" src="${icons}VehicleIcons/TruckWarVehicleIcon.png">
         <div><strong>Dunne Transport · 15 ${t('slots','places')} · Diesel</strong>
         <p>${t('At a friendly storage depot, take an available truck from public stock and check the fuel. Open the map and hover over the front-line base to see its supplies.', 'Dans un dépôt allié, prends un camion disponible dans le stock public et vérifie le carburant. Ouvre la carte et survole la base du front pour consulter ses réserves.')}</p></div>
@@ -75,7 +74,7 @@ export class FirstRun {
       }
       complete();
       report.classList.remove('mission-error');
-      report.innerHTML = `✓ ${t('“Shirts received, Case. You’re on the roster.”','« Shirts reçues, Pigeokune. Bienvenue dans la squad. »')} <a href="#/learning/mission-bases">${t('Return to the depot','Retour au dépôt')} →</a>`;
+      report.innerHTML = `✓ ${t('“Shirts received, Case. You’re on the roster.”','« Shirts reçus, Pigeokune. Bienvenue dans la squad. »')} <a href="#/learning/mission-bases">${t('Return to the depot','Retour au dépôt')} →</a>`;
     };
     host.querySelectorAll('.run-options').forEach((group, i) => {
       bindChoices(group, fr, i === 0 ? 1 : 0, answers[i], index => {

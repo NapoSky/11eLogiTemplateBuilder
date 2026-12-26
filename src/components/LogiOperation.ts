@@ -2,7 +2,7 @@ import { bindChoices } from './LearningMissions';
 import { bindDrag } from './PracticeDrag';
 import { image } from '../data/learningFigures';
 import { route } from '../services/routes';
-import { squadPhoto, type Operation } from './LogiCampaign';
+import { commanderDialogue, squadPhoto, type Operation } from './LogiCampaign';
 
 export function mountOperation(host: HTMLElement, id: Operation, fr: boolean, draft: number[], clear: () => void) {
   const t = (en: string, french: string) => fr ? french : en;
@@ -299,12 +299,16 @@ export function mountOperation(host: HTMLElement, id: Operation, fr: boolean, dr
     status.className = 'practice-finish';
     const result = back ? t('18:30 · Sam arrived. The front took 20 crates of shirts and 10 of ammo. Reserve secured. Check consumption again before the next batch.', '18 h 30 · Sam a livré. Le front a pris 20 caisses de shirts et 10 de munitions. Réserve assurée. Revérifie la consommation avant la prochaine série.')
       : id === 'orders' ? t('Truck full. Ridge reserve protected.', 'Camion plein. Les caisses pour la crête sont toujours au dépôt.')
-      : t('Bridge supplied. Handoff confirmed. You’re now Squad Lead!', 'Pont ravitaillé, relève assurée. Tu es désormais Squad Lead !');
+      : t('Bridge supplied. Handoff confirmed.', 'Pont ravitaillé, relève assurée.');
+    const promotion = id === 'reroute' ? commanderDialogue(t(
+      'First day, three shovels. Tonight you coordinated the deliveries and handed over to the next driver. The squad is yours, Case.',
+      'Le premier jour, trois pelles. Ce soir, tu as coordonné les livraisons et passé le relais. La squad est à toi, Pigeokune.',
+    ),fr) : '';
     const next = back ? 'mission-orders' : id === 'orders' ? 'mission-reroute' : undefined;
     const debrief = back ? `<p>${t(
       'West retains 120 shirt crates and 100 ammo crates. The extra 10 ammo crates went to the mill. The lead releases 22 crates for the next runs.',
       'Le dépôt garde 120 caisses de shirts et 100 de 7,62 mm. Les 10 caisses de munitions supplémentaires sont parties au moulin. Le lead affecte 22 caisses aux prochaines rotations.')}</p>` : '';
-    status.innerHTML = `✓ ${result}${debrief} <a href="${route('learning',next)}">${back ? t('One truck, two calls','Un camion, deux demandes') : next ? t('The road is cut','La route est coupée') : t('Campaign','Campagne')} →</a>${next ? '' : squadPhoto(fr)}`;
+    status.innerHTML = `✓ ${result}${debrief}${promotion} <a href="${route('learning',next)}">${back ? t('One truck, two calls','Un camion, deux demandes') : next ? t('The road is cut','La route est coupée') : t('Campaign','Campagne')} →</a>${next ? '' : squadPhoto(fr)}`;
     status.scrollIntoView?.({block:'nearest'});
   };
   if (id === 'reroute' && value(7) === radio.length) draft.length = 0;
