@@ -1000,9 +1000,8 @@ button.template-load-choice:hover { border-color: #80b4ff; background: #263d59; 
 .learning .dispatch-board button[aria-pressed=true] { border-color:#8ee4bc; background:#193d40; color:#8ee4bc; }
 .dispatch-board button[aria-pressed]::before { content:'○ '; }
 .dispatch-board button[aria-pressed=true]::before { content:'✓ '; }
-.dispatch-board :is(.production-dial,.trip-count,.dispatch-report) { width:100%; background:#0b1726; padding:14px; border-radius:8px; }
+.dispatch-board :is(.production-dial,.dispatch-report) { width:100%; background:#0b1726; padding:14px; border-radius:8px; }
 .learning .production-dial input { display:block; padding:0; height:40px; accent-color:#ffd18b; cursor:pointer; }
-.trip-count { display:flex; align-items:center; justify-content:space-between; gap:10px; }
 .dispatch-report strong,.dispatch-report progress { display:block; margin:6px 0; width:100%; accent-color:#8ee4bc; }
 .learning .field-practice button:disabled { opacity:.55; cursor:default; }
 .practice-quantity output { white-space:nowrap; color:#ffd18b; }
@@ -1041,3 +1040,22 @@ button.template-load-choice:hover { border-color: #80b4ff; background: #263d59; 
 .reserve-limits dd { font-size:30px; font-weight:700; color:#a5d2ff; }
 .learn-reader .reserve-limits p { border-top:1px solid #39536e; margin:0; padding-top:12px; font-size:14px; color:#c8d7e8; }
 @media(max-width:1050px) { .reserve-layout { grid-template-columns:1fr; } }
+
+.priority-trucks,.priority-calls { display:grid; gap:10px; grid-template-columns:repeat(2,minmax(0,1fr)); margin:12px 0; }
+.priority-calls { grid-template-columns:repeat(3,minmax(0,1fr)); }
+.priority-trucks button,.priority-calls button { background:#0b1726; border:1px solid #526f8d; padding:14px; border-radius:10px; line-height:1.45; }
+.priority-trucks button { display:flex; align-items:center; gap:10px; }
+.priority-trucks img { width:52px; }
+.priority-trucks strong { margin-left:auto; }
+.priority-calls button { display:flex; flex-direction:column; gap:10px; text-align:left; }
+.priority-calls span { margin-top:auto; color:#c7ddf3; }
+.priority-calls b { border-top:1px dashed #5986af; padding-top:8px; width:100%; }
+.learning .priority-trucks button[aria-pressed=true],.learning .priority-calls button[aria-pressed=true] { border-color:#91caff; background:#1b334d; }
+.priority-reason { margin:18px 0; }
+@media(max-width:700px) {
+  .priority-calls { grid-template-columns:1fr; }
+  .priority-calls button { gap:5px; padding:10px; }
+  .priority-trucks button { gap:3px; }
+  .priority-trucks strong { margin:auto; }
+  .priority-trucks img { width:36px; }
+}

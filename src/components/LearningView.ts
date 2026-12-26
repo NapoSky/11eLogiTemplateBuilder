@@ -173,7 +173,7 @@ export class LearningView {
     const step = document.createElement('small');
     step.className = 'step-tag';
     const refresh = () => {
-      step.textContent = (practice.dataset.result === 'correct' ? '✓ ' : '') + '02 / 02 · ' + (fr ? 'Mise en pratique' : 'Field exercise');
+      step.textContent = (practice.dataset.result === 'correct' ? '✓ ' : '') + (id === 'macro' ? (fr ? '01 / 02 · Affectation' : '01 / 02 · Assignments') : (fr ? '02 / 02 · Mise en pratique' : '02 / 02 · Field exercise'));
       const passed = practice.dataset.result === 'correct' && this.choices.get(id) === missions[id].correct;
       if (passed) {
         if (campaignMode) this.campaign.clear(id);
@@ -193,10 +193,17 @@ export class LearningView {
     const mission = mountMission(article, id, fr, this.choices, refresh);
     mission.tabIndex = -1;
     finish.setAttribute('role','status');
-    mission.append(step, practice, finish);
+    if (id === 'macro') {
+      mission.querySelector('.step-tag')!.textContent = fr ? '02 / 02 · Justification' : '02 / 02 · Reasoning';
+      mission.prepend(step, practice);
+      mission.append(finish);
+    } else mission.append(step, practice, finish);
     const draft = this.drafts.get(id) ?? [];
     this.drafts.set(id,draft);
     mountPractice(practice,id,fr,draft,refresh);
+    if (id === 'macro') {
+      practice.querySelector('.practice-controls')!.before(mission.querySelector('.priority-reason')!);
+    }
     if (campaignMode) return;
     root.querySelector<HTMLButtonElement>('.practice-jump')!.onclick = () => {
       mission.focus();

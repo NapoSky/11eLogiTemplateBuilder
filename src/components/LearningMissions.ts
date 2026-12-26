@@ -14,9 +14,9 @@ export const missions: Record<Guide, Mission> = {
     correct: 0, why: ['Submit it at a depot or seaport before the final delivery.', 'Dépose-la dans un dépôt ou au port avant la livraison finale.'],
   },
   macro: {
-    question: ['A driver offers 15 crates but has not left yet. Count them as confirmed in transit?', 'Un chauffeur propose 15 caisses mais n’est pas encore parti. Les compter en transit confirmé ?'],
-    options: [['Yes','Oui'],['Wait for confirmation','Attendre la confirmation']],
-    correct: 1, why: ['Track promises separately so a cancelled trip does not leave a gap.', 'Distingue les promesses des trajets confirmés pour éviter un manque si le départ est annulé.'],
+    question: ['What guided your decision?', 'Sur quoi as-tu fondé ta décision ?'],
+    options: [['Order of radio calls','L’ordre des appels radio'],['Risk of losing a position before the next run','Le risque de perdre une position avant la prochaine rotation'],['Number of crates requested','Le nombre de caisses demandées']],
+    correct: 1, why: ['Every order fills a truck. Compare how long each bunker can hold with the supplies it has.', 'Chaque commande remplit un camion. Compare le temps que chaque bunker peut tenir avec ce qu’il lui reste.'],
   },
   guerre: {
     question: ['Two squads request the same truck at war start. What do you confirm before loading?', 'Deux escouades demandent le même camion au départ. Que confirmer avant de charger ?'],
@@ -98,6 +98,12 @@ export function mountMission(article: HTMLElement, id: Guide, fr: boolean, choic
   section.innerHTML = `<small class="step-tag">01 / 02 · ${fr ? 'Décision' : 'Decision'}</small><h3>${mission.question[lang]}</h3>
     <div class="run-options">${mission.options.map(option => `<button>${option[lang]}</button>`).join('')}</div>
     <p role="status"></p>`;
+  if (id === 'macro') {
+    const reasoning = document.createElement('section');
+    reasoning.className = 'priority-reason';
+    reasoning.append(...Array.from(section.children));
+    section.append(reasoning);
+  }
   article.querySelector('figure[data-visual], [data-anchor]')!.after(section);
   bindChoices(section.querySelector('.run-options')!, fr, mission.correct, mission.options.map(() => mission.why[lang]), i => { choices.set(id,i); onChange(); }, choices.get(id));
   return section;

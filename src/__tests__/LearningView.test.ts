@@ -249,16 +249,33 @@ test('public crates cannot be assigned to a squad reserve', () => {
   expect(root.querySelector<HTMLButtonElement>('.check-plan')!.disabled).toBe(false);
 });
 
-test('dispatch excludes missing drivers and shows the trip count', () => {
+test('two full trucks must protect respawns and counter armour, in either order', () => {
   click('[data-guide=macro]');
-  click('[data-index="0"]');
-  click('[data-index="1"]');
-  for (let i=0;i<3;i++) click('[data-delta="1"]');
+  const send = (driver: number, destination: number) => {
+    click(`[data-drag="${driver}"]`);
+    click(`[data-slot="${destination}"]`);
+  };
+  send(0,0);
   expect(root.querySelector<HTMLButtonElement>('.check-plan')!.disabled).toBe(true);
-  click('[data-index="1"]');
-  expect(root.querySelector('.dispatch-report')!.textContent).toContain('55 + 45 = 100');
+  send(1,1);
+  click('.run-options button:nth-child(2)');
   click('.check-plan');
-  expect(root.querySelector('.field-practice')!.getAttribute('data-result')).toBe('correct');
+  expect(root.querySelector<HTMLElement>('.field-practice')!.dataset.result).toBe('retry');
+  expect(root.textContent).toContain('nothing to stop');
+  send(1,2);
+  click('.check-plan');
+  expect(root.querySelector('.practice-finish a')).toBeTruthy();
+  send(0,2);
+  expect(root.querySelector('.practice-finish a')).toBeNull();
+  click('button[lang="fr"]');
+  expect(root.querySelector('[data-drag="0"]')!.textContent).toContain('Charlie');
+  click('.check-plan');
+  expect(root.querySelector('.practice-finish a')).toBeTruthy();
+  click('.run-options button:first-child');
+  expect(root.querySelector('.practice-finish a')).toBeNull();
+  send(1,1);
+  click('.check-plan');
+  expect(root.textContent).toContain('Six réapparitions');
 });
 
 test('incorrect selections and live errors clear when corrected', () => {

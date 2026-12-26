@@ -1,3 +1,4 @@
+import { mountBunkers } from './BunkerDispatch';
 import { mountDispatch, type Dispatch } from './DispatchPractice';
 import { mountRefinery } from './RefineryPractice';
 import { bindDrag } from './PracticeDrag';
@@ -7,7 +8,7 @@ import type { Guide } from '../data/fieldGuides';
 type Pair = [string, string];
 type Part = [Icon, string, string, number?];
 type Task = { brief: Pair; parts: Part[]; outcome: Pair; capacity?: number };
-export const tasks: Record<Guide, Task | { kind: 'refinery' | Dispatch }> = {
+export const tasks: Record<Guide, Task | { kind: 'refinery' | 'macro' | Dispatch }> = {
   bases: {
     brief: ['Start at the salvage field. The refinery supplies the factory, which makes the Soldier Supplies (shirts) needed for respawns.', 'Pars du champ de ferraille. La raffinerie fournit les matériaux à l’usine, qui fabrique les « shirts » nécessaires aux réapparitions.'],
     parts: [['salvage','Gather salvage','Récolter la ferraille'],['bmat','Refine salvage into Bmats at the Refinery','Raffiner la ferraille en Bmats à la raffinerie'],['shirts','Use Bmats to make shirts at the Factory','Fabriquer les shirts à l’usine avec les Bmats'],['truck','Deliver to the base','Livrer la base']],
@@ -63,7 +64,8 @@ export const path = Object.keys(tasks) as Guide[];
 
 export function mountPractice(host: HTMLElement, id: Guide, fr: boolean, draft: number[], onChange: () => void) {
   const task = tasks[id];
-  if ('kind' in task) return task.kind === 'refinery'
+  if ('kind' in task) return task.kind === 'macro' ? mountBunkers(host, fr, draft, onChange)
+    : task.kind === 'refinery'
     ? mountRefinery(host, fr, draft, onChange)
     : mountDispatch(host, task.kind, fr, draft, onChange);
   const { parts, capacity } = task;
