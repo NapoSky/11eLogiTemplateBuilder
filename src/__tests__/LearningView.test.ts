@@ -452,3 +452,21 @@ test('operation questions give independent immediate feedback and reset it', () 
   click('.op-reset');
   expect(root.querySelector('.op-question[data-result]')).toBeNull();
 });
+
+test('production can be checked locally, edited and rechecked without clearing the mission', () => {
+  localStorage.setItem('learning.campaign.v1', JSON.stringify(['first-run', ...path]));
+  new LearningView().mount(root,'mission-backline');
+  click('.run-options button:nth-child(2)');
+  click('.op-check');
+  expect(root.querySelector('.op-verdict[data-result=retry]')?.textContent).toContain('50 crates');
+  [6,4,0,1].forEach((n,i) => {
+    for (let j=0;j<n;j++) click(`[data-row="${i}"][data-step="1"]`);
+  });
+  expect(root.querySelector('.op-verdict[data-result=correct]')).toBeTruthy();
+  click('[data-row="3"][data-step="1"]');
+  expect(root.querySelector('.op-verdict[data-result=retry]')).toBeTruthy();
+  click('[data-row="3"][data-step="-1"]');
+  click('.op-submit');
+  expect(root.querySelector('[data-question="4"] + [role=status]')?.textContent).toContain('Choose');
+  expect(root.querySelector('.practice-finish')).toBeNull();
+});

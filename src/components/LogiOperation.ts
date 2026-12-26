@@ -42,7 +42,8 @@ export function mountOperation(host: HTMLElement, id: Operation, fr: boolean, dr
           <output>${value(i)}</output>
           <button data-row="${i}" data-step="1" aria-label="+ ${batch} ${name}">+${back ? 10 : ''}</button>
         </label><small></small></section>`).join('')}</div>
-      <p class="op-count" aria-live="polite"></p>${back ? assignments() : '<div class="op-truck" data-slot="0"></div>'}`;
+      <p class="op-count" aria-live="polite"></p>${back ? `<div class="practice-controls"><button class="check-plan op-check">${t('Check production','Vérifier ma production')}</button></div>
+      <div class="op-verdict" role="status" tabindex="-1"></div>${assignments()}` : '<div class="op-truck" data-slot="0"></div>'}`;
   }
 
   function intel() {
@@ -95,7 +96,7 @@ export function mountOperation(host: HTMLElement, id: Operation, fr: boolean, dr
   function render() {
     host.innerHTML = (id === 'reroute' ? radio.slice(0,value(7)+1).map(([title,options],i) =>
       i < value(7) ? `<p>✓ ${options[value(i+1)-1]}</p>` : choice(i+1,title,[...options])).join('') : board()) +
-      `<div role="status" class="mission-error"></div><div class="practice-controls"><button class="op-submit check-plan">${id === 'reroute' ? t('Transmit','Transmettre') : back ? t('Validate checklist','Valider la todolist') : t('Seal truck','Valider le chargement')}</button><button class="op-reset">${t('Reset','Réinitialiser')}</button></div>`;
+      `<div role="status" class="mission-error"></div><div class="practice-controls"><button class="op-submit check-plan">${id === 'reroute' ? t('Transmit','Transmettre') : back ? t('Complete mission','Valider la mission') : t('Seal truck','Valider le chargement')}</button><button class="op-reset">${t('Reset','Réinitialiser')}</button></div>`;
     host.querySelectorAll<HTMLElement>('[data-question]').forEach(group => {
       const row = Number(group.dataset.question);
       const [answer,why] = rules[row];
@@ -127,6 +128,27 @@ export function mountOperation(host: HTMLElement, id: Operation, fr: boolean, dr
     host.querySelector('.op-count')!.textContent = back ? t('Factory','Usine') + ' · ' + (total()-value(1)) + ' / 70   ·   Bmats · ' + value(1) + ' / 40' : t('Truck · ','Camion · ') + total() + ' / 15';
   }
 
+  function checkProduction() {
+    const verdict = host.querySelector<HTMLElement>('.op-verdict')!;
+    const errors: string[] = [];
+    host.querySelectorAll<HTMLElement>('.op-lines section').forEach((card,i) => {
+      const [ ,name,target,stock,incoming] = lines[i];
+      const required = target + (i === 0 ? 20 : i === 3 ? 10 : 0) - stock - incoming;
+      const missing = required - value(i);
+      const excess = -missing - (i === 0 || i === 3 ? batch : 0);
+      card.classList.toggle('needs-fix',missing > 0 || excess > 0);
+      if (missing > 0) errors.push(t(`${name} · ${missing} crates short after pickup.`, `${name} · Il manquera ${missing} caisses au dépôt.`));
+      if (excess > 0) errors.push(t(`${name} · Remove ${excess} excess crates.`, `${name} · Retire ${excess} caisses de la commande.`));
+    });
+    const factory = total()-value(1);
+    if (factory > 70) errors.push(t(`Sam is over capacity by ${factory-70} crates.`, `Sam ne peut produire que 70 caisses. Retire ${factory-70} caisses de la commande en usine.`));
+    if (!errors.length && factory < 70) errors.push(t('Use the last batch for shirts or ammo.', 'Il reste un lot de 10 caisses à produire. Choisis les shirts ou le 7,62 mm.'));
+    verdict.dataset.result = errors.length ? 'retry' : 'correct';
+    verdict.textContent = errors.length ? t('✗ Revise production. ', '✗ Production à corriger. ') + errors.join(' ')
+      : t('✓ Production confirmed. Assign the work below, then complete the mission.', '✓ Production validée. Réponds aux questions ci-dessous, puis clique sur « Valider la mission ».');
+    return errors.join(' ');
+  }
+
   function validate() {
     if (id === 'reroute') {
       const i = value(7);
@@ -136,13 +158,23 @@ export function mountOperation(host: HTMLElement, id: Operation, fr: boolean, dr
       return '';
     }
     if (back) {
-      if (value(0)<50 || value(3)<10) return t('Simulate one more pickup of 20 crates of shirts and 10 of ammo. Does the reserve still hold?', 'Vérifie ce qui restera au dépôt une fois que les chauffeurs auront pris 20 caisses de shirts et 10 de 7,62 mm. Il doit rester au moins 120 caisses de shirts et 100 de 7,62 mm.');
-      if (value(1)!==40 || value(2)!==0) return t('Check confirmed rifles in transit and the separate Bmats target.', 'Revérifie les fusils déjà en route et l’objectif de Bmats.');
-      if (total()-value(1)>70) return t('Sam cannot finish all that. Choose where to put the extra buffer.', 'Tu dépasses les 70 caisses que Sam peut produire. Réduis la commande de shirts ou de 7,62 mm.');
-      if (total()-value(1)<70) return t('Use the last batch for shirts or ammo.', 'Il reste un lot de 10 caisses à produire. Choisis les shirts ou le 7,62 mm.');
-      for (const row of [4,5,9]) if (value(row)!==rules[row][0]) return rules[row][1];
-      if (value(10)!==rules[10][0]) return rules[10][1];
-      if (value(6)!==rules[6][0]) return rules[6][1];
+      const error = checkProduction();
+      if (error) {
+        host.querySelector<HTMLElement>('.op-verdict')!.focus();
+        return error;
+      }
+      for (const row of [4,5,9,10,6]) {
+        if (value(row) === rules[row][0]) continue;
+        const group = host.querySelector<HTMLElement>(`[data-question="${row}"]`)!;
+        const message = value(row) ? rules[row][1] : t('Choose an answer here.', 'Choisis une réponse à cette question.');
+        if (!value(row)) {
+          group.parentElement!.dataset.result = 'retry';
+          group.nextElementSibling!.textContent = message;
+        }
+        group.querySelector<HTMLButtonElement>('button[aria-pressed=true], button:first-child')?.focus();
+        group.parentElement!.scrollIntoView?.({block:'center'});
+        return message;
+      }
     } else {
       if (lines.some((line,i) => value(i)<line[5])) return t('Cover every bridge minimum.', 'Il manque des caisses pour le pont. Vérifie la quantité demandée pour chaque article.');
       if (value(0)>6 || value(1)>5) return t('Keep 2 shirts and 1 Bmats crate for the ridge.', 'Garde 2 caisses de shirts et 1 de Bmats pour la crête.');
@@ -163,9 +195,15 @@ export function mountOperation(host: HTMLElement, id: Operation, fr: boolean, dr
     const status = host.querySelector<HTMLElement>('.mission-error')!;
     status.textContent = '';
     if (pick) return;
+    if (button.classList.contains('op-check')) {
+      checkProduction();
+      host.querySelector('.op-verdict')!.scrollIntoView?.({block:'nearest'});
+      return;
+    }
     if (row !== undefined) {
       draft[+row] = value(+row) + Number(step)*batch;
       if (id !== 'reroute') update();
+      if (back && host.querySelector('.op-verdict[data-result]')) checkProduction();
       return;
     }
     if (button.classList.contains('op-reset')) {
@@ -175,7 +213,13 @@ export function mountOperation(host: HTMLElement, id: Operation, fr: boolean, dr
     }
     if (host.dataset.ready !== 'true') {
       status.textContent = t('Confirm your decision first.', 'Valide d’abord ta décision.');
-      host.closest('.guide-mission')?.querySelector<HTMLButtonElement>('.run-options button')?.focus();
+      const decision = host.closest('.guide-mission')?.querySelector<HTMLElement>('.run-options');
+      if (decision && !decision.querySelector('[aria-pressed=true]')) {
+        decision.parentElement!.dataset.result = 'retry';
+        decision.nextElementSibling!.textContent = t('Choose your answer first.', 'Choisis une réponse pour valider ta décision.');
+      }
+      decision?.querySelector('button')?.focus();
+      decision?.scrollIntoView?.({block:'center'});
       return;
     }
     const error = validate();
@@ -185,6 +229,8 @@ export function mountOperation(host: HTMLElement, id: Operation, fr: boolean, dr
       host.querySelector('button')?.focus();
       return;
     }
+    host.querySelector('.op-verdict')?.remove();
+    host.querySelector('.op-check')?.parentElement?.remove();
     host.dataset.result = 'correct';
     clear();
     host.onclick = null;

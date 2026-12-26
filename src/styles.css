@@ -1144,3 +1144,5 @@ button.template-load-choice:hover { border-color: #80b4ff; background: #263d59; 
 }
 
 .logi-op .op-question { margin:24px 0; }
+.op-verdict:not(:empty) { margin:12px 0 24px; padding:12px 16px; border-left:3px solid currentColor; color:var(--answer); background:#102f2b; border-radius:6px; }
+.op-verdict[data-result=retry] { background:#361b29; }
