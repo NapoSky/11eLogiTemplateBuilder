@@ -6,7 +6,7 @@ export const missions: Record<Guide, Mission> = {
   bases: {
     question: ['The front needs shirts and the depot is empty. Where do you turn Bmats into shirts?', 'Le front demande des shirts et le dépôt est vide. Où transformer les Bmats en shirts ?'],
     options: [['Refinery','Raffinerie'],['Factory','Usine']],
-    correct: 1, why: ['The refinery supplies materials. The factory uses them to make crates.', 'La raffinerie fournit les matériaux. L’usine les transforme en caisses.'],
+    correct: 1, why: ['At the Refinery, salvage becomes Bmats. At the Factory, use those Bmats to make Soldier Supplies.', 'À la raffinerie, la ferraille devient des Bmats. À l’usine, utilise ces Bmats pour produire des Soldier Supplies.'],
   },
   facilities: {
     question: ['The base refuses a disassembled crate. Where do you take it?', 'La base refuse une caisse démontée. Où l’apporter ?'],

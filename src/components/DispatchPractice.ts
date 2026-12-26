@@ -8,7 +8,7 @@ export function mountDispatch(host: HTMLElement, kind: Dispatch, fr: boolean, dr
   const repair = kind === 'production';
   const target = repair ? 300 : 100;
   const brief = {
-    production: t('Repair order · 300 Bmats', 'Commande des mécaniciens · 300 Bmats'),
+    production: t('Refinery · 300 Bmats for repairs', 'Raffinerie · 300 Bmats pour les réparations'),
     stocks: t('Store the two shipments', 'Range les deux livraisons'),
     macro: t('Supply the depot · 100 crates', 'Ravitaille le dépôt · 100 caisses'),
   };

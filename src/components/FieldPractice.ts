@@ -10,7 +10,7 @@ type Task = { brief: Pair; parts: Part[]; outcome: Pair; capacity?: number };
 export const tasks: Record<Guide, Task | { kind: 'refinery' | Dispatch }> = {
   bases: {
     brief: ['Start at the salvage field. The refinery supplies the factory, which makes the Soldier Supplies (shirts) needed for respawns.', 'Pars du champ de ferraille. La raffinerie fournit les matériaux à l’usine, qui fabrique les « shirts » nécessaires aux réapparitions.'],
-    parts: [['salvage','Gather salvage','Récolter la ferraille'],['bmat','Refine Bmats','Raffiner les Bmats'],['shirts','Make shirts at the factory','Produire les shirts en usine'],['truck','Deliver to the base','Livrer la base']],
+    parts: [['salvage','Gather salvage','Récolter la ferraille'],['bmat','Refine salvage into Bmats at the Refinery','Raffiner la ferraille en Bmats à la raffinerie'],['shirts','Use Bmats to make shirts at the Factory','Fabriquer les shirts à l’usine avec les Bmats'],['truck','Deliver to the base','Livrer la base']],
     outcome: ['The base can now use your supplies for respawns.', 'La base peut maintenant utiliser ta livraison pour les réapparitions.'],
   },
   farm: { kind: 'refinery' },

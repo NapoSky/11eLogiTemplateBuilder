@@ -285,9 +285,23 @@ test('guide procedures keep steps together and separate stockpile roles and limi
       count += lists.length;
       for (const list of lists) expect(list.children.length).toBeGreaterThanOrEqual(3);
     }
-    expect(count).toBe(16);
+    expect(count).toBe(17);
     expect(root.querySelectorAll('.reserve-layout li')).toHaveLength(3);
     expect([...root.querySelectorAll('.reserve-limits dd')].map(e => e.textContent)).toEqual(['3','5']);
     expect(root.querySelector('.reserve-limits img')?.getAttribute('src')).toBe('/assets/learning/stocks.webp');
+  }
+});
+
+test('the first supply run separates refinery inputs from factory orders in both languages', () => {
+  for (const [lang, refine, make] of [['fr','raffinerie','usine'], ['en','Refinery','Factory']]) {
+    new LearningView().mount(root,'bases');
+    click('button[lang="'+lang+'"]');
+    expect(root.querySelector('.practice-bank [data-drag="1"]')!.textContent).toContain(refine);
+    expect(root.querySelector('.practice-bank [data-drag="2"]')!.textContent).toContain(make);
+    new LearningView().mount(root,'production');
+    const steps = root.querySelectorAll('.guide-procedure:first-of-type li');
+    expect(steps[1].textContent!.toLowerCase()).toContain(refine.toLowerCase());
+    expect(steps[2].textContent).toContain('Soldier Supplies');
+    expect(root.textContent).not.toMatch(/shirts \(Uniforms\)|Uniformes \(Shirts\)/i);
   }
 });
