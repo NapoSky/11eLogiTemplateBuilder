@@ -1108,20 +1108,17 @@ button.template-load-choice:hover { border-color: #80b4ff; background: #263d59; 
   .guide-page .learn-reader { margin-top:20px; }
 }
 
-.run-cover.promoted {
-  display:grid; grid-template-columns:36% 1fr; align-items:center;
-  padding:0; overflow:hidden; background:#0b1726; border:1px solid #bc955c;
-}
-.promoted > div { grid-area:1/1; padding:clamp(20px,2.4vw,48px); }
-.promoted p { max-width:40ch; }
+.run-cover.promoted { background:linear-gradient(90deg,#0b1726 38%,transparent 53%),var(--art) right 18% / 62% auto no-repeat,#0b1726; }
+.run-cover a[download] { background:#091827dd; color:#ffd18b; padding-inline:12px; }
+.run-cover a[download]:hover { text-decoration:underline; }
 .squad-photo { position:relative; margin:0; }
 .squad-photo img { display:block; width:100%; height:auto; }
 .squad-photo figcaption { position:absolute; bottom:10px; right:10px; }
 .squad-photo figcaption a { display:inline-block; padding:9px 14px; background:#091827ed; color:white; border-radius:6px; font-size:14px; margin:0; }
 .squad-photo figcaption a:hover { background:#203650; }
 .practice-finish .squad-photo { margin:18px auto 0; max-width:900px; }
-@media(max-width:950px) {
-  .run-cover.promoted { display:block; }
+@media(max-width:850px) {
+  .run-cover.promoted { background:linear-gradient(0deg,#0b1726 55%,transparent 93%),var(--art) top center / 100% auto no-repeat,#0b1726; }
 }
 
 .logi-op { max-width:1100px; margin:32px auto; line-height:1.55; }

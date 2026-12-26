@@ -2,11 +2,15 @@ import { path } from './FieldPractice';
 import type { Guide } from '../data/fieldGuides';
 import { route } from '../services/routes';
 
+const photo = '/assets/learning/squad-lead.webp';
+function downloadPhoto(fr: boolean) {
+  return `<a href="${photo}" download="11e-squad-lead.webp">↓ ${fr ? 'Télécharger l’illustration' : 'Download artwork'}</a>`;
+}
+
 export function squadPhoto(fr: boolean) {
-  const photo = '/assets/learning/squad-lead.webp';
   return `<figure class="squad-photo">
     <img src="${photo}" alt="${fr ? 'Jean dirige le convoi au coucher du soleil' : 'Justin leads the convoy at sunset'}">
-    <figcaption><a href="${photo}" download="11e-squad-lead.webp">↓ ${fr ? 'Télécharger l’illustration' : 'Download artwork'}</a></figcaption>
+    <figcaption>${downloadPhoto(fr)}</figcaption>
   </figure>`;
 }
 
@@ -98,13 +102,12 @@ export class Campaign {
     const current = this.current();
     const id = current ?? 'first-run';
     const action = !current ? (fr ? 'Rejouer' : 'Replay') : id === 'first-run' ? (fr ? 'Prendre le volant' : 'Take the wheel') : (fr ? 'Reprendre' : 'Resume');
-    return `<div ${current ? `class="run-cover" style="${artwork(id)}"` : 'class="run-cover promoted"'}>
-      ${current ? '' : squadPhoto(fr)}
+    return `<div class="run-cover${current ? '' : ' promoted'}" style="${current ? artwork(id) : `--art:url('${photo}')`}">
       <div>
-      <small>11e · ${fr ? 'CAMPAGNE LOGI' : 'LOGI CAMPAIGN'} · ${current ? chapters.indexOf(id)+1 : chapters.length} / ${chapters.length}</small>
-      <h2>${!current ? 'Squad Lead' : fr ? 'Jean Pigeokune' : 'Justin Case'}</h2>
-      <p>${current ? story[id][fr ? 3 : 2] : (fr ? 'Du back au front, tu as tenu la ligne. À toi de mener la squad, Jean Pigeokune !' : 'You kept the front supplied, Justin Case. The squad is yours to lead!')}</p>
-      <a href="${route('learning',id === 'first-run' ? id : 'mission-'+id)}">${action} →</a>
+      <small>11e · ${!current ? 'Squad Lead' : fr ? 'CAMPAGNE LOGI' : 'LOGI CAMPAIGN'} · ${current ? chapters.indexOf(id)+1 : chapters.length} / ${chapters.length}</small>
+      <h2>${fr ? 'Jean Pigeokune' : 'Justin Case'}</h2>
+      <p>${current ? story[id][fr ? 3 : 2] : (fr ? 'Du back au front, la squad est à tes ordres !' : 'From depot to front, the squad is yours to lead!')}</p>
+      <a href="${route('learning',id === 'first-run' ? id : 'mission-'+id)}">${action} →</a> ${current ? '' : downloadPhoto(fr)}
       <div class="campaign-track">${chapters.map((chapter,i) => {
         const name = story[chapter][fr ? 1 : 0];
         const link = route('learning',chapter === 'first-run' ? chapter : 'mission-'+chapter);

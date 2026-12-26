@@ -355,12 +355,14 @@ test('squad portrait unlocks only after the full campaign and persists in French
   const stages = chapters;
   localStorage.setItem('learning.campaign.v1', JSON.stringify(stages.slice(0,-1)));
   new LearningView().mount(root);
-  expect(root.querySelector('.squad-photo')).toBeNull();
+  expect(root.querySelector('.promoted')).toBeNull();
   localStorage.setItem('learning.campaign.v1', JSON.stringify(stages));
   new LearningView().mount(root);
-  expect(root.querySelector('.promoted h2')?.textContent).toBe('Squad Lead');
+  expect(root.querySelector('.promoted h2')?.textContent).toBe('Justin Case');
+  expect(root.querySelector('.promoted small')?.textContent).toContain('Squad Lead');
   click('button[lang="fr"]');
-  expect(root.querySelector('.squad-photo a[download]')?.getAttribute('href')).toBe('/assets/learning/squad-lead.webp');
+  expect(root.querySelector('.promoted h2')?.textContent).toBe('Jean Pigeokune');
+  expect(root.querySelector('.promoted a[download]')?.getAttribute('href')).toBe('/assets/learning/squad-lead.webp');
   expect(root.querySelectorAll('.campaign-track a')).toHaveLength(stages.length);
 });
 
