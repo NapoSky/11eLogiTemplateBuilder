@@ -379,9 +379,11 @@ test('existing graduates reconcile the import, forecast usage and handle the op 
   click('.run-options button:nth-child(2)'); pick(9,1); pick(4,2); pick(5,1); pick(6,3); pick(10,2);
   add(0,3); add(1,4); submit();
   expect(root.querySelector('.mission-error')!.textContent).toContain('pickup');
-  add(0,3); add(3,2); submit();
+  add(0,2); add(3,1); submit();
+  expect(root.querySelector('.mission-error')!.textContent).toContain('last batch');
+  add(0,1); add(3,1); submit();
   expect(root.querySelector('.op-lines output')!.textContent).toBe('60');
-  expect(root.querySelector('.op-lines small')!.textContent).toContain('120–130');
+  expect(root.querySelector('.op-lines small')!.textContent).toContain('130 · Buffer +10');
   expect(root.querySelector('.mission-error')!.textContent).toContain('Sam');
   click('[data-row="3"][data-step="-1"]');
   submit();

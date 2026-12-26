@@ -28,8 +28,8 @@ export function mountOperation(host: HTMLElement, id: Operation, fr: boolean, dr
 
   function board() {
     const brief = back
-      ? t('The 14:30 import is a snapshot. Targets are the reserve to keep after the next withdrawals. Inbound crates are confirmed. Plan in crates.',
-          'D’ici 18 h 30, les chauffeurs vont prendre des caisses de shirts et de 7,62 mm au dépôt Ouest pour ravitailler le front. Après leur départ, il doit rester au dépôt au moins 120 caisses de shirts, 200 de Bmats, 60 de fusils et 100 de 7,62 mm. Combien de caisses ton équipe doit-elle produire en plus de celles déjà en route vers le dépôt ?')
+      ? t('Set production in batches of 10 crates. Meet each depot target after the confirmed deliveries to the front, then use the last factory batch for either shirts or ammo.',
+          'Ajuste la production par lots de 10 caisses. Garde au dépôt les quantités demandées après les livraisons prévues au front. Pour le dernier lot, choisis entre les shirts et le 7,62 mm.')
       : t('Op lead · Hold the bridge first. Meet all four minimums, then fill the truck with any of these requested supplies. Leave at least 2 shirts and 1 Bmats crate for the ridge. Its driver arrives at 18:45.',
           'Lead op · Priorité au pont. Charge au moins la quantité demandée pour chaque article, puis complète les 15 places avec les caisses disponibles. Garde au moins 2 caisses de shirts et 1 de Bmats pour la crête. Son chauffeur arrive à 18 h 45.');
     return `<h3>${back ? t('Production checklist','Todolist de production') : t('Bridge · First run','Pont · Première rotation')}</h3>
@@ -47,23 +47,20 @@ export function mountOperation(host: HTMLElement, id: Operation, fr: boolean, dr
 
   function intel() {
     return `<div class="op-intel">
-      <p><b>14:55 · ${t('West','Ouest')}</b> ${t('Physical count after a pickup: 70 shirt crates left. Other lines match the import.', 'Le premier convoi a pris 20 caisses de shirts. Il en reste 70 au dépôt. Les quantités de Bmats, de fusils et de 7,62 mm affichées dans le Builder sont toujours exactes.')}</p>
-      <p><b>14:58 · Front</b> ${t('Each of the last two shifts sent out 20–30 crates of shirts and 10–20 of ammo across several runs. Expect the same by 18:30. No other withdrawals planned.', 'D’après la consommation des dernières heures, les chauffeurs emporteront encore 20 à 30 caisses de shirts et 10 à 20 caisses de 7,62 mm au total. Ils ne prendront ni fusils ni Bmats.')}</p>
-      <p><b>15:00 · Tech</b> ${t('40 mm tanks may unlock at 18:20. A tank platoon is waiting, but the timing is unconfirmed. Keep the 7.62 mm line supplied.', 'Le peloton prévoit d’utiliser des chars équipés de canons de 40 mm dès 18 h 20. On ne sait pas encore si la tech sera débloquée à temps. L’infanterie a toujours besoin de 7,62 mm.')}</p>
-    </div>` +
-      choice(9,t('What do you do about the tanks?', 'Que prévois-tu pour les chars ?'),
-      [t('Check 40 mm stocks and platoon plans, earmark spare inputs and recheck tech at 18:20 before committing.', 'Demander au peloton combien de caisses de 40 mm il lui faut, vérifier le stock et garder des matériaux de côté. À 18 h 20, vérifier si les chars sont débloqués avant de lancer la production.'),
-       t('Replace the next 7.62 mm order with 40 mm now.', 'Remplacer la prochaine commande de 7,62 mm par du 40 mm dès maintenant.'),
-       t('Wait for a 40 mm deficit in the next import.', 'Attendre un déficit de 40 mm dans le prochain relevé.')]) +
-      `<p>${t('Cover at least the low estimate. You can buffer up to the high estimate. Plan in batches of 10 crates. Sam’s factory team can finish 70 crates by 18:30. Mia’s refinery team can prepare 40 crates of Bmats in parallel.',
-        'Vise le stock demandé en supposant que les chauffeurs prennent 20 caisses de shirts et 10 de 7,62 mm. S’il te reste du temps, choisis quel article produire en plus. D’ici 18 h 30, Sam et son équipe peuvent produire 70 caisses au total en usine. Mia et son équipe peuvent préparer 40 caisses de Bmats à la raffinerie. Ajuste les quantités par lots de 10.')}</p>`;
+      <p><b>${t('Confirmed deliveries','À livrer au front')}</b>${t('Drivers will take 20 crates of shirts and 10 of 7.62 mm from West by 18:30. The earlier convoy is already accounted for.', 'D’ici 18 h 30, les chauffeurs prendront 20 caisses de shirts et 10 de 7,62 mm au dépôt Ouest. Le stock affiché tient déjà compte du premier convoi.')}</p>
+      <p><b>${t('Production capacity','Capacité de production')}</b>${t('Sam has Bmats at the factory and can produce 70 crates in total. Mia has salvage at the refinery for 40 crates of Bmats.', 'Sam a de quoi produire 70 caisses au total en usine. À la raffinerie, Mia a assez de ferraille pour préparer 40 caisses de Bmats.')}</p>
+      <p><b>${t('Possible extra request','Si les combats s’intensifient')}</b>${t('The front may need 10 more crates of each. Covering both would take 80 factory crates. You can only cover one extra request.', 'Le front pourrait demander 10 caisses de plus de chaque. Il faudrait alors produire 80 caisses en usine. Tu ne peux anticiper qu’une des deux demandes.')}</p>
+    </div>`;
   }
 
   function assignments() {
-    return `<p>${t('Mia has salvage at the refinery. Sam has Bmats at the factory. Both teams have drivers rotating between their sites and West.',
-      'Mia a de la ferraille à la raffinerie. Sam a des Bmats à l’usine. Les chauffeurs des deux équipes assurent les rotations vers le dépôt Ouest.')}</p>` +
-      choice(4,t('Shirts · factory slot at 15:05','Qui lance la production de shirts à l’usine à 15 h 05 ?'),['Mia','Sam']) +
-      choice(5,t('Bmats · refine and crate','Qui raffine la ferraille en Bmats et les met en caisses ?'),['Mia','Sam']) +
+    return `<h3>${t('15:00 · Assign the work','15 h · Répartis les tâches')}</h3>` +
+      choice(4,t('Who starts the shirts at the factory?', 'Qui lance les shirts à l’usine ?'),['Mia','Sam']) +
+      choice(5,t('Who refines salvage and crates the Bmats?', 'Qui raffine la ferraille et met les Bmats en caisses ?'),['Mia','Sam']) +
+      choice(9,t('The tank platoon expects a tech unlock at 18:20. The timing is uncertain. How do you prepare the 40 mm supply?', 'Les chars équipés de canons de 40 mm pourraient être débloqués à 18 h 20. Comment prépares-tu les munitions du peloton ?'),
+      [t('Check demand and stock now. Set aside materials until tech is confirmed.', 'Vérifier le besoin et le stock de 40 mm. Garder des matériaux de côté en attendant le déblocage.'),
+       t('Replace the next 7.62 mm order with 40 mm to get ahead of the unlock.', 'Remplacer la prochaine commande de 7,62 mm par du 40 mm pour prendre de l’avance.'),
+       t('Wait until the next stock report shows a shortage before contacting the platoon.', 'Attendre que le prochain relevé indique un manque de 40 mm avant de contacter le peloton.')]) +
       choice(10,t('18:20 · Tech confirmed. The platoon needs 60 crates of 40 mm. The depot lists 80, including 50 promised to another platoon. What do you tell the op lead?', '18 h 20 · Les chars sont débloqués. Le peloton demande 60 caisses de 40 mm. Sur les 80 en dépôt, 50 sont promises à un autre peloton. Que dis-tu au lead op ?'),
         [t('Send 60 now and replace the 30 borrowed crates later.', 'J’envoie les 60 et je remplace les 30 empruntées ensuite.'),
          t('Only 30 free. Confirm priority before reallocating. Check production time for the missing 30.', 'Je peux en livrer 30. Quel peloton est prioritaire ? Je vérifie quand on peut produire les 30 qui manquent.'),
@@ -114,10 +111,10 @@ export function mountOperation(host: HTMLElement, id: Operation, fr: boolean, dr
       row.querySelector('output')!.textContent = String(value(i));
       const gap = min-value(i);
       const available = stock + incoming + value(i);
-      const forecast = i === 0 ? `${available-30}–${available-20}`
-        : i === 3 ? `${available-20}–${available-10}` : String(available);
+      const shipment = i === 0 ? 20 : i === 3 ? 10 : 0;
+      const forecast = available - shipment;
       row.querySelector('small')!.textContent = back
-        ? t('After withdrawals · ','Stock prévu à 18 h 30 · ') + forecast
+        ? t('After delivery · ','Après livraison · ') + forecast + (forecast > target ? t(' · Buffer +',' · Marge +') + (forecast-target) : '')
         : t('Left at depot ','Reste au dépôt ') + (target-value(i)) + (gap > 0 ? t(' · Missing ',' · Manque ') + gap : ' ✓');
       row.querySelector<HTMLButtonElement>('[data-step="-1"]')!.disabled = !value(i);
       row.querySelector<HTMLButtonElement>('[data-step="1"]')!.disabled = value(i) >= target || (!back && total() >= 15);
@@ -139,11 +136,11 @@ export function mountOperation(host: HTMLElement, id: Operation, fr: boolean, dr
       return '';
     }
     if (back) {
-      if (value(9)!==rules[9][0]) return rules[9][1];
       if (value(0)<50 || value(3)<10) return t('Simulate one more pickup of 20 crates of shirts and 10 of ammo. Does the reserve still hold?', 'Vérifie ce qui restera au dépôt une fois que les chauffeurs auront pris 20 caisses de shirts et 10 de 7,62 mm. Il doit rester au moins 120 caisses de shirts et 100 de 7,62 mm.');
       if (value(1)!==40 || value(2)!==0) return t('Check confirmed rifles in transit and the separate Bmats target.', 'Revérifie les fusils déjà en route et l’objectif de Bmats.');
       if (total()-value(1)>70) return t('Sam cannot finish all that. Choose where to put the extra buffer.', 'Tu dépasses les 70 caisses que Sam peut produire. Réduis la commande de shirts ou de 7,62 mm.');
-      for (const row of [4,5]) if (value(row)!==rules[row][0]) return rules[row][1];
+      if (total()-value(1)<70) return t('Use the last batch for shirts or ammo.', 'Il reste un lot de 10 caisses à produire. Choisis les shirts ou le 7,62 mm.');
+      for (const row of [4,5,9]) if (value(row)!==rules[row][0]) return rules[row][1];
       if (value(10)!==rules[10][0]) return rules[10][1];
       if (value(6)!==rules[6][0]) return rules[6][1];
     } else {
@@ -201,8 +198,8 @@ export function mountOperation(host: HTMLElement, id: Operation, fr: boolean, dr
     const shirts = value(0)-50;
     const ammo = value(3)-10;
     const debrief = back ? `<p>${t(
-      `West now holds ${120+shirts} shirts and ${100+ammo} ammo crates. ${shirts+ammo ? 'Keep the 10 extra crates in reserve.' : 'You used the low estimate. A heavier pickup would have left a shortfall in both lines.'} The lead releases 22 crates for the bridge and ridge.`,
-      `Il reste au dépôt Ouest ${120+shirts} caisses de shirts et ${100+ammo} de munitions. ${shirts+ammo ? 'Garde les 10 caisses supplémentaires en sécurité au dépôt.' : 'Tu as visé bas. Une rotation plus gourmande aurait entamé les deux réserves.'} Le lead affecte 22 caisses au pont et à la crête.`)}</p>` : '';
+      `West now holds ${120+shirts} shirts and ${100+ammo} ammo crates. ${shirts ? 'You have 10 spare shirt crates but no spare ammo.' : 'You have 10 spare ammo crates but no spare shirts.'} The lead releases 22 crates for the bridge and ridge.`,
+      `Il reste au dépôt Ouest ${120+shirts} caisses de shirts et ${100+ammo} de munitions. ${shirts ? 'Tu as 10 caisses de shirts en plus, mais aucune marge sur le 7,62 mm.' : 'Tu as 10 caisses de 7,62 mm en plus, mais aucune marge sur les shirts.'} Le lead affecte 22 caisses au pont et à la crête.`)}</p>` : '';
     status.innerHTML = `✓ ${result}${debrief} <a href="${route('learning',next)}">${back ? t('One truck, two calls','Un camion, deux demandes') : next ? t('The road is cut','La route est coupée') : t('Campaign','Campagne')} →</a>${next ? '' : squadPhoto(fr)}`;
     status.scrollIntoView?.({block:'nearest'});
   };
