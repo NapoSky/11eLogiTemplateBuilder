@@ -112,14 +112,26 @@ export function mountOperation(host: HTMLElement, id: Operation, fr: boolean, dr
   };
   radio.forEach(([, ,answer,why],i) => { rules[i+1] = [answer,why]; });
 
+  function feedback(row: number, pick: number) {
+    const [answer,why] = rules[row];
+    if (pick === answer) return why;
+    if (row === 4) return t(
+      'Check who does what in the briefing. Mia works at the refinery. Sending her to the factory would delay refining while Sam already has Bmats there.',
+      'Relis le briefing pour vérifier qui fait quoi. Si tu envoies Mia à l’usine, tu retardes le raffinage alors que Sam a déjà les Bmats sur place.');
+    if (row === 5) return t(
+      'Check who does what in the briefing. Moving Sam would interrupt factory orders. Mia already has salvage at the refinery.',
+      'Relis le briefing pour vérifier qui fait quoi. Si Sam quitte l’usine, qui lance les commandes ? Mia a déjà la ferraille à la raffinerie.');
+    return why;
+  }
+
   function render() {
     host.innerHTML = (id === 'reroute' ? radio.slice(0,value(7)+1).map(([title,options],i) =>
       i < value(7) ? `<p>✓ ${options[value(i+1)-1]}</p>` : choice(i+1,title,[...options])).join('') : board()) +
       `<div role="status" class="mission-error"></div><div class="practice-controls"><button class="op-submit check-plan">${id === 'reroute' ? t('Transmit','Transmettre') : back ? t('Complete mission','Valider la mission') : t('Seal truck','Valider le chargement')}</button><button class="op-reset">${t('Reset','Réinitialiser')}</button></div>`;
     host.querySelectorAll<HTMLElement>('[data-question]').forEach(group => {
       const row = Number(group.dataset.question);
-      const [answer,why] = rules[row];
-      bindChoices(group,fr,answer-1,Array.from(group.querySelectorAll('button'), () => why),
+      const [answer] = rules[row];
+      bindChoices(group,fr,answer-1,Array.from(group.querySelectorAll('button'), (_,i) => feedback(row,i+1)),
         index => { draft[row] = index+1; }, value(row) ? value(row)-1 : undefined);
     });
     if (id !== 'reroute') update();
@@ -192,7 +204,7 @@ export function mountOperation(host: HTMLElement, id: Operation, fr: boolean, dr
       for (const row of [4,5,9,10,6]) {
         if (value(row) === rules[row][0]) continue;
         const group = host.querySelector<HTMLElement>(`[data-question="${row}"]`)!;
-        const message = value(row) ? rules[row][1] : t('Choose an answer here.', 'Choisis une réponse à cette question.');
+        const message = value(row) ? feedback(row,value(row)) : t('Choose an answer here.', 'Choisis une réponse à cette question.');
         if (!value(row)) {
           group.parentElement!.dataset.result = 'retry';
           group.nextElementSibling!.textContent = message;

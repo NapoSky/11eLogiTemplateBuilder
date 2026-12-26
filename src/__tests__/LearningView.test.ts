@@ -490,3 +490,19 @@ test('switching the extra batch moves ten crates without increasing factory work
   expect(root.querySelector('.op-buffer')!.getAttribute('data-result')).toBe('correct');
   expect(root.querySelector('.op-count')!.textContent).toContain('70 / 70');
 });
+
+test('backline briefing introduces both leads and assignment mistakes refer back to their roles', () => {
+  localStorage.setItem('learning.campaign.v1', JSON.stringify(['first-run', ...path]));
+  new LearningView().mount(root,'mission-backline');
+  for (const lang of ['en','fr']) {
+    click(`button[lang="${lang}"]`);
+    expect(root.querySelector('.campaign-story')!.textContent).toMatch(/Sam.*Bmats.*Mia.*(salvage|ferraille)/);
+    for (const [row,wrong,right] of [[4,1,2],[5,2,1]]) {
+      const report = root.querySelector(`[data-question="${row}"] + p`)!;
+      click(`[data-row="${row}"][data-pick="${wrong}"]`);
+      expect(report.textContent).toContain(lang === 'fr' ? 'qui fait quoi' : 'who does what');
+      click(`[data-row="${row}"][data-pick="${right}"]`);
+      expect(report.textContent).not.toContain('briefing');
+    }
+  }
+});
