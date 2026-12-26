@@ -202,3 +202,11 @@ Shortcuts apply when you are not typing in an input field. On macOS, use **Cmd**
 | Ctrl + Y / Ctrl + Shift + Z | Redo that action. |
 | ? | Toggle help. |
 | Escape | Close help, dialogs or active tooltips. |
+
+## Learning
+
+Open **Learning** for 12 illustrated guides. English is the default. Select **FR** for French. Both languages display the full article immediately. The choice and completion status are saved in this browser. Use the contents to jump to a section. Search matches both languages and ignores accents.
+
+Each workspace and guide has a shareable address, for example `/#/learning/start`. Browser Back and Forward follow the pages you visit. Production and Facilities include interactive 120 mm exercises. These use the planning calculators without opening a workspace or modifying saved drafts.
+
+Guide metadata lives in `src/data/fieldGuides.ts`. Inline figures use `src/data/learningFigures.ts`. The French articles in `src/data/learning.json` come from the 11e logistics export. The English articles in `src/data/learning.en.json` were machine-translated locally and need editorial review. The original screenshots were absent from the archive. Illustrations use local assets and optional Foxhole wiki references point to English pages.

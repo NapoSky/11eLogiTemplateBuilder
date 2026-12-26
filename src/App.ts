@@ -1,3 +1,5 @@
+import { readRoute, route } from './services/routes';
+import { LearningView } from './components/LearningView';
 import { store } from './store';
 import { IconSidebar } from './components/IconSidebar';
 import { Canvas } from './components/Canvas';
@@ -26,6 +28,7 @@ export class App {
   private todolistView: TodoListView;
   private stockpileView: StockpileView;
   private facilitiesView: FacilitiesView;
+  private learningView = new LearningView();
   private techView = new TechView();
   private toolbar: Toolbar;
   private modal: SectionModal;
@@ -70,6 +73,9 @@ export class App {
 
     // Load saved template + todolist + viewMode
     store.load();
+    const initial = readRoute(location.hash);
+    if (initial.mode) store.setViewMode(initial.mode);
+    else history.replaceState(null, '', route(store.viewMode));
     window.addEventListener('storage', event => {
       if (event.key === TECH_STORAGE_KEY || event.key === null) store.restoreTech(event.newValue);
     });
@@ -108,10 +114,18 @@ export class App {
 
     // Re-mount when viewMode changes
     this.currentMode = store.viewMode;
+    window.addEventListener('popstate', () => {
+      const mode = readRoute(location.hash).mode ?? 'template';
+      if (mode !== store.viewMode) store.setViewMode(mode);
+      else if (mode === 'learning') this.mountView(null);
+    });
     store.subscribe(() => {
       if (store.viewMode !== this.currentMode) {
         const previous = this.currentMode;
         this.currentMode = store.viewMode;
+        if (readRoute(location.hash).mode !== store.viewMode) {
+          history.pushState(null, '', route(store.viewMode));
+        }
         this.mountView(previous);
       }
     });
@@ -153,6 +167,8 @@ export class App {
       this.facilitiesView.mount(mainView);
     } else if (store.viewMode === 'tech') {
       this.techView.mount(mainView);
+    } else if (store.viewMode === 'learning') {
+      this.learningView.mount(mainView, readRoute(location.hash).guide);
     } else {
       this.canvas.mount(mainView);
     }

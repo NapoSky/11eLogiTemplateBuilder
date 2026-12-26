@@ -36,7 +36,7 @@ export function fullOrderCost(
 }
 
 /** Cost of one MPF order. Each order starts again at the first discount tier. */
-function mpfOrderCost(baseCost: TodoListItem['cost'], crates: number) {
+export function mpfOrderCost(baseCost: TodoListItem['cost'], crates: number) {
   const totals = { bmat: 0, rmat: 0, emat: 0, hemat: 0 };
   for (let i = 0; i < crates; i++) {
     // Use integer arithmetic (×numerator then ÷10) to avoid floating-point

@@ -16,6 +16,7 @@ const WORKSPACE_NAV: Record<ViewMode, { icon: string; label: string }> = {
   stockpile: { icon: '📦', label: 'Stockpiles' },
   facilities: { icon: '🏭', label: 'Facilities' },
   tech: { icon: '🔧', label: 'Tech' },
+  learning: { icon: '🎓', label: 'Learning' },
 };
 
 export class Toolbar {
@@ -122,14 +123,14 @@ export class Toolbar {
     this.container.className = `app-toolbar shrink-0 ${this.workspaceContainer ? 'global-toolbar' : ''}`;
     const navigation = `
       <nav class="app-nav" aria-label="Main navigation">
-        <a class="app-brand" href="#" aria-label="11e Template Builder"><img src="/logo.png" alt="" width="30" height="30"><span>11e <strong>Template Builder</strong></span></a>
+        <a class="app-brand" href="#/template" aria-label="11e Template Builder"><img src="/logo.png" alt="" width="30" height="30"><span>11e <strong>Template Builder</strong></span></a>
         <div data-mode-tabs class="app-mode-tabs">
           ${Object.entries(WORKSPACE_NAV).map(([mode, { icon, label }]) => `<button id="btn-mode-${mode}" aria-current="${store.viewMode === mode ? 'page' : 'false'}" class="${activeTab(store.viewMode === mode)}"><span aria-hidden="true">${icon}</span> ${label}</button>`).join('')}
         </div>
         <div class="app-utilities"><button id="btn-local-data" type="button" class="app-help" aria-haspopup="dialog">Settings &amp; data</button><button id="btn-help" class="app-help" title="Help & Shortcuts (?)">? <span>Help & shortcuts</span></button></div>
       </nav>
     `;
-    const workspace = `
+    const workspace = store.viewMode === 'learning' ? '' : `
       <div class="workspace-header">
         <div class="workspace-heading"><h1>${title}</h1><p>${description}</p></div>
         <div class="document-actions">${isTemplate ? '' : techTrackingStatus(store.tech.enabled)}<div class="undo-actions" role="group" aria-label="Workspace history"><button id="btn-undo" type="button" disabled>↶ Undo</button><button id="btn-redo" type="button" disabled>↷ Redo</button></div>${isFacilities ? `
@@ -291,6 +292,9 @@ export class Toolbar {
       </div>
     `;
 
+    if (this.helpTopic === 'learning') {
+      return fr ? '<p>Recherchez un sujet ou ouvrez un guide. La progression reste dans ce navigateur.</p>' : '<p>Search the logistics guides or pick a topic. Progress is saved in this browser.</p>';
+    }
     if (this.helpTopic === 'tech') {
       return `<div class="space-y-3 text-sm"><h3 class="font-semibold">🔧 Tech</h3>
         <p>${fr ? 'Sélectionnez une faction dans Tech. Vous pouvez activer ou désactiver le suivi dans Tech et dans Settings &amp; data. La progression de chaque faction est sauvegardée dans ce navigateur.' : 'Select a faction in Tech. You can turn tracking on or off in Tech and in Settings &amp; data. Research progress for each faction is saved in this browser.'}</p>
