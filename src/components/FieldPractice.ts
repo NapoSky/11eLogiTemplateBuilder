@@ -1,3 +1,4 @@
+import { mountRefinery } from './RefineryPractice';
 import { bindDrag } from './PracticeDrag';
 import { image, type Icon } from '../data/learningFigures';
 import type { Guide } from '../data/fieldGuides';
@@ -5,17 +6,13 @@ import type { Guide } from '../data/fieldGuides';
 type Pair = [string, string];
 type Part = [Icon, string, string, number?];
 type Task = { brief: Pair; parts: Part[]; outcome: Pair; capacity?: number };
-export const tasks: Record<Guide, Task> = {
+export const tasks: Record<Guide, Task | { kind: 'refinery' }> = {
   bases: {
     brief: ['Trace a shipment of shirts from raw material to respawn.', 'Retrace le trajet des shirts depuis la matière première jusqu’à la réapparition.'],
     parts: [['salvage','Gather salvage','Récolter la ferraille'],['bmat','Refine Bmats','Raffiner les Bmats'],['shirts','Make shirts at the factory','Produire les shirts en usine'],['truck','Deliver to the base','Livrer la base']],
     outcome: ['The base can now use your supplies for respawns.', 'La base peut maintenant utiliser ta livraison pour les réapparitions.'],
   },
-  farm: {
-    brief: ['The garage needs 30 Rmats. One batch uses 200 components for 10 Rmats. Plan the collection and refinery output.', 'Le garage demande 30 Rmats. Un lot de 200 composants donne 10 Rmats. Prépare la collecte et la sortie de raffinerie.'],
-    parts: [['components','Components to gather','Composants à récolter',600],['rmat','Batches to refine','Lots à raffiner',3]],
-    outcome: ['Three full batches supply the garage without a second collection.', 'Trois lots complets couvrent la demande du garage.'],
-  },
+  farm: { kind: 'refinery' },
   production: {
     brief: ['Update from the depot! Of the 300 Bmats needed, 80 are now available. Recalculate before starting the queue.', 'Le dépôt vient de retrouver 80 des 300 Bmats nécessaires. Recalcule avant de lancer la file.'],
     parts: [['bmat','Bmats still needed','Bmats manquants',220],['salvage','Salvage to refine','Ferraille à raffiner',440]],
@@ -72,6 +69,7 @@ export const path = Object.keys(tasks) as Guide[];
 
 export function mountPractice(host: HTMLElement, id: Guide, fr: boolean, draft: number[], onChange: () => void) {
   const task = tasks[id];
+  if ('kind' in task) return mountRefinery(host, fr, draft, onChange);
   const { parts, capacity } = task;
   const lang = fr ? 1 : 0;
   const label = (index: number) => String(parts[index][fr ? 2 : 1]);

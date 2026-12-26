@@ -34,9 +34,9 @@ export const missions: Record<Guide, Mission> = {
     correct: 0, why: ['Stockpiles compares the export to the template. Tech tracks unlocks.', 'Stockpiles compare le relevé au modèle. Tech suit les déblocages.'],
   },
   farm: {
-    question: ['The garage needs refined materials (Rmats). Which field do you head for?', 'Le garage demande des matériaux raffinés (Rmats). Vers quel champ pars-tu ?'],
+    question: ['The garage needs refined materials (Rmats). Which field do you head for?', 'Quelle ressource dois-tu récolter pour fabriquer des matériaux raffinés (Rmats) ?'],
     options: [['Salvage','Ferraille'], ['Components','Composants'], ['Sulfur','Soufre']],
-    correct: 1, why: ['Take components to the refinery for Rmats. Salvage yields basic materials and sulfur yields heavy explosives.', 'Apporte les composants à la raffinerie pour obtenir des Rmats. La ferraille donne notamment des Bmats et le soufre des explosifs lourds.'],
+    correct: 1, why: ['Take components to the refinery for Rmats. Salvage yields basic materials and sulfur yields heavy explosives.', 'À la raffinerie, tu transformes les composants en Rmats. La ferraille sert notamment à produire des Bmats et le soufre à fabriquer des explosifs lourds.'],
   },
   production: {
     question: ['You need 300 Bmats for repairs. How much salvage do you send to the refinery?', 'Il te faut 300 Bmats pour les réparations. Combien de ferraille envoies-tu à la raffinerie ?'],

@@ -206,3 +206,21 @@ test('each campaign stage has its own local artwork', () => {
   }
   expect(covers.size).toBe(13);
 });
+
+test('garage order gives live guidance and rechecks edits before unlocking the next mission', () => {
+  click('[data-guide=farm]');
+  click('.run-options button:nth-child(2)');
+  click('.add-lot');
+  expect(root.querySelector('.refinery-report')!.textContent).toContain('200 components');
+  click('button[lang="fr"]');
+  click('.add-lot');
+  expect(root.textContent).toContain('Il manque encore 10 Rmats');
+  click('.add-lot');
+  click('.check-plan');
+  expect(root.querySelector('.practice-finish a')).toBeTruthy();
+  click('.add-lot');
+  expect(root.textContent).toContain('10 Rmats de trop');
+  expect(root.querySelector('.practice-finish a')).toBeNull();
+  click('.remove-lot');
+  expect(root.textContent).toContain('600 composants');
+});
