@@ -70,7 +70,12 @@ test('both languages show full guides with matching sections and local illustrat
       expect(article.textContent!.length).toBeGreaterThan(500);
       expect(root.querySelector('details, [data-full]')).toBeNull();
       expect(article.querySelector('figure img')).not.toBeNull();
-      for (const img of article.querySelectorAll('img')) expect(img.getAttribute('src')).toMatch(/^\/assets\/icons\//);
+      const scene = article.querySelector('.learn-scene img');
+      if (['production', 'transport', 'start', 'facilities'].includes(id)) {
+        expect(scene?.getAttribute('src')).toBe(`/assets/learning/${id}.webp`);
+        expect(scene?.getAttribute('alt')).toBeTruthy();
+      }
+      for (const img of article.querySelectorAll('img:not(.learn-scene img)')) expect(img.getAttribute('src')).toMatch(/^\/assets\/icons\//);
       return ['h2', 'h3', 'li', 'td', 'th', 'table', 'a'].map(tag => article.querySelectorAll(tag).length);
     };
     const en = structure();

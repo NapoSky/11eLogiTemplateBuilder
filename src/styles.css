@@ -874,3 +874,7 @@ button.template-load-choice:hover { border-color: #80b4ff; background: #263d59; 
 .learn-reader [data-exercise] output span { padding:12px; background:var(--ui-bg); border-radius:8px; }
 .learn-reader [data-exercise] output b { display:block; color:#a5d2ff; }
 .learn-reader [data-exercise=mpf] output span:last-child b { color:#80e3bf; }
+
+.learn-reader article figure.learn-scene { padding:0; overflow:hidden; border-radius:10px; }
+.learn-reader .learn-scene img { display:block; width:100%; height:auto; }
+.learn-reader .learn-scene figcaption { padding:12px 16px; line-height:1.55; }
