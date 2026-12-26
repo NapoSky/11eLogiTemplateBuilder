@@ -14,7 +14,7 @@ test('each guide is local and all cross-references resolve', () => {
   expect(root.querySelector('h1')!.textContent).toBe('Logistics training');
   click('button[lang="fr"]');
   const ids = [...root.querySelectorAll<HTMLElement>('[data-guide]')].map(el => el.dataset.guide);
-  expect(ids).toHaveLength(12);
+  expect(ids).toHaveLength(13);
   for (const id of ids) {
     click(`[data-guide="${id}"]`);
     const article = root.querySelector('article')!;
@@ -183,7 +183,7 @@ test('campaign unlocks after delivery, resumes across languages and leaves the l
   new LearningView().mount(root);
   click('button[lang="fr"]');
   expect(root.textContent).toContain('Jean Pigeokune');
-  expect(root.querySelectorAll('.learn-grid a')).toHaveLength(12);
+  expect(root.querySelectorAll('.learn-grid a')).toHaveLength(13);
   click('.run-cover a');
   expect(location.hash).toBe('#/learning/mission-bases');
   expect(root.querySelector('.campaign-story')!.textContent).toContain('Le rayon vide');
@@ -302,7 +302,7 @@ test('incorrect selections and live errors clear when corrected', () => {
 test('guide procedures keep steps together and separate stockpile roles and limits', () => {
   for (const lang of ['fr','en']) {
     let count = 0;
-    for (const id of ['facilities','transport','production','macro','stocks']) {
+    for (const id of ['facilities','msup','transport','production','macro','stocks']) {
       new LearningView().mount(root,id);
       click('button[lang="'+lang+'"]');
       const lists = root.querySelectorAll('ol.guide-procedure');
@@ -508,8 +508,8 @@ test('backline briefing introduces both leads and assignment mistakes refer back
 });
 
 test('the library shows illustrated cards and finds the relevant passage inside a guide', () => {
-  expect([...root.querySelectorAll('.learn-grid')].map(grid => grid.children.length)).toEqual([4,3,3,2]);
-  expect(root.querySelectorAll('.learn-grid [style*="template_"]')).toHaveLength(12);
+  expect([...root.querySelectorAll('.learn-grid')].map(grid => grid.children.length)).toEqual([4,4,3,2]);
+  expect(root.querySelectorAll('.learn-grid [style*="template_"]')).toHaveLength(13);
   click('button[lang="fr"]');
   const input = root.querySelector('input')!;
   input.value = 'betonniere';
@@ -539,7 +539,7 @@ test.each([
   ['ikf', 1, [20,3], 'facilities'],
 ] as const)('facility mission %s requires a decision and a valid plan', (id,choice,values,next) => {
   playMission(id);
-  expect(root.querySelector('.field-help')!.getAttribute('href')).toBe('#/learning/facilities');
+  expect(root.querySelector('.field-help')!.getAttribute('href')).toBe(id === 'msup' ? '#/learning/msup' : '#/learning/facilities');
   click('.check-plan');
   expect(root.querySelector('.mission-error')!.textContent).toBeTruthy();
   const sliders = () => [...root.querySelectorAll<HTMLInputElement>('.facility-lab input[type=range]')];
@@ -574,4 +574,24 @@ test('returning graduates can replay completed chapters and resume at the new fa
   click('.campaign-track a[href="#/learning/mission-reroute"]');
   expect(root.querySelector('.logi-op')).not.toBeNull();
   expect(root.querySelector('.campaign-story')!.textContent).not.toContain('undefined');
+});
+
+test('Msupps guide separates deliveries from production and keeps readings across languages', () => {
+  click('[data-guide="msup"]');
+  const results = () => [...root.querySelectorAll('.upkeep-plan b')].map(el=>el.textContent);
+  const set = (index:number,value:string) => {
+    const input = root.querySelectorAll<HTMLInputElement>('.upkeep-plan input')[index];
+    input.value = value;
+    input.dispatchEvent(new Event('input',{bubbles:true}));
+  };
+  expect(results()).toEqual(['3 h 0 min','400 Msupps','400 Msupps']);
+  set(4,'101');
+  click('button[lang="fr"]');
+  expect(results()).toEqual(['3 h 0 min','400 Msupps','300 Msupps']);
+  set(0,'1000');
+  expect(results()).toEqual(['8 h 20 min','0 Msupps','0 Msupps']);
+  set(1,'0');
+  expect(results()).toEqual([]);
+  click('.upkeep-plan button');
+  expect(results()[2]).toBe('400 Msupps');
 });

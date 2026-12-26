@@ -1,3 +1,4 @@
+import { mountUpkeepPlan } from './UpkeepPlan';
 import { mountPractice, path } from './FieldPractice';
 import { type MissionId, missions, mountMission } from './LearningMissions';
 import { mountOperation } from './LogiOperation';
@@ -11,7 +12,7 @@ import { guides, type Guide } from '../data/fieldGuides';
 import { route } from '../services/routes';
 
 const guideScenes: Partial<Record<Guide, string>> = {
-  transport: 'delivery', stocks: 'harbor', start: 'planning', production: 'refinery', facilities: 'power',
+  transport: 'delivery', stocks: 'harbor', start: 'planning', production: 'refinery', facilities: 'power', msup: 'facilities',
 };
 
 type Lesson = { title: string; summary: string; icon: string };
@@ -25,6 +26,7 @@ const lessons: Record<Guide, Lesson> = {
   stocks: { title: 'Gestion des stocks', summary: 'Réservabilité, dépôts et expiration.', icon: 'ItemIcons/FacilityTransferCrateIcon' },
   regles: { title: 'Stockpiles du 11e', summary: 'Accès, création et règles du régiment.', icon: 'ItemIcons/RadioBackpackItemIcon' },
   transport: { title: 'Transport et livraison', summary: 'Choix du véhicule, destinations et sécurité.', icon: 'VehicleIcons/FlatbedTruckVehicleIcon' },
+  msup: { title: 'Gestion des Msupps', summary: 'Estime l’autonomie des sites et organise les tournées.', icon: 'ItemIcons/MaintenanceSuppliesIcon' },
   facilities: { title: 'Facilities', summary: 'Bâtiments, améliorations et recettes.', icon: 'ItemIcons/AmmoFactoryBaseIcon' },
   macro: { title: 'Vision macro', summary: 'Anticiper les besoins et préparer une opération.', icon: 'ItemIcons/SledgeHammerItemIcon' },
   outils: { title: 'Outils et ressources', summary: 'Du modèle au briefing Discord avec les outils du Builder.', icon: 'ItemIcons/OilRefineryBaseIcon' },
@@ -35,9 +37,10 @@ const key = 'learning.completed.v1';
 
 export class LearningView {
   private campaign = new Campaign();
+  private upkeep: string[] = [];
   private referenceFor?: MissionId;
   private reference(id: MissionId): Guide {
-    if (id === 'msup' || id === 'ammo' || id === 'ikf') return 'facilities';
+    if (id === 'ammo' || id === 'ikf') return 'facilities';
     if (id === 'backline') return 'production';
     if (id === 'orders') return 'macro';
     if (id === 'reroute') return 'transport';
@@ -137,7 +140,7 @@ export class LearningView {
       root.querySelector('.learn-results')!.innerHTML = term
         ? grid(matches.length ? (fr ? 'Résultats' : 'Results') : (fr ? 'Aucune fiche trouvée' : 'No guides found'), matches)
         : grid(fr ? 'De la récolte au front' : 'From field to front', ['farm','production','stocks','transport']) +
-          grid(fr ? 'Approfondir la logistique' : 'Inside logistics', ['bases','facilities','macro']) +
+          grid(fr ? 'Approfondir la logistique' : 'Inside logistics', ['bases','facilities','msup','macro']) +
           grid(fr ? 'Préparer une opération' : 'Operations', ['guerre','start','primo']) +
           grid(fr ? 'Ressources du régiment' : 'Regiment resources', ['regles','outils']);
     };
@@ -177,6 +180,8 @@ export class LearningView {
     const article = root.querySelector('article')!;
     if (missionId) return this.play(article, missionId);
     illustrate(article, fr);
+    const plan = article.querySelector<HTMLElement>(".upkeep-plan");
+    if (plan) mountUpkeepPlan(plan, fr, this.upkeep);
     const exercise = article.querySelector<HTMLElement>('[data-exercise]');
     if (exercise) mountExercise(exercise, fr);
     const toggle = root.querySelector<HTMLButtonElement>('.learn-done')!;

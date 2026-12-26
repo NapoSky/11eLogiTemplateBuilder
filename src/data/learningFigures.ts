@@ -63,6 +63,10 @@ function visual(name: string, fr: boolean): string {
       <ul>${(Object.keys(load) as Icon[]).map(id => `<li>${image(id)}<b>×${load[id]}</b>${label(id)}</li>`).join('')}</ul></section>`;
   };
   switch (name) {
+    case 'upkeep':
+      return panel(t('From field to upkeep','Du champ à l’entretien'),
+        row('salvage','Salvage','150'), row('msup','Materials Factory','20 Msupps'),
+        row('truck',t('Delivery','Livraison'),'Maintenance Tunnel'));
     case 'solo':
     case 'convoy':
       return `<figcaption>${t('Example load · quantities in crates', 'Exemple de chargement · quantités en caisses')}</figcaption>` +

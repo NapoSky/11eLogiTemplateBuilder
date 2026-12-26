@@ -1283,3 +1283,13 @@ button.template-load-choice:hover { border-color: #80b4ff; background: #263d59; 
 .facility-lab fieldset label:has(:checked) { border-color:#ffd18b; color:#ffd18b; }
 .facility-lab fieldset input { width:auto; }
 .lab-success { color:#8ee4bc; }
+
+.upkeep-plan { background:#162638; padding:22px; border-radius:12px; }
+.upkeep-plan fieldset, .upkeep-plan output { display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); gap:14px; padding:0; border:0; }
+.upkeep-plan legend { margin-bottom:12px; color:#acd6ff; font-weight:700; }
+.upkeep-plan label { font-size:15px; }
+.learning .upkeep-plan input { display:block; margin-top:6px; background:#0e1926; color:white; border-color:#5986af; }
+.upkeep-plan output { margin:20px 0; border-top:1px solid #38526d; padding-top:16px; }
+.upkeep-plan b { display:block; color:#ffd18b; font-size:20px; }
+.upkeep-plan small { grid-column:1/-1; font-size:16px; }
+.upkeep-plan button { color:#acd6ff; text-decoration:underline; }

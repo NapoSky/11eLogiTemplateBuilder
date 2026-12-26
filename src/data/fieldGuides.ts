@@ -13,6 +13,7 @@ export const guides: Record<Guide, Course> = {
   stocks: ['Stock management', 'Check reservability and prevent accidental public releases.', 'naval_logistics', 'Storage_Depot'],
   regles: ['11e stockpiles', 'Access, register and refresh a regiment reserve.', '11e_warden', 'Seaport'],
   transport: ['Transport', 'Match the load to the route and unloading equipment.', 'naval_logistics', 'Vehicles'],
+  msup: ['Managing Msupps', 'Check upkeep, prioritise sites and plan the next delivery.', 'build_facilities', 'Maintenance_Supplies'],
   facilities: ['Facilities', 'Follow the materials chain from salvage to shells.', 'build_facilities', 'Facilities'],
   macro: ['Logistics planning', 'Turn an operation plan into production priorities.', 'artillery_fire_control', 'Community_Guides/Logistics'],
   outils: ['Tools and references', 'From checklist to Discord briefing with the Builder.', 'aerial_operation', 'Materials'],
