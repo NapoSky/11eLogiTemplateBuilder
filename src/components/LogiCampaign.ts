@@ -24,7 +24,7 @@ const story: Record<Chapter, Story> = {
     'Voici Jean Pigeokune, tout juste recruté au 11e. « Les shirts, les Bmats, les Emats… j’en pige aucune. » À peine affecté à la squad logi, le voilà au volant d’un camion en direction du front.'],
   bases: ['The empty shelf','Le rayon vide',
     '“Nice driving, Case. Now replace those shirts.” Justin finds an empty shelf and a hammer. Help him work backwards from the bunker to the field.',
-    '« Bien roulé, Pigeokune. Maintenant, remplace les shirts. » Devant le rayon vide, Jean regarde son marteau. « Je tape sur quoi, chef ? »'],
+    '« Bien roulé, Pigeokune. Maintenant, remplace les shirts. » Devant le rayon vide, Jean regarde son marteau. « Je commence par quoi, chef ? »'],
   farm: ['A call from the garage','Le garage appelle',
     '“Case, we’re short 30 refined materials. Can you pick them up?” Justin grabs his hammer. “Sure. What do I hit?”',
     '« Pigeokune, il nous manque 30 matériaux raffinés pour finir le boulot. Tu nous ramènes ça ? » Jean attrape son marteau. « Ça marche, chef. Je tape sur quoi ? »'],
@@ -48,19 +48,19 @@ const story: Record<Chapter, Story> = {
     'Nouvelle guerre. Les builders et le front appellent en même temps. Jean a un camion et déjà trois chauffeurs qui klaxonnent derrière lui.'],
   start: ['First six loads','Les six premières rotations',
     'The squad leader hands Justin the refinery schedule. “Keep the grenades coming. And leave us enough fuel to get home.”',
-    'Le chef de squad passe la file de raffinerie à Jean. « Il nous faut des grenades. Et de quoi rentrer sans pousser le camion. »'],
+    'Le chef de squad confie à Jean les premières commandes de la raffinerie. « Il nous faut des grenades. Et de quoi rentrer sans pousser le camion. »'],
   primo: ['Five minutes to hold','Cinq minutes pour tenir',
     'Justin leads three trucks to a new spawn. The border queue splits the convoy. Pack the first truck to hold until the others arrive.',
     'Jean ouvre le convoi vers un nouveau point de réapparition. La file à la frontière coupe le groupe en deux. Prépare le camion de tête pour tenir seul.'],
   regles: ['Night shift','La relève de nuit',
-    'The convoy made it. The next shift needs a reserve code and a reliable timer. Justin checks Discord and spots a warning.',
-    'Le convoi est passé. La relève a besoin du code de réserve et d’un délai fiable. En ouvrant Discord, Jean voit une alerte.'],
+    'The convoy made it. The next shift needs the stockpile code and its expiry time. Justin checks Discord and spots a warning.',
+    'Le convoi est passé. La relève demande le code de la stockpile et le temps restant avant son expiration. En ouvrant Discord, Jean voit une alerte.'],
   backline: ['Run the backline','Prends le back en main',
-    '15:00 · Justin must keep 480 crates at West Depot after supplying the front by 18:30. Before assigning jobs, check who does what. Sam runs the factory with Bmats on hand. Mia runs the refinery with salvage ready.',
-    '15 h · Le lead op demande à Jean de garder 480 caisses au dépôt Ouest à 18 h 30, une fois le front ravitaillé. Avant de donner tes ordres, repère qui fait quoi. Sam dirige l’équipe de l’usine et dispose de Bmats. Mia dirige celle de la raffinerie et dispose de ferraille.'],
+    '15:00 · West Depot must hold 480 crates at 18:30 after supplying the mill. Sam has Bmats at the factory. Mia has salvage at the refinery. Justin coordinates both teams.',
+    '15 h · Jean coordonne deux équipes. Sam est à l’usine avec les Bmats. Mia est à la raffinerie avec la ferraille. À 18 h 30, après avoir ravitaillé le moulin, il doit rester 480 caisses au dépôt Ouest.'],
   orders: ['One truck, two calls','Un camion, deux demandes',
-    '18:30 · West Depot confirms receipt. One truck is ready. Both the bridge and the ridge are calling for supplies.',
-    '18 h 30 · Le dépôt Ouest confirme la réception. Un seul camion est prêt. Le pont et la crête réclament du ravitaillement.'],
+    '18:30 · The mill is supplied. The op lead releases 22 crates from West Depot for two new calls, the bridge and the ridge. Only one truck can leave now.',
+    '18 h 30 · Le moulin est ravitaillé. Le lead op autorise Jean à prendre 22 caisses au dépôt Ouest pour le pont et la crête. Un seul camion peut partir maintenant.'],
   reroute: ['The road is cut','La route est coupée',
     '18:32 · Your truck is loaded for the bridge. Scouts report partisans on the direct road. The op lead still expects you at 18:40.',
     '18 h 32 · Ton camion est chargé pour le pont. Les éclaireurs signalent des partisans sur la route directe. Le lead op t’attend toujours à 18 h 40.'],
@@ -70,7 +70,7 @@ const story: Record<Chapter, Story> = {
 };
 function artwork(id: Chapter) {
   const scenes: Partial<Record<Chapter,string>> = {
-    'first-run': 'transport', transport: 'delivery', backline: 'planning', orders: 'harbor', reroute: 'rail',
+    'first-run': 'transport', transport: 'delivery', backline: 'planning', orders: 'harbor',
   };
   const scene = scenes[id] ?? id;
   return `--art:url('/assets/learning/${scene}.webp')`;

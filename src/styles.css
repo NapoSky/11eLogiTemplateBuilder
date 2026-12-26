@@ -1150,3 +1150,32 @@ button.template-load-choice:hover { border-color: #80b4ff; background: #263d59; 
 .stock-flow dd { margin:0; text-align:right; font-weight:700; font-variant-numeric:tabular-nums; }
 .stock-flow dt:last-of-type,.stock-flow dd:last-child { border-top:1px solid #38526d; padding-top:6px; }
 .op-buffer { margin:20px 0; }
+
+/* Campaign briefings and field reports */
+.run-page .campaign-story p { line-height:1.55; text-wrap:pretty; }
+.run-page .guide-mission h3 { text-wrap:pretty; }
+.run-page .field-help { margin:16px 0 0; display:inline-block; }
+.run-page .run-options button { min-height:54px; text-wrap:pretty; }
+.run-page .op-intel p,.run-page .op-lines section { background:#0f1d2c; border:1px solid #334964; }
+.run-page .op-lines section { padding:16px; }
+.run-page .op-intel p { line-height:1.55; }
+.run-page .op-intel b { margin-top:0; }
+.run-page .op-crate { display:flex; align-items:center; gap:8px; }
+.run-page .op-lines small { font-size:14px; letter-spacing:normal; line-height:1.5; }
+.op-buffer,.op-question { border-top:1px solid #38526d; padding-top:22px; }
+.op-clock { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin:18px 0; }
+.op-clock > div { background:#0c1a29; border-radius:10px; padding:16px; display:grid; grid-template-columns:auto 1fr; align-items:center; column-gap:14px; font-size:14px; color:#bcd3ec; }
+.op-clock img { grid-row:span 2; width:44px; }
+.op-clock b { font-size:22px; color:white; font-variant-numeric:tabular-nums; }
+.run-page .op-count { max-width:none; padding:12px 16px; background:#0f1d2c; border-radius:8px; font-variant-numeric:tabular-nums; }
+@media(max-width:1150px) {
+  .logi-op .op-lines,.op-clock { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+@media(max-width:650px) {
+  .logi-op .op-lines { grid-template-columns:1fr; }
+  .op-clock > div { display:flex; flex-direction:column; padding:10px; text-align:center; }
+  .op-clock b { margin-top:auto; }
+  .op-clock img { width:32px; }
+  .run-page .run-options button { min-height:46px; }
+  .run-page .op-lines section { padding:12px; }
+}

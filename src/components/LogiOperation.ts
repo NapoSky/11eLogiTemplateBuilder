@@ -34,17 +34,21 @@ export function mountOperation(host: HTMLElement, id: Operation, fr: boolean, dr
     const brief = back
       ? t('Plan just enough production to keep each depot minimum after the scheduled deliveries. Allocate the last batch separately below.',
           'Prévois juste ce qu’il faut pour garder le stock minimum de chaque article après les livraisons. Tu affecteras le dernier lot séparément, sous la liste.')
-      : t('Op lead · Hold the bridge first. Meet all four minimums, then fill the truck with any of these requested supplies. Leave at least 2 shirts and 1 Bmats crate for the ridge. Its driver arrives at 18:45.',
-          'Lead op · Priorité au pont. Charge au moins la quantité demandée pour chaque article, puis complète les 15 places avec les caisses disponibles. Garde au moins 2 caisses de shirts et 1 de Bmats pour la crête. Son chauffeur arrive à 18 h 45.');
+      : t('Fill all 15 slots for the bridge. Meet each minimum, then use any remaining slots for additional supplies from the list.',
+          'Remplis les 15 places du camion pour le pont. Respecte les quantités minimales par article, puis complète avec les caisses de ton choix dans la liste.');
     return `<h3>${back ? t('Production checklist','Todolist de production') : t('Bridge · First run','Pont · Première rotation')}</h3>
-      <p>${brief}</p>${back ? intel() : `<p class="run-hint">${t('Drag crates to the truck or click to load. Click a loaded crate to remove it.', 'Glisse les caisses vers le camion ou clique pour charger. Clique sur une caisse chargée pour la retirer.')}</p>`}<div class="op-lines">${lines.map(([icon,name,target,stock,incoming,min],i) =>
+      <p>${brief}</p>${back ? intel() : `<div class="op-intel">
+        <p><b>${t('West Depot · 22 crates','Dépôt Ouest · 22 caisses')}</b>${t('These are the crates cleared for both runs.', 'Ce lot est à partager entre les deux chauffeurs.')}</p>
+        <p><b>${t('Bridge · First truck','Pont · Premier camion')}</b>${t('6 shirts, 5 Bmats, 1 rifle crate and 1 ammo crate at minimum.', 'Au moins 6 caisses de shirts, 5 de Bmats, 1 de fusils et 1 de 7,62 mm.')}</p>
+        <p><b>${t('Ridge · 18:45','Crête · 18 h 45')}</b>${t('Leave the second driver at least 2 shirt crates and 1 Bmats crate.', 'Laisse au second chauffeur au moins 2 caisses de shirts et 1 de Bmats.')}</p>
+      </div><p class="run-hint">${t('Drag crates to the truck or click to load. Click a loaded crate to remove it.', 'Glisse les caisses vers le camion ou clique pour charger. Clique sur une caisse chargée pour la retirer.')}</p>`}<div class="op-lines">${lines.map(([icon,name,target,stock,incoming,min],i) =>
         `<section>${back ? image(icon)+'<strong>'+name+'</strong>' : `<button class="op-crate" data-drag data-add="${i}">${image(icon)}${name}</button>`}
         ${back ? `<dl class="stock-flow">
           <dt>${t('At depot now','Au dépôt')}</dt><dd>${stock}</dd>
           <dt>${t('Inbound','En route vers le dépôt')}</dt><dd>+${incoming}</dd>
           <dt>${t('Promised to front','Promis au front')}</dt><dd>−${shipments[i]}</dd>
           <dt>${t('Before production','Sans production')}</dt><dd>${balance(i)}</dd>
-        </dl>` : `<span>${t('Released','Disponible')} ${target} · ${t('Minimum','Demandé au pont')} ${min}</span>`}
+        </dl>` : `<span>${t('Both runs','Lot initial')} ${target} · ${t('Minimum','Demandé au pont')} ${min}</span>`}
         <label>${back ? t('New job','À produire') : t('Load','Charger')}
           <button data-row="${i}" data-step="-1" aria-label="− ${batch} ${name}">−${back ? 10 : ''}</button>
           <output>${value(i)}</output>
@@ -54,12 +58,17 @@ export function mountOperation(host: HTMLElement, id: Operation, fr: boolean, dr
           <dt>${t('Depot minimum','Minimum à garder')}</dt><dd>${target}</dd>
         </dl>` : ''}<small></small></section>`).join('')}</div>
       <p class="op-count" aria-live="polite"></p>${back ? `<div class="op-buffer">
-        <h3>${t('Which supplies will run out first?', 'Quel stock risque de manquer au front ?')}</h3>
-        <p>${t('After the scheduled deliveries, the bridge will have 45 minutes of shirts and 15 minutes of 7.62 mm at the current rate. A truck arriving in 10 minutes can take one extra batch. The next one arrives in 30 minutes. What do you add to the first truck?',
-          'Après les livraisons prévues, les défenseurs du pont auront de quoi tenir 45 minutes en shirts et 15 minutes en 7,62 mm au rythme actuel. Un camion arrive dans 10 minutes avec de la place pour un seul lot. Le suivant arrive dans 30 minutes. Quel lot ajoutes-tu au premier camion ?')}</p>
+        <h3>${t('Mill · Which batch goes first?', 'Moulin · Quel lot envoies-tu en premier ?')}</h3>
+        <p>${t('The mill reports its remaining supplies after the planned deliveries. The first truck has room for one extra batch.', 'Après les livraisons prévues, le moulin annonce combien de temps ses stocks vont tenir. Le premier camion peut emporter un seul lot supplémentaire.')}</p>
+        <div class="op-clock">
+          <div>${image('shirts')}${t('Shirts left','Autonomie en shirts')}<b>45 min</b></div>
+          <div>${image('ammo')}${t('7.62 mm left','Autonomie en 7,62 mm')}<b>15 min</b></div>
+          <div>${image('truck')}${t('First arrival','Premier camion')}<b>+10 min</b></div>
+          <div>${image('truck')}${t('Next arrival','Camion suivant')}<b>+30 min</b></div>
+        </div>
         <div class="run-options">
-          <button data-buffer="0">${image('shirts')}${t('Heavy losses · 10 extra shirts for respawns','Pertes élevées · 10 caisses de shirts en plus pour les réapparitions')}</button>
-          <button data-buffer="3">${image('ammo')}${t('Sustained fire · 10 extra ammo crates','Tirs soutenus · 10 caisses de 7,62 mm en plus pour l’infanterie')}</button>
+          <button data-buffer="0">${image('shirts')}${t('10 crates of shirts','10 caisses de shirts')}</button>
+          <button data-buffer="3">${image('ammo')}${t('10 crates of 7.62 mm','10 caisses de 7,62 mm')}</button>
         </div><p class="buffer-report" role="status"></p>
       </div><div class="practice-controls"><button class="check-plan op-check">${t('Check production','Vérifier ma production')}</button></div>
       <div class="op-verdict" role="status" tabindex="-1"></div>${assignments()}` : '<div class="op-truck" data-slot="0"></div>'}`;
@@ -91,7 +100,7 @@ export function mountOperation(host: HTMLElement, id: Operation, fr: boolean, dr
   }
 
   const radio = [
-    [t('18:32 · Op lead confirms the bridge stays first. Shirts run out at 18:41. A local driver can cover 10 min from 18:37. South is clear.','18 h 32 · Le lead op maintient la priorité au pont. Au pont, il n’y aura plus de shirts à 18 h 41. Un chauffeur à proximité peut livrer de quoi tenir de 18 h 37 à 18 h 47. La route du sud est dégagée.'),
+    [t('The op lead confirms the bridge comes first. The southern road is clear. How do you keep the spawn active until you arrive?', 'Le lead op confirme la priorité au pont. La route du sud est dégagée. Comment éviter une interruption des réapparitions avant ton arrivée ?'),
      [t('Confirm the local relay and take the southern route now.', 'Demander au chauffeur de livrer ses shirts au pont et partir tout de suite par le sud.'),
       t('Send the relay to the ridge and take the southern route.', 'Envoyer le chauffeur à la crête et prendre la route du sud.'),
       t('Wait ten minutes for an escort before deciding.', 'Attendre dix minutes une escorte avant de décider.')],1,
@@ -125,7 +134,13 @@ export function mountOperation(host: HTMLElement, id: Operation, fr: boolean, dr
   }
 
   function render() {
-    host.innerHTML = (id === 'reroute' ? radio.slice(0,value(7)+1).map(([title,options],i) =>
+    const timeline = id === 'reroute' && !value(7) ? `<div class="op-clock">
+      <div>${image('truck')}${t('Local driver can deliver','Livraison locale possible')}<b>18:37</b></div>
+      <div>${image('shirts')}${t('Bridge runs out','Fin des shirts au pont')}<b>18:41</b></div>
+      <div>${image('truck')}${t('Your arrival via south','Ton arrivée par le sud')}<b>18:46</b></div>
+      <div>${image('shirts')}${t('Local delivery lasts until','Avec le renfort local, jusqu’à')}<b>18:47</b></div>
+    </div>` : '';
+    host.innerHTML = timeline + (id === 'reroute' ? radio.slice(0,value(7)+1).map(([title,options],i) =>
       i < value(7) ? `<p>✓ ${options[value(i+1)-1]}</p>` : choice(i+1,title,[...options])).join('') : board()) +
       `<div role="status" class="mission-error"></div><div class="practice-controls"><button class="op-submit check-plan">${id === 'reroute' ? t('Transmit','Transmettre') : back ? t('Complete mission','Valider la mission') : t('Seal truck','Valider le chargement')}</button><button class="op-reset">${t('Reset','Réinitialiser')}</button></div>`;
     host.querySelectorAll<HTMLElement>('[data-question]').forEach(group => {
@@ -144,9 +159,9 @@ export function mountOperation(host: HTMLElement, id: Operation, fr: boolean, dr
       const gap = min-value(i);
       if (back) {
         row.querySelector('.projected')!.textContent = String(balance(i) + value(i));
-        row.querySelector('small')!.textContent = extra(i) ? t('+10 sent directly to the bridge', '+10 envoyées directement au pont') : '';
+        row.querySelector('small')!.textContent = extra(i) ? t('+10 sent directly to the mill', '+10 envoyées directement au moulin') : '';
       } else {
-        row.querySelector('small')!.textContent = t('Left at depot ','Reste au dépôt ') + (target-value(i)) + (gap > 0 ? t(' · Missing ',' · Manque ') + gap : ' ✓');
+        row.querySelector('small')!.textContent = t('Left for ridge · ','Pour la crête · ') + (target-value(i)) + (gap > 0 ? t(' · Missing ',' · Manque ') + gap : ' ✓');
       }
       row.querySelector<HTMLButtonElement>('[data-step="-1"]')!.disabled = !value(i);
       row.querySelector<HTMLButtonElement>('[data-step="1"]')!.disabled = value(i) >= target || (!back && total() >= 15);
@@ -157,7 +172,7 @@ export function mountOperation(host: HTMLElement, id: Operation, fr: boolean, dr
         button.setAttribute('aria-pressed',String(extra(Number(button.dataset.buffer)) > 0));
       });
       report.textContent = !value(11) ? t('Click a batch to check your decision.', 'Clique sur un lot pour vérifier ton choix.')
-        : extra(3) ? t('✓ Ammo arrives before the bridge runs dry. Shirts can wait for the next truck.', '✓ Les munitions arriveront avant la rupture. Les shirts peuvent attendre le camion suivant.')
+        : extra(3) ? t('✓ Ammo arrives before the mill runs dry. Shirts can wait for the next truck.', '✓ Les munitions arriveront avant la rupture. Les shirts peuvent attendre le camion suivant.')
         : t('✗ With shirts on the first truck, the defenders run out of ammo 15 minutes before the next truck.', '✗ Si tu envoies des shirts, les défenseurs resteront 15 minutes sans munitions avant le camion suivant.');
       report.parentElement!.dataset.result = !value(11) ? '' : extra(3) ? 'correct' : 'retry';
     } else {
@@ -165,7 +180,7 @@ export function mountOperation(host: HTMLElement, id: Operation, fr: boolean, dr
         `<button data-remove="${i}" aria-label="− ${batch} ${name}">${image(icon)}</button>`.repeat(value(i))).join('') +
         '<span></span>'.repeat(15-total());
     }
-    host.querySelector('.op-count')!.textContent = back ? t('Factory','Usine') + ' · ' + (total()-value(1)+extra(0)+extra(3)) + ' / 70   ·   Bmats · ' + value(1) + ' / 40' : t('Truck · ','Camion · ') + total() + ' / 15';
+    host.querySelector('.op-count')!.textContent = back ? t('Sam · Factory','Sam · Usine') + ' · ' + (total()-value(1)+extra(0)+extra(3)) + ' / 70   ·   ' + t('Mia · Refinery','Mia · Raffinerie') + ' · ' + value(1) + ' / 40' : t('Truck · ','Camion · ') + total() + ' / 15';
   }
 
   function checkProduction() {
@@ -179,8 +194,8 @@ export function mountOperation(host: HTMLElement, id: Operation, fr: boolean, dr
       if (mismatch) mismatches.push(name);
     });
     if (mismatches.length) errors.push(mismatches.join(', ') + t(' · Check incoming crates and scheduled pickup against the depot minimum.', ' · Vérifie le stock minimum en tenant compte des caisses en route et des départs prévus.'));
-    if (!value(11)) errors.push(t('Choose the last batch for the bridge.', 'Choisis le dernier lot pour le pont.'));
-    else if (!extra(3)) errors.push(t('The bridge will run out of ammo before the second truck.', 'Le pont sera à court de munitions avant le deuxième camion.'));
+    if (!value(11)) errors.push(t('Choose the last batch for the mill.', 'Choisis le dernier lot pour le moulin.'));
+    else if (!extra(3)) errors.push(t('The mill will run out of ammo before the second truck.', 'Le moulin sera à court de munitions avant le deuxième camion.'));
     verdict.dataset.result = errors.length ? 'retry' : 'correct';
     verdict.textContent = errors.length ? t('✗ Revise production. ', '✗ Production à corriger. ') + errors.join(' ')
       : t('✓ Production confirmed. Assign the work below, then complete the mission.', '✓ Production validée. Réponds aux questions ci-dessous, puis clique sur « Valider la mission ».');
@@ -287,8 +302,8 @@ export function mountOperation(host: HTMLElement, id: Operation, fr: boolean, dr
       : t('Bridge supplied. Handoff confirmed. You’re now Squad Lead!', 'Pont ravitaillé, relève assurée. Tu es désormais Squad Lead !');
     const next = back ? 'mission-orders' : id === 'orders' ? 'mission-reroute' : undefined;
     const debrief = back ? `<p>${t(
-      'West retains 120 shirt crates and 100 ammo crates. The extra 10 ammo crates went to the bridge. The lead releases 22 crates for the next runs.',
-      'Le dépôt garde 120 caisses de shirts et 100 de 7,62 mm. Les 10 caisses de munitions supplémentaires sont parties au pont. Le lead affecte 22 caisses aux prochaines rotations.')}</p>` : '';
+      'West retains 120 shirt crates and 100 ammo crates. The extra 10 ammo crates went to the mill. The lead releases 22 crates for the next runs.',
+      'Le dépôt garde 120 caisses de shirts et 100 de 7,62 mm. Les 10 caisses de munitions supplémentaires sont parties au moulin. Le lead affecte 22 caisses aux prochaines rotations.')}</p>` : '';
     status.innerHTML = `✓ ${result}${debrief} <a href="${route('learning',next)}">${back ? t('One truck, two calls','Un camion, deux demandes') : next ? t('The road is cut','La route est coupée') : t('Campaign','Campagne')} →</a>${next ? '' : squadPhoto(fr)}`;
     status.scrollIntoView?.({block:'nearest'});
   };
