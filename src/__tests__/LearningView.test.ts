@@ -381,12 +381,10 @@ test('existing graduates reconcile the import, forecast usage and handle the op 
   expect(root.querySelector('.mission-error')!.textContent).toContain('pickup');
   add(0,2); add(3,1); submit();
   expect(root.querySelector('.mission-error')!.textContent).toContain('last batch');
-  add(0,1); add(3,1); submit();
-  expect(root.querySelector('.op-lines output')!.textContent).toBe('60');
-  expect(root.querySelector('.op-lines small')!.textContent).toContain('Spare · +10 crates');
-  expect(root.querySelector('.mission-error')!.textContent).toContain('Sam');
-  click('[data-row="3"][data-step="-1"]');
-  submit();
+  click('[data-buffer="0"]'); submit();
+  expect(root.querySelector('.mission-error')!.textContent).toContain('ammo');
+  expect(root.querySelector('.practice-finish')).toBeNull();
+  click('[data-buffer="3"]'); submit();
   click('.practice-finish a');
   click('.run-options button:first-child');
   add(0,7); add(1,5); add(2,2); add(3,1); submit();
@@ -414,14 +412,15 @@ test('backline accepts an ammo buffer but rejects double booking reserved 40 mm'
   for (const [i,k] of [[9,1],[4,2],[5,1],[6,3],[10,1]]) {
     click(`[data-row="${i}"][data-pick="${k}"]`);
   }
-  [5,4,0,2].forEach((amount,i) => {
+  [5,4,0,1].forEach((amount,i) => {
     for (let j=0;j<amount;j++) click(`[data-row="${i}"][data-step="1"]`);
   });
+  click('[data-buffer="3"]');
   click('.op-submit');
   expect(root.querySelector('.mission-error')!.textContent).toContain('owner');
   click('[data-row="10"][data-pick="2"]');
   click('.op-submit');
-  expect(root.querySelector('.practice-finish')!.textContent).toContain('120 shirts and 110 ammo');
+  expect(root.querySelector('.practice-finish')!.textContent).toContain('120 shirt crates and 100 ammo');
 });
 
 test.each(['backline','orders','reroute'])('%s uses the campaign decision and exercise layout', id => {
@@ -458,12 +457,16 @@ test('production can be checked locally, edited and rechecked without clearing t
   new LearningView().mount(root,'mission-backline');
   click('.run-options button:nth-child(2)');
   click('.op-check');
-  expect(root.querySelector('.op-verdict[data-result=retry]')?.textContent).toContain('50 crates');
-  [6,4,0,1].forEach((n,i) => {
+  expect(root.querySelector('.op-verdict[data-result=retry]')?.textContent).not.toMatch(/\d+ crates/);
+  [5,4,0,1].forEach((n,i) => {
     for (let j=0;j<n;j++) click(`[data-row="${i}"][data-step="1"]`);
   });
+  click('[data-buffer="3"]');
+  click('.op-check');
   expect(root.querySelector('.op-verdict[data-result=correct]')).toBeTruthy();
   click('[data-row="3"][data-step="1"]');
+  expect(root.querySelector('.op-verdict')!.textContent).toBe('');
+  click('.op-check');
   expect(root.querySelector('.op-verdict[data-result=retry]')).toBeTruthy();
   click('[data-row="3"][data-step="-1"]');
   click('.op-submit');
@@ -481,8 +484,9 @@ test('switching the extra batch moves ten crates without increasing factory work
   });
   expect(amounts()).toEqual(['120','200','60','100']);
   click('[data-buffer="0"]');
-  expect(amounts()).toEqual(['130','200','60','100']);
+  expect(root.querySelector('.op-buffer')!.getAttribute('data-result')).toBe('retry');
   click('[data-buffer="3"]');
-  expect(amounts()).toEqual(['120','200','60','110']);
+  expect(amounts()).toEqual(['120','200','60','100']);
+  expect(root.querySelector('.op-buffer')!.getAttribute('data-result')).toBe('correct');
   expect(root.querySelector('.op-count')!.textContent).toContain('70 / 70');
 });
