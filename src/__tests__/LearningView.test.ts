@@ -518,3 +518,17 @@ test('the library shows illustrated cards and finds the relevant passage inside 
   expect(root.querySelector('.guide-match')?.textContent).toContain('Bétonnière');
   expect(root.querySelectorAll('nav option').length).toBe(root.querySelectorAll('nav button').length + 1);
 });
+
+test('production pairs each refinery output with its icon, input and use in both languages', () => {
+  new LearningView().mount(root, 'production');
+  for (const lang of ['fr', 'en']) {
+    click('button[lang="' + lang + '"]');
+    const rows = [...root.querySelectorAll('article .material-index tbody tr')];
+    expect(rows.map(row => row.querySelector('strong')?.textContent)).toEqual(['Bmats', 'Rmats', 'Emats', 'HEmats', 'Diesel']);
+    for (const row of rows) {
+      expect(row.querySelector('img')).not.toBeNull();
+      expect(row.querySelectorAll('td')).toHaveLength(3);
+      for (const cell of row.children) expect(cell.textContent?.trim()).toBeTruthy();
+    }
+  }
+});

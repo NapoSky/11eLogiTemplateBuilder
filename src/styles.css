@@ -1219,3 +1219,53 @@ button.template-load-choice:hover { border-color: #80b4ff; background: #263d59; 
   .guide-page header > :first-child { margin-right:0; }
   .guide-page header .learn-done { margin-inline:auto; }
 }
+
+/* Training references and decisions */
+.guide-page article :is(.guide-pairs,.field-list,.tool-directory) {
+  display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));
+  clear:both; gap:14px; padding:0; margin:18px 0;
+}
+.guide-page article :is(.guide-pairs > section,.field-list > .guide-entry,.vehicle-spec) {
+  margin:0; padding:18px 22px; background:#152435; border:1px solid #2a4057;
+  border-radius:10px; font-size:16px; line-height:1.55; max-width:none;
+}
+.guide-page article :is(.guide-pairs,.vehicle-spec) h4 { margin:0 0 8px; color:#acd6ff; font-size:18px; }
+.guide-page article .guide-pairs p { margin:0; }
+.guide-page article .guide-pairs li { margin:5px 0; }
+.guide-page article .field-list > li:last-child:nth-child(odd) { grid-column:1/-1; }
+.guide-page article .vehicle-spec { clear:both; margin:20px 0; }
+.vehicle-spec h4 { display:flex; gap:14px; align-items:center; }
+.vehicle-spec img { width:54px; height:46px; object-fit:contain; }
+.guide-page article .vehicle-spec ul { margin:0; padding:0; list-style:none; display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr)); gap:0 22px; }
+.guide-page article .vehicle-spec ul > li { margin:0; padding:10px 0; border-top:1px solid #30445a; }
+.guide-page article .material-index { font-size:16px; border-radius:10px; background:#132132; }
+.guide-page article .material-index :is(th,td) { text-align:left; padding:12px 18px; border:0; border-bottom:1px solid #30445a; }
+.guide-page article .material-index th { color:#bcdcff; background:#20354b; }
+.material-index td div { display:flex; align-items:center; gap:14px; min-width:205px; }
+.material-index img { width:44px; height:44px; object-fit:contain; }
+.guide-page article .material-index strong { color:#ffd18b; font-size:18px; }
+.material-index small { display:block; font-size:14px; color:#b0c1d5; }
+.material-index td:nth-child(2) { width:18%; }
+.guide-page article ul.factory-tags { display:flex; flex-wrap:wrap; gap:8px; list-style:none; padding:0; }
+.guide-page article ul.factory-tags > li { padding:5px 12px; margin:0; background:#21364c; border-radius:6px; font-size:15px; }
+.queue-chart > div { display:grid; grid-template-columns:8em 1fr 3em; align-items:center; gap:14px; font-variant-numeric:tabular-nums; }
+.queue-chart meter { width:100%; height:24px; }
+.queue-chart meter::-webkit-meter-optimum-value { background:#83c8ff; }
+.guide-page article ol.guide-route { display:flex; flex-wrap:wrap; padding:0; gap:12px; list-style:none; counter-reset:stage; }
+.guide-page article ol.guide-route > li { flex:1 1 152px; margin:0; padding:16px; background:#152435; border-radius:8px; counter-increment:stage; line-height:1.5; }
+.guide-route li::before { content:counter(stage,decimal-leading-zero); display:block; color:#ffd18b; font-weight:700; font-size:14px; margin-bottom:8px; }
+.guide-route strong,.access-note strong { display:block; margin-bottom:6px; }
+.guide-page article .access-note { border-color:#ffd18b; padding:16px 20px; }
+.guide-page article .access-note strong { color:#ffd18b; }
+.guide-page article .tool-directory a { grid-template-columns:1fr; align-content:start; margin:0; gap:4px; }
+.guide-page article .tool-directory strong { color:#acd6ff; font-size:19px; }
+.guide-page article ul.role-list { list-style:none; padding:0; }
+.guide-page article .role-list > li:first-child { padding:14px 20px; background:#162638; border-left:3px solid #87c6ff; }
+.guide-page article .role-list ul { display:grid; gap:12px; list-style:none; padding:0; }
+.guide-page article .role-list ul > li { margin:0; padding:12px 0; border-bottom:1px solid #30445a; }
+.guide-page article .guide-key { display:block; margin:22px 0 6px; color:#acd6ff; font-size:18px; }
+.guide-page article .stock-roles { grid-template-columns:repeat(auto-fit,minmax(min(100%,235px),1fr)); }
+.guide-page article .stock-roles .guide-key { margin:0; }
+@media(min-width:1050px) {
+  .guide-page article table.material-index { display:table; width:100%; overflow:hidden; }
+}
