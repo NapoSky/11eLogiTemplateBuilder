@@ -57,7 +57,7 @@ const story: Record<Chapter, Story> = {
     'Le convoi est passé. La relève a besoin du code de réserve et d’un délai fiable. En ouvrant Discord, Jean voit une alerte.'],
   backline: ['Run the backline','Prends le back en main',
     '15:00 · The op lead needs a reserve at West Depot by 18:30. Justin has two teams and a half-finished checklist.',
-    '15 h · Le lead op veut une réserve au dépôt Ouest pour 18 h 30. Jean récupère deux équipes et une todolist à moitié remplie.'],
+    '15 h · Le lead op demande à Jean de garder 480 caisses au dépôt Ouest à 18 h 30, une fois le front ravitaillé. À toi de répartir la production entre deux équipes.'],
   orders: ['One truck, two calls','Un camion, deux demandes',
     '18:30 · West Depot confirms receipt. One truck is ready. Both the bridge and the ridge are calling for supplies.',
     '18 h 30 · Le dépôt Ouest confirme la réception. Un seul camion est prêt. Le pont et la crête réclament du ravitaillement.'],
