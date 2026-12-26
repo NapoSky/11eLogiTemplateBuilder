@@ -2,6 +2,14 @@ import { path } from './FieldPractice';
 import type { Guide } from '../data/fieldGuides';
 import { route } from '../services/routes';
 
+export function squadPhoto(fr: boolean) {
+  const photo = '/assets/learning/squad-lead.webp';
+  return `<figure class="squad-photo">
+    <img src="${photo}" alt="${fr ? 'Jean et sa squad devant le camion du dépôt' : 'Justin and his squad by the depot truck'}">
+    <figcaption><a href="${photo}" download="11e-squad-lead.webp">↓ ${fr ? 'Télécharger la photo' : 'Download squad photo'}</a></figcaption>
+  </figure>`;
+}
+
 export type Chapter = 'first-run' | Guide;
 export const chapters: Chapter[] = ['first-run', ...path];
 type Story = [string, string, string, string];
@@ -77,15 +85,17 @@ export class Campaign {
     const current = this.current();
     const id = current ?? 'first-run';
     const action = !current ? (fr ? 'Rejouer' : 'Replay') : id === 'first-run' ? (fr ? 'Prendre le volant' : 'Take the wheel') : (fr ? 'Reprendre' : 'Resume');
-    return `<div class="run-cover" style="${artwork(id)}">
-      <small>11e · ${fr ? 'CAMPAGNE LOGI' : 'LOGI CAMPAIGN'} · ${current ? chapters.indexOf(id)+1 : '✓'} / ${chapters.length}</small>
-      <h2>${fr ? 'Jean Pigeokune' : 'Justin Case'}</h2>
-      <p>${current ? story[id][fr ? 3 : 2] : (fr ? 'De recrue à chef de convoi. La relève est prête !' : 'From recruit to convoy lead. The next shift is ready!')}</p>
+    return `<div ${current ? `class="run-cover" style="${artwork(id)}"` : 'class="run-cover promoted"'}>
+      ${current ? '' : squadPhoto(fr)}
+      <div>
+      <small>11e · ${fr ? 'CAMPAGNE LOGI' : 'LOGI CAMPAIGN'} · ${current ? chapters.indexOf(id)+1 : chapters.length} / ${chapters.length}</small>
+      <h2>${!current ? 'Squad Lead' : fr ? 'Jean Pigeokune' : 'Justin Case'}</h2>
+      <p>${current ? story[id][fr ? 3 : 2] : (fr ? 'Tu as formé la relève, Jean Pigeokune. La squad est à tes ordres !' : 'You trained your replacement, Justin Case. The squad is yours to lead!')}</p>
       <a href="${route('learning',id === 'first-run' ? id : 'mission-'+id)}">${action} →</a>
       <div class="campaign-track">${chapters.map((chapter,i) => {
         const name = story[chapter][fr ? 1 : 0];
         const link = route('learning',chapter === 'first-run' ? chapter : 'mission-'+chapter);
         return this.cleared.has(chapter) || chapter === current ? `<a href="${link}" aria-label="${name}" title="${name}">${this.cleared.has(chapter) ? '✓' : i+1}</a>` : `<span title="${name}">${i+1}</span>`;
-      }).join('')}</div></div>`;
+      }).join('')}</div></div></div>`;
   }
 }

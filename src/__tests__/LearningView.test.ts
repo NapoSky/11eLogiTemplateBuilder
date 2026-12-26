@@ -349,3 +349,16 @@ test('bunker delivery requires a full mixed load and accepts different repair pr
   expect(validate([5.5,6.5,2,1])).toBe(false);
   for (let i=0;i<=3;i++) expect(validate([5+i,7-i,2,1])).toBe(true);
 });
+
+test('squad portrait unlocks only after the full campaign and persists in French', () => {
+  const stages = ['first-run', ...path];
+  localStorage.setItem('learning.campaign.v1', JSON.stringify(stages.slice(0,-1)));
+  new LearningView().mount(root);
+  expect(root.querySelector('.squad-photo')).toBeNull();
+  localStorage.setItem('learning.campaign.v1', JSON.stringify(stages));
+  new LearningView().mount(root);
+  expect(root.querySelector('.promoted h2')?.textContent).toBe('Squad Lead');
+  click('button[lang="fr"]');
+  expect(root.querySelector('.squad-photo a[download]')?.getAttribute('href')).toBe('/assets/learning/squad-lead.webp');
+  expect(root.querySelectorAll('.campaign-track a')).toHaveLength(stages.length);
+});

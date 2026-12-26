@@ -1,6 +1,6 @@
 import { mountPractice, path } from './FieldPractice';
 import { missions, mountMission } from './LearningMissions';
-import { Campaign, briefing, chapters as stages } from './LogiCampaign';
+import { Campaign, squadPhoto, briefing, chapters as stages } from './LogiCampaign';
 import { FirstRun } from './FirstRun';
 import english from '../data/learning.en.json';
 import { illustrate } from '../data/learningFigures';
@@ -225,11 +225,12 @@ export class LearningView {
       }
       const destination = next ? 'mission-' + next : next;
       const result = !next
-        ? (fr ? '« Merci, chef Pigeokune. » La recrue démarre. Tu as formé la relève !' : '“Thanks, Chief Case.” The rookie drives off. You trained your replacement!')
+        ? (fr ? '« Merci, chef Pigeokune. » La recrue démarre. Tu es désormais Squad Lead !' : '“Thanks, Chief Case.” The rookie drives off. You’re now Squad Lead!')
         : (fr ? 'Mission réussie' : 'Mission complete');
       finish.innerHTML = passed ? `✓ ${result} · <a href="${route('learning',destination)}">${next ? (fr ? lessons[next].title : guides[next][0]) : (fr ? 'Formations' : 'All guides')} →</a>`
         : practice.dataset.result === 'correct' ? (fr ? 'Il reste la décision à valider.' : 'Confirm your decision to finish.') +
           ` <button class="review-choice">${fr ? 'Revoir la question ↑' : 'Review question ↑'}</button>` : '';
+      if (passed && !next && !this.campaign.current()) finish.insertAdjacentHTML('beforeend', squadPhoto(fr));
       const review = finish.querySelector<HTMLButtonElement>('.review-choice');
       if (review) review.onclick = () => article.querySelector<HTMLButtonElement>('.run-options button')?.focus();
     };
