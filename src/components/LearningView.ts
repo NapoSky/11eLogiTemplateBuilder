@@ -47,6 +47,7 @@ export class LearningView {
   private done = new Set<Guide>();
   private query = '';
   private fr = false;
+  private tableObserver?: ResizeObserver;
   private index = new Map<Guide, string>();
 
   private language() {
@@ -69,13 +70,14 @@ export class LearningView {
     const render = () => {
       root.lang = this.fr ? 'fr' : 'en';
       root.onscroll = null;
+      this.tableObserver?.disconnect();
       root.scrollTop = 0;
       if (current === 'first-run') {
         root.innerHTML = `<div class="learn-wrap run-page"><header><button data-guide="">← ${this.fr ? 'Formations' : 'All guides'}</button>${this.language()}</header><article></article></div>`;
         mission.mount(root.querySelector('article')!, this.fr, () => this.campaign.clear('first-run'));
       } else if (current) this.read(root, this.reference(current), campaignMode ? current : undefined);
       else this.home(root);
-      root.querySelector('h1')?.focus();
+      root.querySelector('h1')?.focus({ preventScroll: true });
     };
     root.onclick = event => {
       const target = (event.target as Element).closest<HTMLElement>('[data-guide],a[href^="#/learning/"],button[lang]');
@@ -103,7 +105,7 @@ export class LearningView {
       <header><div><small>11e RC-FL / LEARNING</small><h1 tabindex="-1">${fr ? 'Formations logistiques' : 'Logistics training'}</h1></div>
       ${this.language()}</header>
       ${this.campaign.home(fr)}
-      <input type="search" aria-label="${fr ? 'Rechercher' : 'Search'}" placeholder="${fr ? 'Rechercher une formation, une ressource, un véhicule…' : 'Find a guide, resource or vehicle…'}">
+      <div class="guide-library"><h2>${fr ? 'Bibliothèque' : 'Field guides'}</h2><input type="search" aria-label="${fr ? 'Rechercher' : 'Search'}" placeholder="${fr ? 'Rechercher une formation, une ressource, un véhicule…' : 'Find a guide, resource or vehicle…'}"></div>
       <div class="learn-results" aria-live="polite"></div></div>`;
     const search = root.querySelector('input')!;
     search.value = this.query;
@@ -114,27 +116,28 @@ export class LearningView {
       const matches = term ? ids.filter(id => {
         if (!this.index.has(id)) {
           const bodies = [true, false].map(fr => {
-            const text = document.createElement('div');
+            const text = document.createElement('template');
             text.innerHTML = (fr ? chapters : english)[id].join(' ');
-            illustrate(text, fr);
-            return text.textContent;
+            const body = text.content.ownerDocument.createElement('article');
+            body.append(text.content);
+            illustrate(body, fr);
+            return body.textContent;
           });
           this.index.set(id, normalize([lessons[id].title, lessons[id].summary, ...bodies, ...guides[id].slice(0, 2)].join(' ')));
         }
         return this.index.get(id)!.includes(term);
       }) : ids;
       const grid = (title: string, group: Guide[]) => `<h2>${title}</h2><div class="learn-grid">${group.map(id => {
-        const [title, summary, scene] = guides[id];
-        return `<a href="${route('learning', id)}" data-guide="${id}" style="--scene:url('/assets/backgrounds/template_${scene}.png')">
-          <img alt="" src="/assets/icons/Textures/UI/${lessons[id].icon}.png"><strong>${fr ? lessons[id].title : title}</strong><span>${fr ? lessons[id].summary : summary}</span>
+        const [title, summary] = guides[id];
+        return `<a href="${route('learning', id)}" data-guide="${id}">
+          <img loading="lazy" width="44" height="44" alt="" src="/assets/icons/Textures/UI/${lessons[id].icon}.png"><strong>${fr ? lessons[id].title : title}</strong><span>${fr ? lessons[id].summary : summary}</span>
           <small>${this.done.has(id) ? (fr ? '✓ Terminé' : '✓ Complete') : (fr ? 'Lire →' : 'Read →')}</small></a>`;
       }).join('')}</div>`;
       root.querySelector('.learn-results')!.innerHTML = term
         ? grid(matches.length ? (fr ? 'Résultats' : 'Results') : (fr ? 'Aucune fiche trouvée' : 'No guides found'), matches)
-        : grid(fr ? 'De la récolte au front' : 'From field to front', ['farm','production','stocks','transport']) +
-          grid(fr ? 'Approfondir la logistique' : 'Inside logistics', ['bases','facilities','macro']) +
-          grid(fr ? 'Préparer une opération' : 'Operations', ['guerre','start','primo']) +
-          grid(fr ? 'Ressources du régiment' : 'Regiment resources', ['regles','outils']);
+        : grid(fr ? 'Premiers pas' : 'Getting started', ['bases','farm','production','transport']) +
+          grid(fr ? 'Gérer le back' : 'Backline logistics', ['stocks','regles','facilities','outils']) +
+          grid(fr ? 'Préparer une opération' : 'Planning an operation', ['macro','guerre','start','primo']);
     };
     search.oninput = render;
     render();
@@ -176,7 +179,7 @@ export class LearningView {
     if (exercise) mountExercise(exercise, fr);
     const toggle = root.querySelector<HTMLButtonElement>('.learn-done')!;
     const update = () => {
-      toggle.textContent = this.done.has(id) ? (fr ? '✓ Fiche terminée' : '✓ Completed') : (fr ? 'Marquer comme terminée' : 'Mark complete');
+      toggle.textContent = this.done.has(id) ? (fr ? '✓ Fiche terminée' : '✓ Completed') : (fr ? 'Marquer comme lue' : 'Mark as read');
       toggle.setAttribute('aria-pressed', String(this.done.has(id)));
     };
     update();
@@ -187,28 +190,73 @@ export class LearningView {
       try { localStorage.setItem(key, JSON.stringify([...this.done])); }
       catch { toggle.textContent += fr ? ' (non enregistré)' : ' (unsaved)'; }
     };
-    const headings = [...article.querySelectorAll<HTMLElement>('h2, h3')];
+    const sections = article.querySelectorAll('h2').length;
+    const headings = [...article.querySelectorAll<HTMLElement>(sections >= 4 ? 'h2' : 'h2, h3')];
     const nav = root.querySelector('nav')!;
-    const buttons = headings.map(heading => {
+    const tables = article.querySelectorAll('table');
+    if (tables.length && typeof ResizeObserver !== 'undefined') {
+      this.tableObserver = new ResizeObserver(entries => {
+        for (const {target} of entries) {
+          const table = target as HTMLTableElement;
+          const wide = table.scrollWidth > table.clientWidth + 1;
+          table.previousElementSibling!.toggleAttribute('hidden', !wide);
+          table.tabIndex = wide ? 0 : -1;
+          const first = table.rows[0]?.cells[0];
+          table.classList.toggle('pin-label', !!first && wide && first.offsetWidth < table.clientWidth * .46);
+        }
+      });
+      tables.forEach(table => {
+        const hint = document.createElement('small');
+        hint.className = 'table-hint';
+        hint.hidden = true;
+        hint.textContent = fr ? '↔ Fais défiler le tableau pour voir la suite' : '↔ Scroll sideways to see all columns';
+        table.before(hint);
+        this.tableObserver!.observe(table);
+      });
+    }
+    const jump = document.createElement('select');
+    jump.setAttribute('aria-label',nav.getAttribute('aria-label')!);
+    jump.add(new Option(fr ? 'Sommaire · Aller à une section' : 'Contents · Jump to section', ''));
+    nav.append(jump);
+    const buttons = headings.map((heading,i) => {
+      jump.add(new Option(heading.textContent ?? '', String(i)));
+      heading.tabIndex = -1;
       const button = document.createElement('button');
       button.textContent = heading.textContent;
-      button.onclick = () => heading.scrollIntoView({ block: 'start' });
+      button.onclick = () => {
+        heading.focus({preventScroll:true});
+        heading.scrollIntoView({block:'start'});
+      };
       button.className = heading.localName;
       nav.append(button);
       return button;
     });
-    buttons[0]?.setAttribute("aria-current", "location");
-    let active = 0;
+    jump.onchange = () => {
+      if (jump.selectedIndex === 0) root.scrollTop = 0;
+      else buttons[jump.selectedIndex-1]?.click();
+    };
+    const term = normalize(this.query.trim());
+    if (term && !normalize(fr ? lessons[id].title : title).includes(term)) {
+      const match = [...article.querySelectorAll<HTMLElement>('h2,h3,h4,p,td,th,li,figcaption')]
+        .find(node => normalize(node.textContent ?? '').includes(term));
+      if (match) {
+        match.classList.add('guide-match');
+        match.scrollIntoView?.({block:'center'});
+      }
+    }
+    let active = -1;
     root.onscroll = () => {
-      const threshold = root.getBoundingClientRect().top + 64;
-      let next = 0;
+      const threshold = root.getBoundingClientRect().top + 74;
+      let next = -1;
       while (next + 1 < headings.length && headings[next + 1].getBoundingClientRect().top <= threshold) next++;
       if (active === next) return;
       buttons[active]?.removeAttribute('aria-current');
       active = next;
+      jump.selectedIndex = next+1;
       const button = buttons[next];
       if (!button) return;
       button.setAttribute('aria-current', 'location');
+      if (!button.offsetWidth) return;
       const rect = button.getBoundingClientRect();
       const bounds = nav.getBoundingClientRect();
       if (rect.bottom > bounds.bottom || rect.top < bounds.top) nav.scrollTop += rect.top - bounds.top - 32;
