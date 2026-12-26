@@ -1,3 +1,4 @@
+import { bindDrag } from './PracticeDrag';
 import { image } from '../data/learningFigures';
 import { route } from '../services/routes';
 import { squadPhoto, type Operation } from './LogiCampaign';
@@ -23,9 +24,9 @@ export function mountOperation(host: HTMLElement, id: Operation, fr: boolean, dr
           'Le relevé de 17 h 30 est une photo du dépôt. Les objectifs indiquent la réserve à conserver après les prochains retraits. Les arrivages sont confirmés. Compte en caisses.')
       : t('Op lead · Hold the bridge first. Meet all four minimums, then fill the truck with any of these requested supplies. Leave at least 2 shirts and 1 Bmats crate for the ridge. Its driver arrives at 18:45.',
           'Lead op · Priorité au pont. Couvre les quatre minimums, puis complète le camion avec les fournitures de ton choix dans cette liste. Garde au moins 2 caisses de shirts et 1 de Bmats pour la crête. Son chauffeur arrive à 18 h 45.');
-    return `<h2>${back ? t('Production checklist','Todolist de production') : t('Bridge · First run','Pont · Première rotation')}</h2>
-      <p>${brief}</p>${back ? intel() : ''}<div class="op-lines">${lines.map(([icon,name,target,stock,incoming,min],i) =>
-        `<section>${image(icon)}<strong>${name}</strong>
+    return `<h3>${back ? t('Production checklist','Todolist de production') : t('Bridge · First run','Pont · Première rotation')}</h3>
+      <p>${brief}</p>${back ? intel() : `<p class="run-hint">${t('Drag crates to the truck or click to load. Click a loaded crate to remove it.', 'Glisse les caisses vers le camion ou clique pour charger. Clique sur une caisse chargée pour la retirer.')}</p>`}<div class="op-lines">${lines.map(([icon,name,target,stock,incoming,min],i) =>
+        `<section>${back ? image(icon)+'<strong>'+name+'</strong>' : `<button class="op-crate" data-drag data-add="${i}">${image(icon)}${name}</button>`}
         <span>${back ? t('Target','Objectif')+' '+target+' · '+'Import'+' '+stock+' · '+t('Inbound','En route')+' '+incoming
           : t('Released','Alloué')+' '+target+' · '+t('Minimum','Minimum')+' '+min}</span>
         <label>${back ? t('New job','À lancer') : t('Load','Charger')}
@@ -33,7 +34,7 @@ export function mountOperation(host: HTMLElement, id: Operation, fr: boolean, dr
           <output>${value(i)}</output>
           <button data-row="${i}" data-step="1" aria-label="+ 1 ${name}">+</button>
         </label><small></small></section>`).join('')}</div>
-      <p class="op-count" aria-live="polite"></p>${back ? assignments() : ''}`;
+      <p class="op-count" aria-live="polite"></p>${back ? assignments() : '<div class="op-truck" data-slot="0"></div>'}`;
   }
 
   function intel() {
@@ -41,8 +42,7 @@ export function mountOperation(host: HTMLElement, id: Operation, fr: boolean, dr
       <p><b>17:55 · ${t('West','Ouest')}</b> ${t('Physical count after a pickup: 3 shirts left. Other lines match the import.', 'Comptage après un retrait au dépôt Ouest. Il reste 3 caisses de shirts. Les autres lignes sont à jour.')}</p>
       <p><b>17:58 · Front</b> ${t('Two previous rotations each took 2–3 shirts and 1–2 ammo crates. Expect the same before 18:30. No other withdrawals planned.', 'Sur chacune des deux rotations précédentes, le front a pris 2 à 3 caisses de shirts et 1 à 2 de munitions. Même rythme prévu avant 18 h 30. Aucun autre retrait annoncé.')}</p>
       <p><b>18:00 · Tech</b> ${t('40 mm tanks may unlock at 18:20. A crew is waiting, but the timing is unconfirmed. Keep the 7.62 mm line supplied.', 'Les chars de 40 mm pourraient être débloqués à 18 h 20. Un équipage attend, horaire non confirmé. Le besoin en 7,62 mm reste entier.')}</p>
-    </div>` + choice(8,t('Which stock do you plan from?', 'Sur quel stock bases-tu ton plan ?'),
-      [t('Import minus the next rotation','Import moins la prochaine rotation'),t('Latest count plus confirmed arrivals, less upcoming withdrawals','Dernier comptage plus arrivages confirmés, moins les retraits à venir'),t('Latest count minus the earlier pickup again','Dernier comptage moins le retrait de 17 h 55')]) +
+    </div>` +
       choice(9,t('What do you do about the tanks?', 'Que prévois-tu pour les chars ?'),
       [t('Check 40 mm stocks and crew plans, earmark spare inputs and recheck tech at 18:20 before committing.', 'Vérifier le stock de 40 mm et le besoin de l’équipage, réserver les matériaux disponibles et refaire le point tech à 18 h 20 avant de lancer.'),
        t('Replace the next 7.62 mm order with 40 mm now.', 'Remplacer la prochaine commande de 7,62 mm par du 40 mm dès maintenant.'),
@@ -66,11 +66,6 @@ export function mountOperation(host: HTMLElement, id: Operation, fr: boolean, dr
   }
 
   const radio = [
-    [t('18:32 · Pull over at the depot. What do you tell the op lead?', '18 h 32 · Tu es à l’abri au dépôt. Que transmets-tu au lead op ?'),
-     [t('Bridge at 18:40. Requesting escort on the direct road.','Pont à 18 h 40. Je demande une escorte sur la route directe.'),
-      t('15 crates held at West. Direct road unsafe. South route takes 14 min, ETA 18:46. Can the bridge hold?', '15 caisses en attente à l’Ouest. Route directe menacée. Détour sud en 14 min, arrivée à 18 h 46. Le pont peut tenir ?'),
-      t('Diverting to the ridge. Bridge delivery postponed.', 'Je pars pour la crête. Livraison du pont reportée.')], 2,
-     t('No escort is confirmed. Report the risk and a realistic ETA before changing the priority.', 'Aucune escorte confirmée. Signale la menace et donne un délai réaliste avant de changer la priorité.')],
     [t('18:32 · Op lead confirms the bridge stays first. Shirts run out at 18:41. A local driver can cover 10 min from 18:37. South is clear.','18 h 32 · Le lead op maintient la priorité au pont. Rupture de shirts à 18 h 41. Un chauffeur local peut couvrir 10 min dès 18 h 37. Le sud est sûr.'),
      [t('Confirm the local relay and take the southern route now.', 'Confirmer le relais local et partir par le sud immédiatement.'),
       t('Send the relay to the ridge and take the southern route.', 'Envoyer le relais à la crête et prendre le sud.'),
@@ -85,8 +80,8 @@ export function mountOperation(host: HTMLElement, id: Operation, fr: boolean, dr
 
   function render() {
     host.innerHTML = (id === 'reroute' ? radio.slice(0,value(7)+1).map(([title,options],i) =>
-      i < value(7) ? `<p>✓ ${options[value(i)-1]}</p>` : choice(i,title,[...options])).join('') : board()) +
-      `<div role="status" class="mission-error"></div><button class="op-submit">${id === 'reroute' ? t('Transmit','Transmettre') : back ? t('Validate checklist','Valider la todolist') : t('Seal truck','Valider le chargement')}</button>`;
+      i < value(7) ? `<p>✓ ${options[value(i+1)-1]}</p>` : choice(i+1,title,[...options])).join('') : board()) +
+      `<div role="status" class="mission-error"></div><div class="practice-controls"><button class="op-submit check-plan">${id === 'reroute' ? t('Transmit','Transmettre') : back ? t('Validate checklist','Valider la todolist') : t('Seal truck','Valider le chargement')}</button><button class="op-reset">${t('Reset','Réinitialiser')}</button></div>`;
     if (id !== 'reroute') update();
   }
 
@@ -96,24 +91,28 @@ export function mountOperation(host: HTMLElement, id: Operation, fr: boolean, dr
       row.querySelector('output')!.textContent = String(value(i));
       const gap = min-value(i);
       row.querySelector('small')!.textContent = back
-        ? t('Before withdrawals · ','Avant retraits · ') + ((i === 0 ? [stock,stock,3,1][value(8)] : stock)+incoming+value(i))
+        ? t('Before withdrawals · ','Avant retraits · ') + ((i === 0 ? 3 : stock)+incoming+value(i))
         : t('Left at depot ','Reste au dépôt ') + (target-value(i)) + (gap > 0 ? t(' · Missing ',' · Manque ') + gap : ' ✓');
       row.querySelector<HTMLButtonElement>('[data-step="-1"]')!.disabled = !value(i);
       row.querySelector<HTMLButtonElement>('[data-step="1"]')!.disabled = value(i) >= target || (!back && total() >= 15);
     });
+    if (!back) {
+      host.querySelector('.op-truck')!.innerHTML = lines.map(([icon,name],i) =>
+        `<button data-remove="${i}" aria-label="− 1 ${name}">${image(icon)}</button>`.repeat(value(i))).join('') +
+        '<span></span>'.repeat(15-total());
+    }
     host.querySelector('.op-count')!.textContent = back ? t('Factory','Usine') + ' · ' + (total()-value(1)) + ' / 7   ·   Bmats · ' + value(1) + ' / 4' : t('Truck · ','Camion · ') + total() + ' / 15';
   }
 
   function validate() {
     if (id === 'reroute') {
       const i = value(7);
-      if (!value(i)) return t('Select a message.', 'Choisis un message.');
-      if (value(i) !== radio[i][2]) return radio[i][3];
+      if (!value(i+1)) return t('Select a message.', 'Choisis un message.');
+      if (value(i+1) !== radio[i][2]) return radio[i][3];
       draft[7] = i+1;
       return '';
     }
     if (back) {
-      if (value(8)!==2) return t('The 17:55 count already includes the pickup. Count the incoming crates just once.', 'Le comptage de 17 h 55 tient déjà compte du retrait. Ajoute les arrivages une seule fois.');
       if (value(9)!==1) return t('Prepare for the unlock without betting the current supply on an estimated time.', 'Prépare le déblocage sans sacrifier le ravitaillement actuel pour une date incertaine.');
       if (value(0)<5 || value(3)<1) return t('Simulate one more pickup of 2 shirts and 1 ammo crate. Does the reserve still hold?', 'Simule encore un retrait de 2 caisses de shirts et 1 de munitions. La réserve tient-elle encore ?');
       if (value(1)!==4 || value(2)!==0) return t('Check confirmed rifles in transit and the separate Bmats target.', 'Revérifie les fusils déjà en route et l’objectif de Bmats.');
@@ -129,16 +128,31 @@ export function mountOperation(host: HTMLElement, id: Operation, fr: boolean, dr
     return '';
   }
 
+  if (id === 'orders') bindDrag(host, source => source.click());
   host.onclick = e => {
     const button = (e.target as Element).closest('button');
     if (!button || button.disabled) return;
-    const {row,step,pick} = button.dataset;
+    const {row,step,pick,add,remove} = button.dataset;
+    if (add !== undefined || remove !== undefined) {
+      host.querySelector<HTMLButtonElement>(`[data-row="${add ?? remove}"][data-step="${add !== undefined ? 1 : -1}"]`)?.click();
+      return;
+    }
     const status = host.querySelector<HTMLElement>('[role=status]')!;
     status.textContent = '';
     if (row !== undefined) {
       draft[+row] = pick ? +pick : value(+row) + Number(step);
       if (pick) button.parentElement!.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed',String(b===button)));
       if (id !== 'reroute') update();
+      return;
+    }
+    if (button.classList.contains('op-reset')) {
+      draft.length = 0;
+      render();
+      return;
+    }
+    if (host.dataset.ready !== 'true') {
+      status.textContent = t('Confirm your decision first.', 'Valide d’abord ta décision.');
+      host.closest('.guide-mission')?.querySelector<HTMLButtonElement>('.run-options button')?.focus();
       return;
     }
     const error = validate();
@@ -148,10 +162,11 @@ export function mountOperation(host: HTMLElement, id: Operation, fr: boolean, dr
       host.querySelector('button')?.focus();
       return;
     }
+    host.dataset.result = 'correct';
     clear();
     host.onclick = null;
     host.querySelectorAll('button').forEach(b => b.disabled = true);
-    button.remove();
+    button.parentElement!.remove();
     status.className = 'practice-finish';
     const result = back ? t('18:30 · Sam arrived. The front took 2 shirts and 1 ammo crate. Reserve secured. Check consumption again before the next batch.', '18 h 30 · Sam a livré. Le front a pris 2 caisses de shirts et 1 de munitions. Réserve assurée. Revérifie la consommation avant la prochaine série.')
       : id === 'orders' ? t('Truck full. Ridge reserve protected.', 'Camion plein. Réserve de la crête préservée.')
@@ -162,7 +177,7 @@ export function mountOperation(host: HTMLElement, id: Operation, fr: boolean, dr
     const debrief = back ? `<p>${t(
       `West now holds ${8+shirts} shirts and ${4+ammo} ammo crates. ${shirts+ammo ? 'Keep the extra crate in reserve.' : 'You used the low estimate. A heavier pickup would have left a shortfall in both lines.'} Only the planned reserve is released for the next run.`,
       `Le dépôt Ouest compte maintenant ${8+shirts} caisses de shirts et ${4+ammo} de munitions. ${shirts+ammo ? 'Garde la caisse supplémentaire en sécurité au dépôt.' : 'Tu as visé bas. Une rotation plus gourmande aurait entamé les deux réserves.'} Seul le lot prévu est libéré pour la suite.`)}</p>` : '';
-    status.innerHTML = `✓ ${result}${debrief} <a href="${route('learning',next)}">${next ? t('Next mission','Mission suivante') : t('Campaign','Campagne')} →</a>${next ? '' : squadPhoto(fr)}`;
+    status.innerHTML = `✓ ${result}${debrief} <a href="${route('learning',next)}">${back ? t('One truck, two calls','Un camion, deux demandes') : next ? t('The road is cut','La route est coupée') : t('Campaign','Campagne')} →</a>${next ? '' : squadPhoto(fr)}`;
     status.scrollIntoView?.({block:'nearest'});
   };
   if (id === 'reroute' && value(7) === radio.length) draft.length = 0;

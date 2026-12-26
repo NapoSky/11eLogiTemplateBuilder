@@ -376,7 +376,7 @@ test('existing graduates reconcile the import, forecast usage and handle the op 
     for (let j=0;j<n;j++) click(`[data-row="${i}"][data-step="1"]`);
   };
   const submit = () => click('.op-submit');
-  pick(8,2); pick(9,1); pick(4,2); pick(5,1); pick(6,3); pick(10,2);
+  click('.run-options button:nth-child(2)'); pick(9,1); pick(4,2); pick(5,1); pick(6,3); pick(10,2);
   add(0,3); add(1,4); submit();
   expect(root.querySelector('.mission-error')!.textContent).toContain('pickup');
   add(0,3); add(3,2); submit();
@@ -384,6 +384,7 @@ test('existing graduates reconcile the import, forecast usage and handle the op 
   click('[data-row="3"][data-step="-1"]');
   submit();
   click('.practice-finish a');
+  click('.run-options button:first-child');
   add(0,7); add(1,5); add(2,2); add(3,1); submit();
   expect(root.querySelector('.mission-error')!.textContent).toContain('ridge');
   click('[data-row="0"][data-step="-1"]');
@@ -391,9 +392,9 @@ test('existing graduates reconcile the import, forecast usage and handle the op 
   expect(root.querySelector('.mission-error')!.textContent).toContain('15');
   add(3,1); submit();
   click('.practice-finish a');
-  pick(0,1); submit();
-  expect(root.querySelector('.mission-error')!.textContent).toContain('escort');
-  pick(0,2); submit();
+  click('.run-options button:first-child');
+  expect(root.querySelector('.guide-mission > [role=status]')!.textContent).toContain('escort');
+  click('.run-options button:nth-child(2)');
   click('button[lang="fr"]');
   pick(1,1); submit();
   expect(root.querySelector('.squad-photo')).toBeNull();
@@ -405,7 +406,8 @@ test('existing graduates reconcile the import, forecast usage and handle the op 
 test('backline accepts an ammo buffer but rejects double booking reserved 40 mm', () => {
   localStorage.setItem('learning.campaign.v1', JSON.stringify(['first-run', ...path]));
   new LearningView().mount(root,'mission-backline');
-  for (const [i,k] of [[8,2],[9,1],[4,2],[5,1],[6,3],[10,1]]) {
+  click('.run-options button:nth-child(2)');
+  for (const [i,k] of [[9,1],[4,2],[5,1],[6,3],[10,1]]) {
     click(`[data-row="${i}"][data-pick="${k}"]`);
   }
   [5,4,0,2].forEach((amount,i) => {
@@ -416,4 +418,18 @@ test('backline accepts an ammo buffer but rejects double booking reserved 40 mm'
   click('[data-row="10"][data-pick="2"]');
   click('.op-submit');
   expect(root.querySelector('.practice-finish')!.textContent).toContain('8 shirts and 5 ammo');
+});
+
+test.each(['backline','orders','reroute'])('%s uses the campaign decision and exercise layout', id => {
+  localStorage.setItem('learning.campaign.v1', JSON.stringify(chapters.slice(0,-1)));
+  new LearningView().mount(root,'mission-'+id);
+  expect(root.querySelectorAll('.campaign-reader .guide-mission > .step-tag')).toHaveLength(2);
+  expect(root.querySelector('.field-practice .practice-controls .check-plan')).toBeTruthy();
+  click('.run-options button:first-child');
+  click('.field-help');
+  expect(root.querySelector('.guide-mission')).toBeNull();
+  click('.field-help');
+  expect(location.hash).toBe('#/learning/mission-'+id);
+  click('button[lang="fr"]');
+  expect(root.querySelector('.run-options button:first-child')?.getAttribute('aria-pressed')).toBe('true');
 });

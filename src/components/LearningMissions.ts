@@ -1,8 +1,26 @@
 import type { Guide } from '../data/fieldGuides';
 
+import type { Operation } from './LogiCampaign';
+
+export type MissionId = Guide | Operation;
 type Pair = [string, string];
 type Mission = { question: Pair; options: Pair[]; correct: number; why: Pair };
-export const missions: Record<Guide, Mission> = {
+export const missions: Record<MissionId, Mission> = {
+  backline: {
+    question: ['The import lists 5 crates of shirts. A later count finds 3 after a pickup. Two more are on the way. What should drive your production plan?', 'Le relevé indique 5 caisses de shirts. Après un retrait, le dépôt en compte 3. Deux autres arrivent. Sur quoi bases-tu la production ?'],
+    options: [['Use the import and add inbound crates','Partir du relevé et ajouter les arrivages'],['Use the latest count, add confirmed arrivals and anticipate withdrawals','Partir du comptage, ajouter les arrivages confirmés et anticiper les retraits'],['Deduct the earlier pickup from the latest count','Déduire le retrait passé du dernier comptage']],
+    correct: 1, why: ['The count already includes the pickup. You expect 5 crates before the next withdrawal.', 'Le comptage tient déjà compte du retrait. Tu prévois 5 caisses avant le prochain retrait.'],
+  },
+  orders: {
+    question: ['The op lead prioritises the bridge. The ridge driver arrives in 15 minutes. How do you handle both calls?', 'Le lead op donne la priorité au pont. Le chauffeur de la crête arrive dans 15 minutes. Comment traites-tu les deux demandes ?'],
+    options: [['Serve the bridge and set aside the ridge allocation','Servir le pont et réserver la part de la crête'],['Split the truck equally between both fronts','Partager le camion à parts égales'],['Send everything to the bridge and refill later','Tout affecter au pont et refaire le stock ensuite']],
+    correct: 0, why: ['Meet the bridge minimums first. Protect the next run before filling spare slots.', 'Couvre les minimums du pont. Préserve la rotation suivante avant de compléter le camion.'],
+  },
+  reroute: {
+    question: ['At 18:32 you are safe at the depot. The southern detour takes 14 minutes. What do you tell the op lead?', 'À 18 h 32, tu es à l’abri au dépôt. Le détour sud prend 14 minutes. Que transmets-tu au lead op ?'],
+    options: [['Bridge at 18:40. Requesting escort on the direct road.','Pont à 18 h 40. Je demande une escorte sur la route directe.'],['15 crates at West. Direct road unsafe. ETA 18:46 via south. Can the bridge hold?', '15 caisses à l’Ouest. Route directe menacée. Arrivée par le sud à 18 h 46. Le pont peut tenir ?'],['Diverting to the ridge. Bridge delivery postponed.', 'Je pars pour la crête. Livraison du pont reportée.']],
+    correct: 1, why: ['No escort is confirmed. Report the risk and a realistic ETA before changing the priority.', 'Aucune escorte confirmée. Signale la menace et donne un délai réaliste avant de changer la priorité.'],
+  },
   bases: {
     question: ['The front needs shirts and the depot is empty. Where do you turn Bmats into shirts?', 'Le front demande des shirts et le dépôt est vide. Où transformer les Bmats en shirts ?'],
     options: [['Refinery','Raffinerie'],['Factory','Usine']],
@@ -89,7 +107,7 @@ export function bindChoices(group: Element, fr: boolean, correct: number, feedba
   if (saved !== undefined) select(saved);
 }
 
-export function mountMission(article: HTMLElement, id: Guide, fr: boolean, choices: Map<Guide, number>, onChange: () => void) {
+export function mountMission(article: HTMLElement, id: MissionId, fr: boolean, choices: Map<MissionId, number>, onChange: () => void) {
   const mission = missions[id];
 
   const lang = fr ? 1 : 0;

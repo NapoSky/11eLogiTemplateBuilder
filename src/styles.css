@@ -908,7 +908,7 @@ button.template-load-choice:hover { border-color: #80b4ff; background: #263d59; 
   .run-truck { flex-wrap:wrap; }
 }
 
-.guide-mission { margin:22px 0; padding:clamp(14px,2vw,26px); background:#142335; border-left:4px solid #ffd18b; border-radius:8px; }
+.run-page .guide-mission { margin:22px 0; padding:clamp(14px,2vw,26px); background:#142335; border-left:4px solid #ffd18b; border-radius:8px; }
 .learning .guide-mission h3 { margin:0; font-size:19px; line-height:1.4; }
 .learning p.run-hint { color:#ffd18b; font-size:15px; margin:6px 0 12px; }
 .learning .run-options button { cursor:pointer; border-color:#5986af; background:#1b334d; color:#edf5ff; line-height:1.4; }
@@ -1121,14 +1121,14 @@ button.template-load-choice:hover { border-color: #80b4ff; background: #263d59; 
   .run-cover.promoted { background:linear-gradient(0deg,#0b1726 55%,transparent 93%),var(--art) top center / 100% auto no-repeat,#0b1726; }
 }
 
-.logi-op { max-width:1100px; margin:32px auto; line-height:1.55; }
+.logi-op { line-height:1.55; }
 .logi-op .op-intel,.logi-op .op-lines { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,235px),1fr)); gap:14px; margin:22px 0; }
 .logi-op .op-intel p,.logi-op section { margin:0; background:#162638; padding:18px; border-radius:12px; }
 .logi-op .op-intel b,.logi-op section span,.logi-op section small { display:block; margin:6px 0; color:#acd5ff; }
 .logi-op section img { width:46px; vertical-align:middle; margin-right:12px; }
 .logi-op fieldset { border:0; padding:0; margin:24px 0; min-width:0; display:flex; flex-wrap:wrap; gap:12px; }
 .logi-op legend { font-weight:700; margin-bottom:12px; }
-.logi-op button { background:#1b3047; color:#f1f6fc; padding:12px 16px; border:1px solid #587798; border-radius:9px; font:inherit; cursor:pointer; text-align:left; }
+.logi-op :is(fieldset, label) button,.logi-op .op-crate { background:#1b3047; color:#f1f6fc; padding:12px 16px; border:1px solid #587798; border-radius:9px; font:inherit; cursor:pointer; text-align:left; }
 .logi-op fieldset button { flex:1 1 210px; }
 .logi-op button:enabled:hover { border-color:#ffd18b; }
 .logi-op button[aria-pressed=true],.logi-op .op-submit { background:#ffd18b; color:#102337; font-weight:700; }
@@ -1136,4 +1136,12 @@ button.template-load-choice:hover { border-color: #80b4ff; background: #263d59; 
 .logi-op label button { padding:8px 14px; }
 .logi-op label button:disabled { opacity:.45; cursor:default; }
 .logi-op .op-count { font-weight:700; color:#ffd18b; }
-.logi-op .op-submit { margin-top:16px; }
+.logi-op .practice-controls { margin-top:16px; }
+
+.logi-op .op-truck { display:grid; grid-template-columns:repeat(15,1fr); gap:5px; }
+.op-truck > * { min-width:0; aspect-ratio:1; border-radius:6px; border:1px dashed #5986af; background:#0b1726; padding:2px; }
+.op-truck button img { width:100%; height:100%; object-fit:contain; }
+.logi-op .op-crate { width:100%; padding:6px; }
+@media(max-width:850px) {
+  .logi-op .op-truck { grid-template-columns:repeat(5,1fr); }
+}
