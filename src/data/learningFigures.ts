@@ -3,7 +3,7 @@ const icons = {
   sledge: ['SledgeHammerItemIcon', 'Sledgehammer', 'Masse'],
   harvester: ['VehicleIcons/Harvester', 'Harvester', 'Moissonneuse'],
   truck: ['VehicleIcons/TruckVehicleIcon', 'Truck', 'Camion'],
-  flatbed: ['VehicleIcons/FlatbedTruckVehicleIcon', 'Flatbed', 'Plateau'],
+  flatbed: ['VehicleIcons/FlatbedTruckVehicleIcon', 'Flatbed', 'Flatbed'],
   train: ['VehicleIcons/TrainEngineVehicleIcon', 'Train', 'Train'],
   ship: ['VehicleIcons/Freighter02ItemIcon', 'Freighter', 'Cargo'],
   radio: ['RadioItemIcon', 'Radio', 'Radio'],

@@ -50,7 +50,7 @@ export const missions: Record<Guide, Mission> = {
   },
   transport: {
     question: ['The bunker needs 12 crates. There is no crane on site. What do you drive?', 'Le bunker attend 12 caisses. Aucune grue sur place. Quel véhicule prends-tu ?'],
-    options: [['Flatbed with a container','Plateau avec conteneur'],['Dunne Transport','Dunne Transport']],
+    options: [['Flatbed with a container','Flatbed avec conteneur'],['Dunne Transport','Dunne Transport']],
     correct: 1, why: ['All 12 crates fit in the 15-slot truck. You can deliver directly without lifting a container.', 'Les 12 caisses tiennent dans les 15 emplacements du camion. Tu peux livrer directement sans soulever de conteneur.'],
   },
   start: {

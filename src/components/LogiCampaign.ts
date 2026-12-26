@@ -23,7 +23,7 @@ const story: Record<Chapter, Story> = {
     'Au dépôt, Jean mélange deux piles. Le responsable veut mettre la part de la squad à l’abri avant la relève.'],
   transport: ['Room for one more stop','Un arrêt de plus',
     'The bunker calls again. Justin can take the flatbed or the truck. A driver along the route also needs a pickup.',
-    'Le bunker rappelle. Jean hésite entre le plateau et le camion. En chemin, un chauffeur l’attend avec un complément de livraison.'],
+    'Le bunker rappelle. Jean hésite entre le Flatbed et le Dunne Transport. En chemin, un chauffeur l’attend avec un complément de livraison.'],
   facilities: ['Rejected at the gate','Refus au déchargement',
     'The factory crew lends Justin a shipment. At the bunker, nothing unloads. “I swear the crates looked normal in the dark.”',
     'L’équipe de la facility confie une cargaison à Jean. Au bunker, rien ne se décharge. « Je te jure, dans le noir elles avaient l’air normales. »'],
