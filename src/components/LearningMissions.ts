@@ -7,9 +7,9 @@ type Pair = [string, string];
 type Mission = { question: Pair; options: Pair[]; correct: number; why: Pair };
 export const missions: Record<MissionId, Mission> = {
   backline: {
-    question: ['The import lists 5 crates of shirts. A later count finds 3 after a pickup. Two more are on the way. What should drive your production plan?', 'Le relevé indique 5 caisses de shirts. Après un retrait, le dépôt en compte 3. Deux autres arrivent. Sur quoi bases-tu la production ?'],
+    question: ['The import lists 90 crates of shirts. A later count finds 70 after a pickup. Another 20 are on the way. What should drive your production plan?', 'Le relevé indique 90 caisses de shirts. Après un retrait, le dépôt en compte 70. 20 autres arrivent. Sur quoi bases-tu la production ?'],
     options: [['Use the import and add inbound crates','Partir du relevé et ajouter les arrivages'],['Use the latest count, add confirmed arrivals and anticipate withdrawals','Partir du comptage, ajouter les arrivages confirmés et anticiper les retraits'],['Deduct the earlier pickup from the latest count','Déduire le retrait passé du dernier comptage']],
-    correct: 1, why: ['The count already includes the pickup. You expect 5 crates before the next withdrawal.', 'Le comptage tient déjà compte du retrait. Tu prévois 5 caisses avant le prochain retrait.'],
+    correct: 1, why: ['The count already includes the pickup. You expect 90 crates before the next withdrawal.', 'Le comptage tient déjà compte du retrait. Tu prévois 90 caisses avant le prochain retrait.'],
   },
   orders: {
     question: ['The op lead prioritises the bridge. The ridge driver arrives in 15 minutes. How do you handle both calls?', 'Le lead op donne la priorité au pont. Le chauffeur de la crête arrive dans 15 minutes. Comment traites-tu les deux demandes ?'],

@@ -380,6 +380,8 @@ test('existing graduates reconcile the import, forecast usage and handle the op 
   add(0,3); add(1,4); submit();
   expect(root.querySelector('.mission-error')!.textContent).toContain('pickup');
   add(0,3); add(3,2); submit();
+  expect(root.querySelector('.op-lines output')!.textContent).toBe('60');
+  expect(root.querySelector('.op-lines small')!.textContent).toContain('120–130');
   expect(root.querySelector('.mission-error')!.textContent).toContain('Sam');
   click('[data-row="3"][data-step="-1"]');
   submit();
@@ -417,7 +419,7 @@ test('backline accepts an ammo buffer but rejects double booking reserved 40 mm'
   expect(root.querySelector('.mission-error')!.textContent).toContain('owner');
   click('[data-row="10"][data-pick="2"]');
   click('.op-submit');
-  expect(root.querySelector('.practice-finish')!.textContent).toContain('8 shirts and 5 ammo');
+  expect(root.querySelector('.practice-finish')!.textContent).toContain('120 shirts and 110 ammo');
 });
 
 test.each(['backline','orders','reroute'])('%s uses the campaign decision and exercise layout', id => {
