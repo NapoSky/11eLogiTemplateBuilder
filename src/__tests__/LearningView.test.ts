@@ -75,7 +75,7 @@ test('both languages show full guides with matching sections and local illustrat
         expect(scene?.getAttribute('src')).toBe(`/assets/learning/${id}.webp`);
         expect(scene?.getAttribute('alt')).toBeTruthy();
       }
-      for (const img of article.querySelectorAll('img:not(.learn-scene img)')) expect(img.getAttribute('src')).toMatch(/^\/assets\/icons\//);
+      for (const img of article.querySelectorAll('img:not(.learn-scene img, .reserve-limits img)')) expect(img.getAttribute('src')).toMatch(/^\/assets\/icons\//);
       return ['h2', 'h3', 'li', 'td', 'th', 'table', 'a'].map(tag => article.querySelectorAll(tag).length);
     };
     const en = structure();
@@ -273,4 +273,21 @@ test('incorrect selections and live errors clear when corrected', () => {
   expect(root.querySelector('.refinery-report .mission-error')).toBeTruthy();
   click('.remove-lot');
   expect(root.querySelector('.mission-error')).toBeNull();
+});
+
+test('guide procedures keep steps together and separate stockpile roles and limits', () => {
+  for (const lang of ['fr','en']) {
+    let count = 0;
+    for (const id of ['facilities','transport','production','macro','stocks']) {
+      new LearningView().mount(root,id);
+      click('button[lang="'+lang+'"]');
+      const lists = root.querySelectorAll('ol.guide-procedure');
+      count += lists.length;
+      for (const list of lists) expect(list.children.length).toBeGreaterThanOrEqual(3);
+    }
+    expect(count).toBe(16);
+    expect(root.querySelectorAll('.reserve-layout li')).toHaveLength(3);
+    expect([...root.querySelectorAll('.reserve-limits dd')].map(e => e.textContent)).toEqual(['3','5']);
+    expect(root.querySelector('.reserve-limits img')?.getAttribute('src')).toBe('/assets/learning/stocks.webp');
+  }
 });

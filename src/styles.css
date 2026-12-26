@@ -1024,3 +1024,20 @@ button.template-load-choice:hover { border-color: #80b4ff; background: #263d59; 
 .dispatch-board button[aria-invalid=true]::before { content:'✕ '; }
 .learning .needs-fix + output,.learning .needs-fix b { color:var(--mission-error); }
 .learning progress:has(+ .mission-error) { accent-color:var(--mission-error); }
+
+.learn-reader ol.guide-procedure { padding:0; list-style:none; counter-reset:step; margin:16px 0; }
+.guide-procedure > li { position:relative; padding:2px 0 20px 48px; line-height:1.55; max-width:85ch; counter-increment:step; }
+.guide-procedure > li:last-child { padding-bottom:0; }
+.guide-procedure > li::before { content:counter(step); position:absolute; left:0; top:0; display:grid; place-items:center; width:32px; height:32px; border-radius:50%; background:#213c58; color:#b9ddff; font-weight:700; font-variant-numeric:tabular-nums; }
+.guide-procedure > li:not(:last-child)::after { content:''; position:absolute; left:15px; top:36px; bottom:4px; border-left:2px solid #28435f; }
+.guide-procedure li > div { color:#c8d7e8; margin-top:4px; }
+.learn-reader article :is(code,kbd) { display:inline; font-size:.91em; color:#ffda99; background:#292720; padding:2px 5px; border-radius:4px; }
+.learn-reader article kbd { border:1px solid #827253; border-bottom-width:3px; padding-inline:8px; }
+.reserve-layout { display:grid; grid-template-columns:minmax(0,1.8fr) minmax(270px,1fr); align-items:start; gap:clamp(20px,3vw,54px); margin:22px 0 28px; }
+.learn-reader .reserve-layout h3 { margin-top:0; }
+.reserve-limits { border-radius:12px; overflow:hidden; background:#172639; padding:0 18px 16px; line-height:1.5; }
+.reserve-limits img { width:calc(100% + 36px); max-width:none; height:130px; object-fit:cover; margin:0 -18px 16px; }
+.reserve-limits dl > div { display:flex; flex-direction:row-reverse; justify-content:flex-end; align-items:center; gap:14px; margin:12px 0; }
+.reserve-limits dd { font-size:30px; font-weight:700; color:#a5d2ff; }
+.learn-reader .reserve-limits p { border-top:1px solid #39536e; margin:0; padding-top:12px; font-size:14px; color:#c8d7e8; }
+@media(max-width:1050px) { .reserve-layout { grid-template-columns:1fr; } }
