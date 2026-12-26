@@ -46,11 +46,16 @@ const story: Record<Chapter, Story> = {
     'A new recruit asks Justin what to load. He nearly says “a bit of everything”. Give the rookie a real order using the depot report.',
     'Une recrue demande à Jean quoi charger. « J’en pige aucune, chef. » Jean sourit. À lui de préparer un ordre clair à partir du relevé du dépôt.'],
 };
+function artwork(id: Chapter) {
+  const scene = id === 'first-run' ? 'transport' : id === 'transport' ? 'delivery' : id;
+  return `--art:url('/assets/learning/${scene}.webp')`;
+}
+
 export function briefing(id: Chapter, fr: boolean) {
   const pos = chapters.indexOf(id);
-  const scene = pos < 2 ? 'transport' : pos < 5 ? 'production' : pos < 8 ? 'facilities' : 'start';
+
   const rank = (fr ? ['Recrue','Chauffeur','Logisticien','Chef de convoi'] : ['Recruit','Driver','Quartermaster','Convoy lead'])[Math.floor(pos/4)];
-  return `<div class="campaign-story" style="--art:url('/assets/learning/${scene}.webp')">
+  return `<div class="campaign-story" style="${artwork(id)}">
     <small>${fr ? 'Jean Pigeokune' : 'Justin Case'} · ${rank} · ${pos+1}/${chapters.length}</small>
     <h1 tabindex="-1">${story[id][fr ? 1 : 0]}</h1><p>${story[id][fr ? 3 : 2]}</p></div>`;
 }
@@ -72,7 +77,7 @@ export class Campaign {
     const current = this.current();
     const id = current ?? 'first-run';
     const action = !current ? (fr ? 'Rejouer' : 'Replay') : id === 'first-run' ? (fr ? 'Prendre le volant' : 'Take the wheel') : (fr ? 'Reprendre' : 'Resume');
-    return `<div class="run-cover">
+    return `<div class="run-cover" style="${artwork(id)}">
       <small>11e · ${fr ? 'CAMPAGNE LOGI' : 'LOGI CAMPAIGN'} · ${current ? chapters.indexOf(id)+1 : '✓'} / ${chapters.length}</small>
       <h2>${fr ? 'Jean Pigeokune' : 'Justin Case'}</h2>
       <p>${current ? story[id][fr ? 3 : 2] : (fr ? 'De recrue à chef de convoi. La relève est prête !' : 'From recruit to convoy lead. The next shift is ready!')}</p>

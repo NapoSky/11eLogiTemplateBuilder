@@ -183,3 +183,26 @@ test('campaign unlocks after delivery, resumes across languages and leaves the l
   click('.field-help');
   expect(location.hash).toBe('#/learning/bases');
 });
+
+test('mission two supports keyboard placement, removal and undo', () => {
+  click('[data-guide=bases]');
+  click('.practice-bank button');
+  expect(root.querySelector('[data-slot="0"]')!.textContent).toContain('Refine');
+  click('[data-slot="0"]');
+  expect(root.querySelector('[data-slot="0"]')!.textContent).toContain('Drop here');
+  click('.undo-plan');
+  expect(root.querySelector('[data-slot="0"]')!.textContent).toContain('Refine');
+});
+
+test('each campaign stage has its own local artwork', () => {
+  const covers = new Set<string>();
+  const stages = ['first-run','bases','farm','production','stocks','transport','facilities','macro','guerre','start','primo','regles','outils'];
+  localStorage.setItem('learning.campaign.v1', JSON.stringify(stages));
+  for (const stage of stages) {
+    new LearningView().mount(root,stage === 'first-run' ? stage : 'mission-'+stage);
+    const art = root.querySelector<HTMLElement>('.campaign-story')!.style.getPropertyValue('--art');
+    expect(art).toContain('/assets/learning/');
+    covers.add(art);
+  }
+  expect(covers.size).toBe(13);
+});

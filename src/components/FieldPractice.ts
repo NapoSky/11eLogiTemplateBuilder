@@ -1,3 +1,4 @@
+import { bindDrag } from './PracticeDrag';
 import { image, type Icon } from '../data/learningFigures';
 import type { Guide } from '../data/fieldGuides';
 
@@ -78,12 +79,16 @@ export function mountPractice(host: HTMLElement, id: Guide, fr: boolean, draft: 
   const expected = parts.map(part => part[3] ?? parts.findIndex(other => other[1] === part[1]));
   const actions = [...new Set(expected)];
   const bank = [...actions.filter((_,i) => i%2), ...actions.filter((_,i) => !(i%2))];
+  const history: number[][] = [];
+  const hint = capacity ? (fr ? 'Glisse les caisses dans le camion ou saisis les quantités. Clique sur une caisse chargée pour la retirer.' : 'Drag crates into the truck or enter quantities. Click a loaded crate to unload it.') :
+    numeric ? (fr ? 'Saisis les quantités puis vérifie ton plan.' : 'Enter quantities, then check your plan.') :
+    (fr ? 'Glisse chaque action dans une case numérotée ou clique pour la placer. Déplace les cartes pour les échanger.' : 'Drag actions into numbered slots or click to place them. Drag cards to swap them.');
   host.innerHTML = `<strong>${task.brief[lang]}</strong>
-    <p class="run-hint">${numeric ? (fr ? 'Saisis les quantités puis vérifie ton plan.' : 'Enter quantities, then check your plan.') :
-    (fr ? 'Clique sur les actions dans l’ordre puis vérifie ton plan.' : 'Click the actions in order, then check your plan.')}</p>
+    <p class="run-hint">${hint}</p>
     <div class="practice-bank">${numeric ? parts.map(([icon],i) =>
-      `<label>${image(icon)}${label(i)}<input type="number" min="0" step="1" inputmode="numeric" value="${draft[i] ?? ''}"></label>`).join('') :
-      bank.map(i => `<button>${image(parts[i][0])}${label(i)}</button>`).join('')}</div>
+      `<div class="practice-quantity">${capacity ? `<button data-drag="${i}">${image(icon)}${label(i)}</button>` : `${image(icon)}${label(i)}`}
+      <input aria-label="${label(i)}" type="number" min="0" step="1" inputmode="numeric" value="${draft[i] ?? ''}"></div>`).join('') :
+      bank.map(i => `<button data-drag="${i}">${image(parts[i][0])}${label(i)}</button>`).join('')}</div>
     <div class="practice-plan"></div>
     <div class="practice-controls"><button class="check-plan">${fr ? 'Vérifier mon plan' : 'Check my plan'}</button>
     <button class="undo-plan">${numeric ? (fr ? 'Effacer' : 'Clear') : (fr ? 'Annuler la dernière action' : 'Undo last action')}</button></div>
@@ -92,37 +97,89 @@ export function mountPractice(host: HTMLElement, id: Guide, fr: boolean, draft: 
   const buttons = host.querySelectorAll<HTMLButtonElement>('.practice-bank button');
   const status = host.querySelector<HTMLElement>('[role=status]')!;
   const plan = host.querySelector<HTMLElement>('.practice-plan')!;
+  const crates = Array<number>(capacity ?? 0).fill(-1);
   const total = () => draft.reduce((sum,n) => sum + (n || 0),0);
   const update = () => {
     status.textContent = '';
     delete host.dataset.result;
     if (capacity) {
+      // Preserve manually placed crates while synchronizing quantity edits.
+      const remaining = parts.map((_,i) => Math.max(0, Math.floor(draft[i] || 0)));
+      crates.forEach((item,slot) => {
+        if (item < 0) return;
+        if (remaining[item]) remaining[item]--;
+        else crates[slot] = -1;
+      });
+      crates.forEach((item,slot) => {
+        if (item >= 0) return;
+        const next = remaining.findIndex(n => n > 0);
+        if (next >= 0) {
+          crates[slot] = next;
+          remaining[next]--;
+        }
+      });
       plan.innerHTML = `<div class="practice-slots">${Array.from({length:capacity},(_,i) => {
-        let count = 0;
-        const item = parts.find((_,j) => (count += draft[j] || 0) > i);
-        return `<span>${item ? image(item[0]) : ''}</span>`;
+        const item = crates[i];
+        return item < 0 ? `<span data-slot="${i}">+</span>` :
+          `<button data-slot="${i}" data-item="${item}" aria-label="${fr ? 'Retirer' : 'Remove'} ${label(item)}">${image(parts[item][0])}</button>`;
       }).join('')}</div>${total()} / ${capacity} ${fr ? 'places' : 'slots'}`;
     } else if (!numeric) {
-      plan.textContent = draft.map((i,n) => (n+1) + ' · ' + label(i)).join(' → ') || '0 / ' + parts.length;
+      plan.innerHTML = '<div class="practice-order">' + parts.map((_,i) => {
+        const item = draft[i];
+        const card = item >= 0 ? image(parts[item][0]) + label(item) : (fr ? 'Déposer ici' : 'Drop here');
+        return `<button data-slot="${i}" ${item >= 0 ? 'data-drag="'+item+'"' : 'disabled'}><b>${i+1}</b>${card}</button>`;
+      }).join('') + '</div>';
       buttons.forEach((button,i) => {
         button.disabled = draft.filter(n => n === bank[i]).length >= expected.filter(n => n === bank[i]).length;
       });
     }
     onChange();
   };
+  const changeCargo = (item: number, delta: number) => {
+    if (delta > 0 && total() >= capacity!) {
+      status.textContent = fr ? 'Camion plein. Retire une caisse.' : 'Truck full. Remove a crate.';
+      return;
+    }
+    draft[item] = Math.max(0,(draft[item] || 0) + delta);
+    inputs[item].value = String(draft[item]);
+    update();
+  };
+  const place = (source: HTMLElement, slot: number) => {
+    const item = Number(source.dataset.drag);
+    if (capacity) {
+      if (crates[slot] === -1 && total() < capacity) crates[slot] = item;
+      return changeCargo(item,1);
+    }
+    const from = source.dataset.slot;
+    if (slot < 0 || slot === Number(from)) return;
+    history.push([...draft]);
+    if (from !== undefined) draft[Number(from)] = draft[slot] ?? -1;
+    draft[slot] = item;
+    update();
+  };
+  bindDrag(host,place);
+  plan.onclick = event => {
+    const button = (event.target as Element).closest<HTMLButtonElement>('button[data-slot]');
+    if (!button) return;
+    if (capacity) {
+      crates[Number(button.dataset.slot)] = -1;
+      return changeCargo(Number(button.dataset.item),-1);
+    }
+    history.push([...draft]);
+    draft[Number(button.dataset.slot)] = -1;
+    update();
+  };
   inputs.forEach((input,i) => input.oninput = () => {
     draft[i] = input.valueAsNumber;
     update();
   });
-  buttons.forEach((button,i) => button.onclick = () => {
-    draft.push(bank[i]);
-    update();
-  });
+  buttons.forEach(button => button.onclick = () => place(button,capacity ? -1 : parts.findIndex((_,i) => !(draft[i] >= 0))));
   host.querySelector<HTMLButtonElement>('.undo-plan')!.onclick = () => {
     if (numeric) {
       inputs.forEach(input => input.value = '');
       draft.length = 0;
-    } else draft.pop();
+    } else if (history.length) draft.splice(0,draft.length,...history.pop()!);
+    else draft.pop();
     update();
   };
   host.querySelector<HTMLButtonElement>('.check-plan')!.onclick = () => {
