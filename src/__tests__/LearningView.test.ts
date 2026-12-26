@@ -507,9 +507,9 @@ test('backline briefing introduces both leads and assignment mistakes refer back
   }
 });
 
-test('the library puts beginners first and finds the relevant passage inside a guide', () => {
-  expect(root.querySelector('.learn-grid a')?.getAttribute('data-guide')).toBe('bases');
-  expect(root.querySelector('.learn-grid [style*="template_"]')).toBeNull();
+test('the library shows illustrated cards and finds the relevant passage inside a guide', () => {
+  expect([...root.querySelectorAll('.learn-grid')].map(grid => grid.children.length)).toEqual([4,3,3,2]);
+  expect(root.querySelectorAll('.learn-grid [style*="template_"]')).toHaveLength(12);
   click('button[lang="fr"]');
   const input = root.querySelector('input')!;
   input.value = 'betonniere';

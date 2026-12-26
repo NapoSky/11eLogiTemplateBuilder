@@ -105,7 +105,7 @@ export class LearningView {
       <header><div><small>11e RC-FL / LEARNING</small><h1 tabindex="-1">${fr ? 'Formations logistiques' : 'Logistics training'}</h1></div>
       ${this.language()}</header>
       ${this.campaign.home(fr)}
-      <div class="guide-library"><h2>${fr ? 'Bibliothèque' : 'Field guides'}</h2><input type="search" aria-label="${fr ? 'Rechercher' : 'Search'}" placeholder="${fr ? 'Rechercher une formation, une ressource, un véhicule…' : 'Find a guide, resource or vehicle…'}"></div>
+      <input type="search" aria-label="${fr ? 'Rechercher' : 'Search'}" placeholder="${fr ? 'Rechercher une formation, une ressource, un véhicule…' : 'Find a guide, resource or vehicle…'}">
       <div class="learn-results" aria-live="polite"></div></div>`;
     const search = root.querySelector('input')!;
     search.value = this.query;
@@ -128,16 +128,17 @@ export class LearningView {
         return this.index.get(id)!.includes(term);
       }) : ids;
       const grid = (title: string, group: Guide[]) => `<h2>${title}</h2><div class="learn-grid">${group.map(id => {
-        const [title, summary] = guides[id];
-        return `<a href="${route('learning', id)}" data-guide="${id}">
-          <img loading="lazy" width="44" height="44" alt="" src="/assets/icons/Textures/UI/${lessons[id].icon}.png"><strong>${fr ? lessons[id].title : title}</strong><span>${fr ? lessons[id].summary : summary}</span>
+        const [title, summary, scene] = guides[id];
+        return `<a href="${route('learning', id)}" data-guide="${id}" style="--scene:url('/assets/backgrounds/template_${scene}.png')">
+          <img alt="" src="/assets/icons/Textures/UI/${lessons[id].icon}.png"><strong>${fr ? lessons[id].title : title}</strong><span>${fr ? lessons[id].summary : summary}</span>
           <small>${this.done.has(id) ? (fr ? '✓ Terminé' : '✓ Complete') : (fr ? 'Lire →' : 'Read →')}</small></a>`;
       }).join('')}</div>`;
       root.querySelector('.learn-results')!.innerHTML = term
         ? grid(matches.length ? (fr ? 'Résultats' : 'Results') : (fr ? 'Aucune fiche trouvée' : 'No guides found'), matches)
-        : grid(fr ? 'Premiers pas' : 'Getting started', ['bases','farm','production','transport']) +
-          grid(fr ? 'Gérer le back' : 'Backline logistics', ['stocks','regles','facilities','outils']) +
-          grid(fr ? 'Préparer une opération' : 'Planning an operation', ['macro','guerre','start','primo']);
+        : grid(fr ? 'De la récolte au front' : 'From field to front', ['farm','production','stocks','transport']) +
+          grid(fr ? 'Approfondir la logistique' : 'Inside logistics', ['bases','facilities','macro']) +
+          grid(fr ? 'Préparer une opération' : 'Operations', ['guerre','start','primo']) +
+          grid(fr ? 'Ressources du régiment' : 'Regiment resources', ['regles','outils']);
     };
     search.oninput = render;
     render();
