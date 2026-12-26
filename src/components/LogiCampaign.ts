@@ -5,8 +5,8 @@ import { route } from '../services/routes';
 export function squadPhoto(fr: boolean) {
   const photo = '/assets/learning/squad-lead.webp';
   return `<figure class="squad-photo">
-    <img src="${photo}" alt="${fr ? 'Jean et sa squad devant le camion du dépôt' : 'Justin and his squad by the depot truck'}">
-    <figcaption><a href="${photo}" download="11e-squad-lead.webp">↓ ${fr ? 'Télécharger la photo' : 'Download squad photo'}</a></figcaption>
+    <img src="${photo}" alt="${fr ? 'Jean dirige le convoi au coucher du soleil' : 'Justin leads the convoy at sunset'}">
+    <figcaption><a href="${photo}" download="11e-squad-lead.webp">↓ ${fr ? 'Télécharger l’illustration' : 'Download artwork'}</a></figcaption>
   </figure>`;
 }
 
