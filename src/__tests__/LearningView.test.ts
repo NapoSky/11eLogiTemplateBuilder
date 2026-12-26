@@ -45,7 +45,12 @@ test('search ignores accents and completion survives remount', () => {
 test('language switch keeps the route and loadout', () => {
   click('[data-guide="primo"]');
   expect(location.hash).toBe('#/learning/primo');
-  expect(root.querySelectorAll('.learn-load li')).toHaveLength(15);
+  const loads = [...root.querySelectorAll('.learn-cargo')];
+  expect(loads).toHaveLength(4);
+  for (const load of loads) {
+    const counts = [...load.querySelectorAll('b')].map(node => Number(node.textContent!.slice(1)));
+    expect(counts.reduce((sum, n) => sum + n, 0)).toBe(15);
+  }
   expect(root.querySelector('.learning')!.lang).toBe('en');
   click('button[lang="fr"]');
   expect(root.querySelector('h1')!.textContent).toBe('Primo-logi');
@@ -59,7 +64,7 @@ test('both languages show full guides with matching sections and local illustrat
     const id = card.dataset.guide!;
     new LearningView().mount(root, id);
     click('button[lang="en"]');
-    expect(root.querySelectorAll('.learn-steps img')).toHaveLength(3);
+    expect(root.querySelector('.learn-steps')).toBeNull();
     const structure = () => {
       const article = root.querySelector('article')!;
       expect(article.textContent!.length).toBeGreaterThan(500);
@@ -75,4 +80,13 @@ test('both languages show full guides with matching sections and local illustrat
       if (link.hostname === 'foxhole.wiki.gg') expect(link.pathname).toMatch(/^\/(wiki\/|$)/);
     }
   }
+});
+
+test('war start shows a single refinery sequence and leads to the first delivery', () => {
+  click('[data-guide="start"]');
+  expect([...root.querySelectorAll('.learn-load li')].map(node => node.textContent)).toEqual([
+    '1 · Emats', '2 · Bmats', '3 · Bmats', '4 · Emats', '5 · Bmats', '6 · Diesel',
+  ]);
+  click('article a[href="#/learning/primo"]');
+  expect(root.querySelectorAll('.learn-cargo')).toHaveLength(4);
 });

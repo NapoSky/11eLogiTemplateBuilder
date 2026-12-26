@@ -209,4 +209,4 @@ Open **Learning** for 12 illustrated guides. English is the default. Select **FR
 
 Each workspace and guide has a shareable address, for example `/#/learning/start`. Browser Back and Forward follow the pages you visit. Tool shortcuts open the corresponding workspace without changing your drafts.
 
-The illustrated steps live in `src/data/fieldGuides.ts`. The French articles in `src/data/learning.json` come from the 11e logistics export. The English articles in `src/data/learning.en.json` were machine-translated locally and need editorial review. The original screenshots were absent from the archive. Illustrations use local assets and optional Foxhole wiki references point to English pages.
+Guide metadata lives in `src/data/fieldGuides.ts`. Inline figures use `src/data/learningFigures.ts`. The French articles in `src/data/learning.json` come from the 11e logistics export. The English articles in `src/data/learning.en.json` were machine-translated locally and need editorial review. The original screenshots were absent from the archive. Illustrations use local assets and optional Foxhole wiki references point to English pages.

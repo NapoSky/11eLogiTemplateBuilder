@@ -1,68 +1,19 @@
 import type chapters from './learning.json';
 
 export type Guide = keyof typeof chapters;
-type Step = [icon: string, en: string, fr: string, instruction: string, conseil: string];
-type Course = [title: string, description: string, scene: string, wiki: string, steps: Step[]];
+type Course = [title: string, description: string, scene: string, wiki: string];
 
 export const guides: Record<Guide, Course> = {
-  bases: ['Getting started', 'From your first salvage run to a frontline delivery.', 'frontline_command', 'Community_Guides/Logistics_Quickstart', [
-    ['HammerIcon', 'Gather', 'Récolter', 'Ask your squad which town needs supplies. Take a hammer and a fueled truck to a salvage field. Leave room for other trucks at the entrance.', 'Choisis une ville avec ton groupe. Pars au champ de salvage avec un marteau et un camion plein de carburant. Libère l’entrée.'],
-    ['BasicMaterialsIcon', 'Refine', 'Raffiner', 'Unload salvage at the refinery. Choose Personal if you need to collect your own order. Turn salvage into basic materials and collect them for the factory.', 'Dépose le salvage à la raffinerie en mode personnel. Transforme-le en Bmats pour alimenter la Factory.'],
-    ['VehicleIcons/TruckVehicleIcon', 'Deliver', 'Livrer', 'Check the destination on the map before loading. Match weapons to their ammunition. Submit the crates, report the delivery and return the truck before logging off.', 'Vérifie la destination et les munitions compatibles. Dépose les caisses, annonce la livraison et rapporte le camion.'],
-  ]],
-  start: ['War start', 'Pick a role and plan your first six refinery loads.', 'recon_partisan_ops', 'Refinery', [
-    ['RadioItemIcon', 'Join a squad', 'Rejoindre une escouade', 'Check the war plan for the production town and assigned front. Take a truck from a depot and diesel from a town hall or relic. If trucks run out, unpack a crate of Bmats and build one at the garage.', 'Consulte le plan de guerre. Récupère un camion au dépôt et du diesel au Town Hall ou à la Relic. En retard ? Déballe une caisse de Bmats et fabrique ton camion au garage.'],
-    ['ExplosiveMaterialIcon', 'Start Emats early', 'Lancer les Emats', 'Use the personal refinery queue. Explosive materials take longer than Bmats. During the first half hour, collect small batches frequently for Mammon production. Confirm priorities with your squad lead.', 'Utilise la file personnelle. Les Emats sont plus longs à raffiner. Pendant la première demi-heure, récupère-les régulièrement pour lancer les Mammons.'],
-    ['ClothItemIcon', 'Supply the front', 'Alimenter le front', 'Move existing infantry supplies while production starts. Carry a radio and 20 Bmats for repairs. If the border queue stalls, coordinate a truck handover. Over the next 24–48 hours, rebuild reserves for the first operation.', 'Livre les stocks existants avec une radio et 20 Bmats de réparation. En cas de file, organise un relais à la frontière. Reconstitue les réserves dans les 24 à 48 h.'],
-  ]],
-  primo: ['First delivery', 'Supply a new spawn in the first five minutes.', 'artillery_fire_control', 'Logistics', [
-    ['ClothItemIcon', 'Enable respawns', 'Permettre le spawn', 'Ask the operation lead which spawn is being built. Load Soldier Supplies first. A single truck carries 15 crates, so reserve five slots for shirts.', 'Confirme le point de spawn et réserve cinq des quinze emplacements du camion aux shirts.'],
-    ['RifleW', 'Defend the spawn', 'Défendre le spawn', 'Pair rifles with the right ammunition. Bring bandages, fragmentation grenades and anti-tank grenades so the first defenders can respond to both infantry and vehicles.', 'Associe armes et munitions. Prévois bandages, grenades à fragmentation et grenades antichars.'],
-    ['BasicMaterialsIcon', 'Keep it standing', 'Maintenir le spawn', 'Reserve five slots for repair materials. With three trucks, send shirts and weapons first, repair and medical supplies second, then tools and demolition supplies.', 'Garde cinq places pour les réparations. À trois camions, envoie les armes et shirts, puis les réparations et soins, enfin les outils et explosifs.'],
-  ]],
-  guerre: ['Opening roles', 'Coordinate rear logistics, builders and front-line squads.', 'aerial_operation', 'Logistics', [
-    ['SalvageIcon', 'Rear line', 'Arrière', 'Assign gatherers, producers and drivers before deployment. Have one driver check public depots for spare shirts while the first salvage reaches the refinery.', 'Répartis les rôles. Pendant la première récolte, un chauffeur peut récupérer les shirts disponibles dans les dépôts publics.'],
-    ['HEGrenadeItemIcon', 'Front line', 'Front', 'Ask infantry where the next spawn will be. Check what the captured town already holds before sending the first truck. Prioritize missing shirts, rifles and ammunition.', 'Demande où sera le prochain spawn. Vérifie les stocks de la ville capturée avant d’envoyer shirts, fusils et munitions.'],
-    ['HammerIcon', 'Builders', 'Construction', 'Coordinate Bmat deliveries with builders securing the route. Facility construction is assigned separately at war start. Confirm the handover point before leaving the depot.', 'Coordonne les Bmats avec les builders qui sécurisent la route. Les facilities ont leur propre groupe au départ.'],
-  ]],
-  farm: ['Gathering', 'Choose a field, a tool and a way home.', 'build_facilities', 'Resources', [
-    ['SalvageIcon', 'Salvage', 'Salvage', 'Use a hammer early on. Upgrade to a sledgehammer or harvester when available. Choose salvage for basic materials, explosive materials or diesel.', 'Commence au marteau puis passe à la masse ou à la moissonneuse. Le salvage fournit Bmats, Emats et diesel.'],
-    ['ComponentsIcon', 'Components', 'Composants', 'Check technology before travelling. Bring a sledgehammer or harvester to a component field and refine the haul into Rmats. Check automatic mines for fuel before waiting.', 'Vérifie la technologie. Récolte à la masse ou à la moissonneuse pour produire des Rmats. Vérifie le carburant des mines.'],
-    ['SulfurIcon', 'Sulfur', 'Soufre', 'Collect sulfur for heavy explosive materials. Check field reserves and road safety before dispatching a flatbed. Switch fields when depleted instead of blocking the loading area.', 'Récolte du soufre pour les HEmats. Vérifie réserves et trajet avant d’envoyer un flatbed. Change de champ quand il est épuisé.'],
-  ]],
-  production: ['Production', 'Choose between the Factory and mass production.', 'build_facilities', 'Production', [
-    ['BasicMaterialsIcon', 'Refinery', 'Raffinerie', 'Work backward from the requested crates. Check the recipe, refine the inputs and collect loose materials for immediate production. Use personal orders to keep control of the output.', 'Pars des caisses demandées. Vérifie la recette et récupère les matériaux en vrac pour produire immédiatement.'],
-    ['RifleAmmoItemIcon', 'Factory', 'Factory', 'Use a factory for small or urgent requests. Select the category and destination, check its queue and arrange collection before leaving. Include compatible ammunition with every weapon order.', 'Pour une urgence, vérifie la catégorie, la file et le destinataire. Prévois le retrait et les munitions compatibles.'],
-    ['FacilityTransferCrateIcon', 'Mass production', 'MPF', 'Use the MPF for planned batches of eligible items. Compare the volume discount with the wait and transport costs. Open Production to calculate materials and share the queue with your squad.', 'Pour une série, compare la remise au délai et au coût de transport. Calcule les matériaux dans Production.'],
-  ]],
-  stocks: ['Stock management', 'Check reservability and prevent accidental public releases.', 'naval_logistics', 'Storage_Depot', [
-    ['StructureIcons/StorageItemIcon', 'Select a depot', 'Choisir le dépôt', 'Open a seaport or storage depot. Verify both the town and the active stockpile before submitting cargo. Public supplies are available to the faction.', 'Confirme la ville et la réserve active au dépôt ou au port. Les stocks publics sont accessibles à la faction.'],
-    ['FacilityTransferCrateIcon', 'Check crates', 'Vérifier les caisses', 'Inspect the reservable marker before moving crates. Public withdrawals cannot simply be returned to a private reserve. Keep private deliveries separate from public cargo.', 'Contrôle le marqueur de réservabilité avant de charger. Sépare les retraits publics des caisses privées.'],
-    ['RadioItemIcon', 'Refresh', 'Actualiser', 'Refresh reservations before expiry or the contents will become public. Export the inventory and compare it with your template in Stockpiles to identify shortages.', 'Actualise les réservations avant expiration. Exporte le stock et compare-le au template dans Stockpiles.'],
-  ]],
-  regles: ['11e stockpiles', 'Access, register and refresh a regiment reserve.', '11e_warden', 'Seaport', [
-    ['RadioItemIcon', 'Get access', 'Accéder', 'Use the authorized stockpiles-codes channel. Enter the code with the depot keypad. Never relay codes in voice or text, even to another regiment member.', 'Passe par le canal stockpiles-codes et saisis le code au pavé numérique. Ne relaie jamais les codes en vocal ou par écrit.'],
-    ['StructureIcons/StorageItemIcon', 'Register', 'Enregistrer', 'Check for an existing reserve first. Follow the local naming sequence, such as 11eRC-FL A. Register the new stockpile through the approved Discord bot using /stockpiles add.', 'Vérifie les réserves existantes. Respecte la séquence de noms et enregistre la nouvelle réserve avec /stockpiles add.'],
-    ['FacilityTransferCrateIcon', 'Sync timers', 'Synchroniser', 'Refresh reservations in game whenever you visit. Then update the bot timer in the authorized channel. Updating Discord alone does not extend the in-game reservation.', 'Rafraîchis en jeu puis actualise le bot. Discord seul ne prolonge pas la réservation en jeu.'],
-  ]],
-  transport: ['Transport', 'Match the load to the route and unloading equipment.', 'naval_logistics', 'Vehicles', [
-    ['VehicleIcons/TruckVehicleIcon', 'Truck', 'Camion', 'Use a truck for a mixed load or a direct delivery to a spawn. Check radio coverage, fuel and the last safe turn before departure. Keep a repair kit of Bmats and a hammer.', 'Utilise un camion pour livrer directement un spawn. Vérifie radio, carburant et itinéraire. Emporte marteau et Bmats.'],
-    ['VehicleIcons/FlatbedTruckVehicleIcon', 'Flatbed', 'Plateau', 'Move containers between equipped depots. Confirm a crane is available at both ends and arrange a truck for the final leg before committing to the route.', 'Vérifie les grues aux deux extrémités et prévois un camion pour le dernier trajet.'],
-    ['VehicleIcons/Freighter02ItemIcon', 'Bulk freight', 'Fret lourd', 'Use a freighter between connected seaports or rail for large inland transfers. Check bridges, track access and unloading capacity. Coordinate escorts on exposed routes.', 'Choisis le cargo entre ports ou le train à terre. Vérifie ponts, voies, capacité de déchargement et escorte.'],
-  ]],
-  facilities: ['Facilities', 'Follow the materials chain from salvage to shells.', 'build_facilities', 'Facilities', [
-    ['Facilities/ConstructionMaterialsIcon', 'Materials Factory', 'Materials Factory', 'Agree on a site, power source and supply route before building. Start with a Materials Factory near salvage. Produce construction materials for downstream buildings.', 'Valide emplacement, énergie et accès au salvage. Commence par les matériaux de construction.'],
-    ['MaintenanceSuppliesIcon', 'Maintenance', 'Entretien', 'Track maintenance supplies separately from production inputs. Check consumption and replenish the maintenance tunnel before committing all available salvage to a large order.', 'Vérifie la consommation de Msupps et le tunnel de maintenance avant de consacrer le salvage à une grosse commande.'],
-    ['LightArtilleryAmmoItemIcon', 'Ammunition', 'Munitions', 'Check the required upgrade and recipe before supplying an Ammunition Factory. Plan heavy explosive materials, pallet handling and collection together. Use Facilities to calculate the chain.', 'Vérifie la recette et le module de l’Ammo Fac. Planifie les HEmats, les palettes et le retrait dans Facilities.'],
-  ]],
-  macro: ['Logistics planning', 'Turn an operation plan into production priorities.', 'artillery_fire_control', 'Community_Guides/Logistics', [
-    ['RadioItemIcon', 'Forecast', 'Anticiper', 'Ask for the objective, expected duration and available technology. Estimate consumption by phase. Separate the initial deployment from recurring resupply.', 'Précise objectif, durée et technologie. Distingue la mise en place du réapprovisionnement régulier.'],
-    ['FacilityTransferCrateIcon', 'Compare', 'Comparer', 'Compare target inventory with usable reserves and confirmed inbound cargo. Check where each crate is stored. A surplus in a distant town may still require a dedicated transport run.', 'Compare cible, réserves utilisables et livraisons confirmées. Vérifie la ville de chaque stock et le délai de transport.'],
-    ['VehicleIcons/TruckVehicleIcon', 'Reassess', 'Réévaluer', 'Assign production and transport separately. During the operation, ask for updated consumption and route conditions. Prioritize threatened spawns before rebuilding long-term reserves.', 'Répartis production et transport. Surveille consommation et routes. Priorise les spawns menacés avant les réserves de fond.'],
-  ]],
-  outils: ['Tools and references', 'Plan a run, check the stock and brief your squad.', 'aerial_operation', 'Materials', [
-    ['HammerIcon', 'Set a target', 'Fixer une cible', 'In Template, group equipment by purpose and set crate counts. Export a JSON copy for editing or a PNG for a quick visual briefing.', 'Dans Template, groupe le matériel et définis les quantités. Exporte en JSON pour modifier ou en PNG pour partager.'],
-    ['StructureIcons/StorageItemIcon', 'Find shortages', 'Voir les manques', 'Import a depot CSV into Stockpiles and compare it with your target. Check stock locations and avoid counting the same export twice.', 'Importe le CSV dans Stockpiles. Vérifie les villes et les doublons avant de comparer au template.'],
-    ['RadioItemIcon', 'Share the plan', 'Diffuser le plan', 'Use Production to prepare a Discord briefing or a personal material list. Check the current technology and verify unfamiliar recipes on the English Foxhole wiki before ordering.', 'Prépare le briefing Discord dans Production. Vérifie les technologies et les recettes sur le wiki anglophone.'],
-  ]],
+  bases: ['Getting started', 'From your first salvage run to a frontline delivery.', 'frontline_command', 'Community_Guides/Logistics_Quickstart'],
+  start: ['War start', 'Pick a role and plan your first six refinery loads.', 'recon_partisan_ops', 'Refinery'],
+  primo: ['First delivery', 'Supply a new spawn in the first five minutes.', 'artillery_fire_control', 'Logistics'],
+  guerre: ['Opening roles', 'Coordinate rear logistics, builders and front-line squads.', 'aerial_operation', 'Logistics'],
+  farm: ['Gathering', 'Choose a field, a tool and a way home.', 'build_facilities', 'Resources'],
+  production: ['Production', 'Choose between the Factory and mass production.', 'build_facilities', 'Production'],
+  stocks: ['Stock management', 'Check reservability and prevent accidental public releases.', 'naval_logistics', 'Storage_Depot'],
+  regles: ['11e stockpiles', 'Access, register and refresh a regiment reserve.', '11e_warden', 'Seaport'],
+  transport: ['Transport', 'Match the load to the route and unloading equipment.', 'naval_logistics', 'Vehicles'],
+  facilities: ['Facilities', 'Follow the materials chain from salvage to shells.', 'build_facilities', 'Facilities'],
+  macro: ['Logistics planning', 'Turn an operation plan into production priorities.', 'artillery_fire_control', 'Community_Guides/Logistics'],
+  outils: ['Tools and references', 'Plan a run, check the stock and brief your squad.', 'aerial_operation', 'Materials'],
 };

@@ -85,9 +85,13 @@ export class LearningView {
       const term = normalize(this.query.trim());
       const matches = term ? ids.filter(id => {
         if (!this.index.has(id)) {
-          const text = document.createElement('div');
-          text.innerHTML = [...chapters[id], ...english[id]].join(' ');
-          this.index.set(id, normalize([lessons[id].title, lessons[id].summary, text.textContent, ...guides[id].flat(2)].join(' ')));
+          const bodies = [true, false].map(fr => {
+            const text = document.createElement('div');
+            text.innerHTML = (fr ? chapters : english)[id].join(' ');
+            illustrate(text, fr);
+            return text.textContent;
+          });
+          this.index.set(id, normalize([lessons[id].title, lessons[id].summary, ...bodies, ...guides[id].slice(0, 2)].join(' ')));
         }
         return this.index.get(id)!.includes(term);
       }) : ids;
@@ -105,26 +109,10 @@ export class LearningView {
     render();
   }
 
-  private diagram(id: Guide) {
-    const fr = this.fr;
-    const loads = id === 'start'
-      ? ['ExplosiveMaterialIcon', 'BasicMaterialsIcon', 'BasicMaterialsIcon', 'ExplosiveMaterialIcon', 'BasicMaterialsIcon', 'Diesel']
-      : id === 'primo'
-        ? [...Array(5).fill('ClothItemIcon'), 'RifleW', 'RifleAmmoItemIcon', 'BandagesItemIcon', 'StickyBombIcon', 'GrenadeItemIcon', ...Array(5).fill('BasicMaterialsIcon')]
-        : [];
-    if (!loads.length) return '';
-    const caption = id === 'start' ? (fr ? 'Raffinerie personnelle · 6 camions de salvage' : 'Personal refinery · 6 truckloads of salvage')
-      : (fr ? 'Camion unique · 15 caisses' : 'Single truck · 15 crates');
-    const names = id === 'start' ? ['Emats','Bmats','Bmats','Emats','Bmats','Diesel']
-      : [...Array(5).fill('Shirts'), fr ? 'Fusil' : 'Rifle', '7.62 mm', 'Bandages', 'AT', 'Frag', ...Array(5).fill('Bmats')];
-    return `<figure><figcaption>${caption}</figcaption><ol class="learn-load ${id}">${loads.map((icon, i) =>
-      `<li><img alt="" src="/assets/icons/${icon === 'Diesel' ? 'Slate/Images/ResourceFuelIcon' : 'Textures/UI/ItemIcons/' + icon}.png">${id === 'start' ? i + 1 + ' · ' : ''}${names[i]}</li>`).join('')}</ol></figure>`;
-  }
-
   private read(root: HTMLElement, id: Guide) {
     const fr = this.fr;
     const { tool } = lessons[id];
-    const [title, summary, scene, wiki, steps] = guides[id];
+    const [title, summary, scene, wiki] = guides[id];
     root.innerHTML = `<div class="learn-wrap">
       <header><button data-guide="">← ${fr ? 'Formations' : 'All guides'}</button>
       ${tool ? `<button class="learn-tool">${fr ? 'Ouvrir' : 'Open'} ${tool[1]} ↗</button>` : ''}
@@ -135,17 +123,12 @@ export class LearningView {
       <div class="learn-reader">
       <nav aria-label="${fr ? 'Sommaire' : 'Contents'}"><small>${fr ? 'SOMMAIRE' : 'CONTENTS'}</small></nav>
       <article>${(fr ? chapters : english)[id].join('\n').replaceAll('href="#', 'href="#/learning/')}</article>
-      <div class="learn-steps">${steps.map(([icon,en,label,body,conseil],i) =>
-        `<section><img alt="" src="/assets/icons/Textures/UI/${icon.includes('/') ? icon : 'ItemIcons/' + icon}.png">
-        <small>0${i + 1}</small><h2>${fr ? label : en}</h2><p>${fr ? conseil : body}</p></section>`).join('')}</div>
       </div>
       <footer><a href="https://foxhole.wiki.gg/wiki/${wiki}" target="_blank" rel="noopener noreferrer">Foxhole Wiki · EN ↗</a>
-      ${id === 'guerre' ? '<a href="#/learning/start">War start →</a>' : ''}</footer>
+      </footer>
       </div>`;
     const article = root.querySelector('article')!;
-    illustrate(article, id, fr);
-    const anchor = id === 'start' ? 'h4' : 'h3';
-    article.querySelector(anchor)?.insertAdjacentHTML('afterend', this.diagram(id));
+    illustrate(article, fr);
     if (tool) root.querySelector<HTMLButtonElement>('.learn-tool')!.onclick = () => store.setViewMode(tool[0]);
     const toggle = root.querySelector<HTMLButtonElement>('.learn-done')!;
     const update = () => {
