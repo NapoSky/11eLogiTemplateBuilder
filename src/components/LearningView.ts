@@ -1,24 +1,23 @@
 import english from '../data/learning.en.json';
 import { illustrate } from '../data/learningFigures';
 import chapters from '../data/learning.json';
-import { store } from '../store';
-import type { ViewMode } from '../types';
+import { mountExercise } from './LearningExercise';
 import { guides, type Guide } from '../data/fieldGuides';
 import { route } from '../services/routes';
 
-type Lesson = { title: string; summary: string; icon: string; tool?: [ViewMode, string] };
+type Lesson = { title: string; summary: string; icon: string };
 const lessons: Record<Guide, Lesson> = {
   bases: { title: 'Débuter en logistique', summary: 'Du premier coup de marteau à la livraison au front.', icon: 'ItemIcons/HammerIcon' },
   start: { title: 'Start de War', summary: 'Choisis ton rôle, prépare les premières rotations et anticipe les files.', icon: 'ItemIcons/RadioItemIcon' },
-  primo: { title: 'Primo-logi', summary: 'Équipe un nouveau point de spawn avec un ou trois camions.', icon: 'VehicleIcons/TruckVehicleIcon', tool: ['template', 'Template'] },
+  primo: { title: 'Primo-logi', summary: 'Équipe un nouveau point de spawn avec un ou trois camions.', icon: 'VehicleIcons/TruckVehicleIcon' },
   guerre: { title: 'Comprendre le départ', summary: 'Les groupes et leurs missions en début de guerre.', icon: 'ItemIcons/WorkWrench' },
   farm: { title: 'Farm et récolte', summary: 'Ressources, mines, champs et cycles de récolte.', icon: 'ItemIcons/SalvageIcon' },
-  production: { title: 'Production', summary: 'Raffinerie, Factory et commandes MPF.', icon: 'ItemIcons/ArtilleryFactoryIcon', tool: ['todolist', 'Production'] },
-  stocks: { title: 'Gestion des stocks', summary: 'Réservabilité, dépôts et expiration.', icon: 'ItemIcons/FacilityTransferCrateIcon', tool: ['stockpile', 'Stockpiles'] },
+  production: { title: 'Production', summary: 'Raffinerie, Factory et commandes MPF.', icon: 'ItemIcons/ArtilleryFactoryIcon' },
+  stocks: { title: 'Gestion des stocks', summary: 'Réservabilité, dépôts et expiration.', icon: 'ItemIcons/FacilityTransferCrateIcon' },
   regles: { title: 'Stockpiles du 11e', summary: 'Accès, création et règles du régiment.', icon: 'ItemIcons/RadioBackpackItemIcon' },
   transport: { title: 'Transport et livraison', summary: 'Choix du véhicule, destinations et sécurité.', icon: 'VehicleIcons/FlatbedTruckVehicleIcon' },
-  facilities: { title: 'Facilities', summary: 'Bâtiments, améliorations et recettes.', icon: 'ItemIcons/AmmoFactoryBaseIcon', tool: ['facilities', 'Facilities'] },
-  macro: { title: 'Vision macro', summary: 'Anticiper les besoins et préparer une opération.', icon: 'ItemIcons/SledgeHammerItemIcon', tool: ['tech', 'Tech'] },
+  facilities: { title: 'Facilities', summary: 'Bâtiments, améliorations et recettes.', icon: 'ItemIcons/AmmoFactoryBaseIcon' },
+  macro: { title: 'Vision macro', summary: 'Anticiper les besoins et préparer une opération.', icon: 'ItemIcons/SledgeHammerItemIcon' },
   outils: { title: 'Outils et ressources', summary: 'Calculateurs, guides et ressources communautaires.', icon: 'ItemIcons/OilRefineryBaseIcon' },
 };
 const ids = Object.keys(lessons) as Guide[];
@@ -111,11 +110,9 @@ export class LearningView {
 
   private read(root: HTMLElement, id: Guide) {
     const fr = this.fr;
-    const { tool } = lessons[id];
     const [title, summary, scene, wiki] = guides[id];
     root.innerHTML = `<div class="learn-wrap">
       <header><button data-guide="">← ${fr ? 'Formations' : 'All guides'}</button>
-      ${tool ? `<button class="learn-tool">${fr ? 'Ouvrir' : 'Open'} ${tool[1]} ↗</button>` : ''}
       <button class="learn-done"></button>${this.language()}</header>
       <div class="learn-banner" style="--scene:url('/assets/backgrounds/template_${scene}.png')">
         <h1 tabindex="-1">${fr ? lessons[id].title : title}</h1><p>${fr ? lessons[id].summary : summary}</p>
@@ -129,7 +126,8 @@ export class LearningView {
       </div>`;
     const article = root.querySelector('article')!;
     illustrate(article, fr);
-    if (tool) root.querySelector<HTMLButtonElement>('.learn-tool')!.onclick = () => store.setViewMode(tool[0]);
+    const exercise = article.querySelector<HTMLElement>('[data-exercise]');
+    if (exercise) mountExercise(exercise, fr);
     const toggle = root.querySelector<HTMLButtonElement>('.learn-done')!;
     const update = () => {
       toggle.textContent = this.done.has(id) ? (fr ? '✓ Fiche terminée' : '✓ Completed') : (fr ? 'Marquer comme terminée' : 'Mark complete');

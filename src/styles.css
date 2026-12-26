@@ -865,3 +865,12 @@ button.template-load-choice:hover { border-color: #80b4ff; background: #263d59; 
   .learn-reader figure img { width:44px; height:44px; }
   .learn-reader figure li { font-size:13px; padding:10px 4px; }
 }
+
+.learn-reader [data-exercise] { margin:20px 0; padding:18px; border:1px solid #41627f; border-radius:12px; background:#16283b; }
+.learn-reader [data-exercise] header { margin-bottom:14px; }
+.learn-reader [data-exercise] label { font-size:14px; }
+.learn-reader [data-exercise] select { background:var(--ui-bg); color:var(--ui-text); border:1px solid #6487aa; padding:5px 10px; border-radius:6px; margin-left:6px; }
+.learn-reader [data-exercise] output { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr)); gap:8px; }
+.learn-reader [data-exercise] output span { padding:12px; background:var(--ui-bg); border-radius:8px; }
+.learn-reader [data-exercise] output b { display:block; color:#a5d2ff; }
+.learn-reader [data-exercise=mpf] output span:last-child b { color:#80e3bf; }
