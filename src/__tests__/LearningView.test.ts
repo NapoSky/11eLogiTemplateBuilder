@@ -1,3 +1,4 @@
+import { chapters } from '../components/LogiCampaign';
 import { path } from '../components/FieldPractice';
 import { LearningView } from '../components/LearningView';
 
@@ -171,7 +172,7 @@ test('the refinery queue accepts repeated loads and supports undo', () => {
 });
 
 test('campaign unlocks after delivery, resumes across languages and leaves the library open', () => {
-  expect(root.querySelector('.campaign-track')!.children).toHaveLength(13);
+  expect(root.querySelector('.campaign-track')!.children).toHaveLength(16);
   expect(root.querySelectorAll('.campaign-track a')).toHaveLength(1);
   click('.run-cover a');
   click('.deliver');
@@ -202,7 +203,7 @@ test('mission two supports keyboard placement, removal and undo', () => {
 
 test('each campaign stage has its own local artwork', () => {
   const covers = new Set<string>();
-  const stages = ['first-run','bases','farm','production','stocks','transport','facilities','macro','guerre','start','primo','regles','outils'];
+  const stages = chapters;
   localStorage.setItem('learning.campaign.v1', JSON.stringify(stages));
   for (const stage of stages) {
     new LearningView().mount(root,stage === 'first-run' ? stage : 'mission-'+stage);
@@ -210,7 +211,7 @@ test('each campaign stage has its own local artwork', () => {
     expect(art).toContain('/assets/learning/');
     covers.add(art);
   }
-  expect(covers.size).toBe(13);
+  expect(covers.size).toBe(16);
 });
 
 test('garage order gives live guidance and rechecks edits before unlocking the next mission', () => {
@@ -351,7 +352,7 @@ test('bunker delivery requires a full mixed load and accepts different repair pr
 });
 
 test('squad portrait unlocks only after the full campaign and persists in French', () => {
-  const stages = ['first-run', ...path];
+  const stages = chapters;
   localStorage.setItem('learning.campaign.v1', JSON.stringify(stages.slice(0,-1)));
   new LearningView().mount(root);
   expect(root.querySelector('.squad-photo')).toBeNull();
@@ -361,4 +362,56 @@ test('squad portrait unlocks only after the full campaign and persists in French
   click('button[lang="fr"]');
   expect(root.querySelector('.squad-photo a[download]')?.getAttribute('href')).toBe('/assets/learning/squad-lead.webp');
   expect(root.querySelectorAll('.campaign-track a')).toHaveLength(stages.length);
+});
+
+test('existing graduates reconcile the import, forecast usage and handle the op lead handoff', () => {
+  localStorage.setItem('learning.campaign.v1', JSON.stringify(['first-run', ...path]));
+  new LearningView().mount(root,'mission-reroute');
+  expect(root.querySelector('.logi-op')).toBeNull();
+  click('a[href="#/learning/mission-backline"]');
+  const pick = (i:number,k:number) => click(`[data-row="${i}"][data-pick="${k}"]`);
+  const add = (i:number,n:number) => {
+    for (let j=0;j<n;j++) click(`[data-row="${i}"][data-step="1"]`);
+  };
+  const submit = () => click('.op-submit');
+  pick(8,2); pick(9,1); pick(4,2); pick(5,1); pick(6,3); pick(10,2);
+  add(0,3); add(1,4); submit();
+  expect(root.querySelector('.mission-error')!.textContent).toContain('pickup');
+  add(0,3); add(3,2); submit();
+  expect(root.querySelector('.mission-error')!.textContent).toContain('Sam');
+  click('[data-row="3"][data-step="-1"]');
+  submit();
+  click('.practice-finish a');
+  add(0,7); add(1,5); add(2,2); add(3,1); submit();
+  expect(root.querySelector('.mission-error')!.textContent).toContain('ridge');
+  click('[data-row="0"][data-step="-1"]');
+  submit();
+  expect(root.querySelector('.mission-error')!.textContent).toContain('15');
+  add(3,1); submit();
+  click('.practice-finish a');
+  pick(0,1); submit();
+  expect(root.querySelector('.mission-error')!.textContent).toContain('escort');
+  pick(0,2); submit();
+  click('button[lang="fr"]');
+  pick(1,1); submit();
+  expect(root.querySelector('.squad-photo')).toBeNull();
+  pick(2,3); submit();
+  expect(root.querySelector('.squad-photo')).toBeTruthy();
+  expect(JSON.parse(localStorage.getItem('learning.campaign.v1')!)).toEqual(chapters);
+});
+
+test('backline accepts an ammo buffer but rejects double booking reserved 40 mm', () => {
+  localStorage.setItem('learning.campaign.v1', JSON.stringify(['first-run', ...path]));
+  new LearningView().mount(root,'mission-backline');
+  for (const [i,k] of [[8,2],[9,1],[4,2],[5,1],[6,3],[10,1]]) {
+    click(`[data-row="${i}"][data-pick="${k}"]`);
+  }
+  [5,4,0,2].forEach((amount,i) => {
+    for (let j=0;j<amount;j++) click(`[data-row="${i}"][data-step="1"]`);
+  });
+  click('.op-submit');
+  expect(root.querySelector('.mission-error')!.textContent).toContain('owner');
+  click('[data-row="10"][data-pick="2"]');
+  click('.op-submit');
+  expect(root.querySelector('.practice-finish')!.textContent).toContain('8 shirts and 5 ammo');
 });

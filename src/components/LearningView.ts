@@ -1,6 +1,7 @@
 import { mountPractice, path } from './FieldPractice';
 import { missions, mountMission } from './LearningMissions';
-import { Campaign, squadPhoto, briefing, chapters as stages } from './LogiCampaign';
+import { mountOperation } from './LogiOperation';
+import { Campaign, type Operation, briefing, chapters as stages } from './LogiCampaign';
 import { FirstRun } from './FirstRun';
 import english from '../data/learning.en.json';
 import { illustrate } from '../data/learningFigures';
@@ -35,7 +36,7 @@ const key = 'learning.completed.v1';
 export class LearningView {
   private campaign = new Campaign();
   private referenceFor?: Guide;
-  private drafts = new Map<Guide, number[]>();
+  private drafts = new Map<Guide | Operation, number[]>();
   private choices = new Map<Guide, number>();
   private done = new Set<Guide>();
   private query = '';
@@ -55,7 +56,7 @@ export class LearningView {
     const root = document.createElement('section');
     root.className = 'learning';
     parent.replaceChildren(root);
-    const resolve = (name?: string) => name === 'first-run' ? 'first-run' as const : ids.find(id => id === name);
+    const resolve = (name?: string) => stages.find(id => id === name && (campaignMode || id === 'first-run' || ids.some(g => g === id)));
     let campaignMode = guide?.startsWith('mission-') ?? false;
     let current = resolve(campaignMode ? guide?.slice(8) : guide);
     const mission = new FirstRun();
@@ -66,6 +67,14 @@ export class LearningView {
       if (current === 'first-run') {
         root.innerHTML = `<div class="learn-wrap run-page"><header><button data-guide="">← ${this.fr ? 'Formations' : 'All guides'}</button>${this.language()}</header><article></article></div>`;
         mission.mount(root.querySelector('article')!, this.fr, () => this.campaign.clear('first-run'));
+      } else if (current === 'backline' || current === 'orders' || current === 'reroute') {
+        const id = current;
+        const active = this.campaign.current();
+        if (active && stages.indexOf(active) < stages.indexOf(id)) return this.home(root);
+        root.innerHTML = `<div class="learn-wrap run-page"><header><button data-guide="">← ${this.fr ? 'Formations' : 'All guides'}</button>${this.language()}</header>${briefing(id,this.fr)}<article class="logi-op"></article></div>`;
+        const draft = this.drafts.get(id) ?? [];
+        this.drafts.set(id,draft);
+        mountOperation(root.querySelector('article')!, id, this.fr, draft, () => this.campaign.clear(id));
       } else if (current) this.read(root, current, campaignMode);
       else this.home(root);
       root.querySelector('h1')?.focus();
@@ -79,7 +88,7 @@ export class LearningView {
         try { localStorage.setItem('learning.lang', target.lang); } catch { /* Session only */ }
       } else {
         const name = target.dataset.guide ?? target.getAttribute('href')?.split('/').pop();
-        this.referenceFor = campaignMode && current === name && current !== 'first-run' ? current : undefined;
+        this.referenceFor = campaignMode && current === name && current ? ids.find(g => g === current) : undefined;
         campaignMode = name?.startsWith('mission-') ?? false;
         current = resolve(campaignMode ? name?.slice(8) : name);
         const hash = route('learning', campaignMode ? name : current);
@@ -210,7 +219,7 @@ export class LearningView {
 
   private play(article: HTMLElement, id: Guide) {
     const fr = this.fr;
-    const next = path[path.indexOf(id)+1];
+    const next = path.at(path.indexOf(id)+1) ?? 'backline';
     const practice = document.createElement('section');
     practice.className = 'field-practice';
     const finish = document.createElement('div');
@@ -223,14 +232,10 @@ export class LearningView {
       if (passed) {
         this.campaign.clear(id);
       }
-      const destination = next ? 'mission-' + next : next;
-      const result = !next
-        ? (fr ? '« Merci, chef Pigeokune. » La recrue démarre. Tu es désormais Squad Lead !' : '“Thanks, Chief Case.” The rookie drives off. You’re now Squad Lead!')
-        : (fr ? 'Mission réussie' : 'Mission complete');
-      finish.innerHTML = passed ? `✓ ${result} · <a href="${route('learning',destination)}">${next ? (fr ? lessons[next].title : guides[next][0]) : (fr ? 'Formations' : 'All guides')} →</a>`
+      const label = next === 'backline' ? (fr ? 'Prends le back en main' : 'Run the backline') : (fr ? lessons[next].title : guides[next][0]);
+      finish.innerHTML = passed ? `✓ ${fr ? 'Mission réussie' : 'Mission complete'} · <a href="${route('learning','mission-'+next)}">${label} →</a>`
         : practice.dataset.result === 'correct' ? (fr ? 'Il reste la décision à valider.' : 'Confirm your decision to finish.') +
           ` <button class="review-choice">${fr ? 'Revoir la question ↑' : 'Review question ↑'}</button>` : '';
-      if (passed && !next && !this.campaign.current()) finish.insertAdjacentHTML('beforeend', squadPhoto(fr));
       const review = finish.querySelector<HTMLButtonElement>('.review-choice');
       if (review) review.onclick = () => article.querySelector<HTMLButtonElement>('.run-options button')?.focus();
     };

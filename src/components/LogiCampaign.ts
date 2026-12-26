@@ -10,8 +10,9 @@ export function squadPhoto(fr: boolean) {
   </figure>`;
 }
 
-export type Chapter = 'first-run' | Guide;
-export const chapters: Chapter[] = ['first-run', ...path];
+export type Operation = 'backline' | 'orders' | 'reroute';
+export type Chapter = 'first-run' | Guide | Operation;
+export const chapters: Chapter[] = ['first-run', ...path, 'backline', 'orders', 'reroute'];
 type Story = [string, string, string, string];
 const story: Record<Chapter, Story> = {
   'first-run': ['Just in case','J’en pige aucune',
@@ -50,12 +51,24 @@ const story: Record<Chapter, Story> = {
   regles: ['Night shift','La relève de nuit',
     'The convoy made it. The next shift needs a reserve code and a reliable timer. Justin checks Discord and spots a warning.',
     'Le convoi est passé. La relève a besoin du code de réserve et d’un délai fiable. En ouvrant Discord, Jean voit une alerte.'],
+  backline: ['Run the backline','Prends le back en main',
+    '18:00 · The op lead needs a reserve at West Depot by 18:30. Justin has two people and a half-finished checklist.',
+    '18 h · Le lead op veut une réserve au dépôt Ouest pour 18 h 30. Jean récupère deux équipiers et une todolist à moitié remplie.'],
+  orders: ['One truck, two calls','Un camion, deux demandes',
+    '18:30 · West Depot confirms receipt. One truck is ready. Both the bridge and the ridge are calling for supplies.',
+    '18 h 30 · Le dépôt Ouest confirme la réception. Un seul camion est prêt. Le pont et la crête réclament du ravitaillement.'],
+  reroute: ['The road is cut','La route est coupée',
+    '18:32 · Your truck is loaded for the bridge. Scouts report partisans on the direct road. The op lead still expects you at 18:40.',
+    '18 h 32 · Ton camion est chargé pour le pont. Les éclaireurs signalent des partisans sur la route directe. Le lead op t’attend toujours à 18 h 40.'],
   outils: ['Your turn to brief','À toi de briefer',
     'A new recruit asks Justin what to load. He nearly says “a bit of everything”. Give the rookie a real order using the depot report.',
     'Une recrue demande à Jean quoi charger. « J’en pige aucune, chef. » Jean sourit. À lui de préparer un ordre clair à partir du relevé du dépôt.'],
 };
 function artwork(id: Chapter) {
-  const scene = id === 'first-run' ? 'transport' : id === 'transport' ? 'delivery' : id;
+  const scenes: Partial<Record<Chapter,string>> = {
+    'first-run': 'transport', transport: 'delivery', backline: 'planning', orders: 'harbor', reroute: 'rail',
+  };
+  const scene = scenes[id] ?? id;
   return `--art:url('/assets/learning/${scene}.webp')`;
 }
 
@@ -90,7 +103,7 @@ export class Campaign {
       <div>
       <small>11e · ${fr ? 'CAMPAGNE LOGI' : 'LOGI CAMPAIGN'} · ${current ? chapters.indexOf(id)+1 : chapters.length} / ${chapters.length}</small>
       <h2>${!current ? 'Squad Lead' : fr ? 'Jean Pigeokune' : 'Justin Case'}</h2>
-      <p>${current ? story[id][fr ? 3 : 2] : (fr ? 'Tu as formé la relève, Jean Pigeokune. La squad est à tes ordres !' : 'You trained your replacement, Justin Case. The squad is yours to lead!')}</p>
+      <p>${current ? story[id][fr ? 3 : 2] : (fr ? 'Du back au front, tu as tenu la ligne. À toi de mener la squad, Jean Pigeokune !' : 'You kept the front supplied, Justin Case. The squad is yours to lead!')}</p>
       <a href="${route('learning',id === 'first-run' ? id : 'mission-'+id)}">${action} →</a>
       <div class="campaign-track">${chapters.map((chapter,i) => {
         const name = story[chapter][fr ? 1 : 0];
