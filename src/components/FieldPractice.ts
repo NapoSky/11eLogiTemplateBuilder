@@ -1,3 +1,4 @@
+import { mountFacility, type FacilityId } from './FacilityPractice';
 import { mountBunkers } from './BunkerDispatch';
 import { mountDispatch, type Dispatch } from './DispatchPractice';
 import { mountRefinery } from './RefineryPractice';
@@ -8,7 +9,7 @@ import type { Guide } from '../data/fieldGuides';
 type Pair = [string, string];
 type Part = [Icon, string, string, number?];
 type Task = { brief: Pair; parts: Part[]; outcome: Pair; capacity?: number };
-export const tasks: Record<Guide, Task | { kind: 'refinery' | 'macro' | Dispatch }> = {
+export const tasks: Record<FacilityId, { kind: 'facility' }> & Record<Guide, Task | { kind: 'refinery' | 'macro' | Dispatch }> = {
   bases: {
     brief: ['Start at the salvage field. The refinery supplies the factory, which makes the Soldier Supplies (shirts) needed for respawns.', 'Pars du champ de ferraille. La raffinerie fournit les matériaux à l’usine, qui fabrique les « shirts » nécessaires aux réapparitions.'],
     parts: [['salvage','Gather salvage','Récolter la ferraille'],['bmat','Refine salvage into Bmats at the Refinery','Raffiner la ferraille en Bmats à la raffinerie'],['shirts','Use Bmats to make shirts at the Factory','Fabriquer les shirts à l’usine avec les Bmats'],['truck','Deliver to the base','Livrer la base']],
@@ -27,6 +28,9 @@ export const tasks: Record<Guide, Task | { kind: 'refinery' | 'macro' | Dispatch
     outcome: ['Full truck. You covered respawns, repairs, ammunition and first aid. Check the route before leaving.',
       'Camion plein. Tu couvres les réapparitions, les réparations, les munitions et les soins. Vérifie la route avant de partir.'],
   },
+  msup: { kind: 'facility' },
+  ammo: { kind: 'facility' },
+  ikf: { kind: 'facility' },
   facilities: {
     brief: ['Move the shipment from the workshop to the bunker. The depot converts disassembled crates into standard ones.', 'Achemine les caisses de l’atelier au bunker. Au dépôt, les caisses démontées deviennent des caisses standard.'],
     parts: [['crate','Collect disassembled crates','Retirer les caisses démontées'],['depot','Submit at a depot or seaport','Soumettre au dépôt ou au port'],['truck','Withdraw standard crates','Retirer les caisses standard'],['radio','Supply the base','Ravitailler la base']],
@@ -60,9 +64,10 @@ export const tasks: Record<Guide, Task | { kind: 'refinery' | 'macro' | Dispatch
   },
 };
 
-export const path = Object.keys(tasks) as Guide[];
+export const path = Object.keys(tasks) as (Guide | FacilityId)[];
 
-export function mountPractice(host: HTMLElement, id: Guide, fr: boolean, draft: number[], onChange: () => void) {
+export function mountPractice(host: HTMLElement, id: Guide | FacilityId, fr: boolean, draft: number[], onChange: () => void) {
+  if (id === 'msup' || id === 'ammo' || id === 'ikf') return mountFacility(host,id,fr,draft,onChange);
   const task = tasks[id];
   if ('kind' in task) return task.kind === 'macro' ? mountBunkers(host, fr, draft, onChange)
     : task.kind === 'refinery'

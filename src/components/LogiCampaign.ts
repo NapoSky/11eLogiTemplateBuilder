@@ -1,5 +1,4 @@
 import { path } from './FieldPractice';
-import type { Guide } from '../data/fieldGuides';
 import { route } from '../services/routes';
 
 const photo = '/assets/learning/squad-lead.webp';
@@ -15,7 +14,7 @@ export function squadPhoto(fr: boolean) {
 }
 
 export type Operation = 'backline' | 'orders' | 'reroute';
-export type Chapter = 'first-run' | Guide | Operation;
+export type Chapter = 'first-run' | typeof path[number] | Operation;
 export const chapters: Chapter[] = ['first-run', ...path, 'backline', 'orders', 'reroute'];
 type Story = [string, string, string, string];
 const story: Record<Chapter, Story> = {
@@ -37,6 +36,15 @@ const story: Record<Chapter, Story> = {
   transport: ['Under fire','Sous les tirs',
     '“Case, we have rifles to spare but hardly any ammo. We’re running low on shirts, the medics need bandages and the builders are repairing under fire. Send a full truck!”',
     '« Pigeokune, on a des fusils à la pelle, mais presque plus de munitions. On manque de shirts, les médics réclament des bandages et les gars réparent sous les tirs. Envoie un camion plein ! »'],
+  msup: ['MSUP Fac · Keep the tunnel supplied','MSUP Fac · Sauver le réseau',
+    'Justin takes over the Materials Factory. The maintenance tunnel is almost empty and the next driver leaves in four minutes.',
+    'Jean prend la relève à la Materials Factory. Le Maintenance Tunnel est presque vide et le prochain chauffeur part dans quatre minutes.'],
+  ammo: ['Ammo Fac · The guns fall silent','Ammo Fac · Les canons se taisent',
+    'The battery needs another run of 120 mm shells. Justin finds the Ammunition Factory idle. Only one supply truck is available.',
+    'La batterie réclame une nouvelle série d’obus de 120 mm. Jean trouve l’Ammunition Factory à l’arrêt. Un seul camion peut apporter les matériaux.'],
+  ikf: ['IKF · Clear the output','IKF · Libérer la sortie',
+    'The Infantry Kit Factory owes the infantry three batches of uniforms. Justin has the materials, but the output stockpile is almost full.',
+    'L’infanterie attend trois lots d’uniformes. Jean a les matériaux, mais la réserve de sortie de l’Infantry Kit Factory est presque pleine.'],
   facilities: ['Rejected at the gate','Refus au déchargement',
     'The facility crew hands Justin a shipment. At the bunker, nothing unloads. “I swear the crates looked normal in the dark.”',
     'L’équipe de la facility confie une cargaison à Jean. Au bunker, rien ne se décharge. « Je te jure, dans le noir elles avaient l’air normales. »'],
@@ -68,9 +76,13 @@ const story: Record<Chapter, Story> = {
     'A new recruit asks Justin what to load. He nearly says “a bit of everything”. Give the rookie a real order using the depot report.',
     'Une recrue demande à Jean quoi charger. « J’en pige aucune, chef. » Jean sourit. À lui de préparer un ordre clair à partir du relevé du dépôt.'],
 };
+export function chapterTitle(id: Chapter, fr: boolean) {
+  return story[id][fr ? 1 : 0];
+}
+
 function artwork(id: Chapter) {
   const scenes: Partial<Record<Chapter,string>> = {
-    'first-run': 'transport', transport: 'delivery', backline: 'planning', orders: 'harbor',
+    msup: 'power', ammo: 'refinery', ikf: 'flatbed', 'first-run': 'transport', transport: 'delivery', backline: 'planning', orders: 'harbor',
   };
   const scene = scenes[id] ?? id;
   return `--art:url('/assets/learning/${scene}.webp')`;
@@ -79,7 +91,7 @@ function artwork(id: Chapter) {
 export function briefing(id: Chapter, fr: boolean) {
   const pos = chapters.indexOf(id);
 
-  const rank = (fr ? ['Recrue','Chauffeur','Logisticien','Chef de convoi'] : ['Recruit','Driver','Quartermaster','Convoy lead'])[Math.floor(pos/4)];
+  const rank = (fr ? ['Recrue','Chauffeur','Logisticien','Chef de convoi'] : ['Recruit','Driver','Quartermaster','Convoy lead'])[Math.floor(pos * 4 / chapters.length)];
   return `<div class="campaign-story" style="${artwork(id)}">
     <small>${fr ? 'Jean Pigeokune' : 'Justin Case'} · ${rank} · ${pos+1}/${chapters.length}</small>
     <h1 tabindex="-1">${story[id][fr ? 1 : 0]}</h1><p>${story[id][fr ? 3 : 2]}</p></div>`;
@@ -93,6 +105,7 @@ export class Campaign {
       if (Array.isArray(ids)) this.cleared = new Set(chapters.filter(id => ids.includes(id)));
     } catch { /* Session only */ }
   }
+  completed(id: Chapter) { return this.cleared.has(id); }
   current() { return chapters.find(id => !this.cleared.has(id)); }
   clear(id: Chapter) {
     this.cleared.add(id);
@@ -109,7 +122,7 @@ export class Campaign {
       <p>${current ? story[id][fr ? 3 : 2] : (fr ? 'Du back au front, la squad est à tes ordres !' : 'From depot to front, the squad is yours to lead!')}</p>
       <a href="${route('learning',id === 'first-run' ? id : 'mission-'+id)}">${action} →</a> ${current ? '' : downloadPhoto(fr)}
       <div class="campaign-track">${chapters.map((chapter,i) => {
-        const name = story[chapter][fr ? 1 : 0];
+        const name = chapterTitle(chapter,fr);
         const link = route('learning',chapter === 'first-run' ? chapter : 'mission-'+chapter);
         return this.cleared.has(chapter) || chapter === current ? `<a href="${link}" aria-label="${name}" title="${name}">${this.cleared.has(chapter) ? '✓' : i+1}</a>` : `<span title="${name}">${i+1}</span>`;
       }).join('')}</div></div></div>`;

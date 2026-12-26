@@ -1269,3 +1269,17 @@ button.template-load-choice:hover { border-color: #80b4ff; background: #263d59; 
 @media(min-width:1050px) {
   .guide-page article table.material-index { display:table; width:100%; overflow:hidden; }
 }
+
+.facility-lab h3 { display:flex; align-items:center; gap:12px; }
+.facility-lab img { width:48px; height:48px; object-fit:contain; }
+.facility-lab > strong { color:#ffd18b; }
+.facility-lab > label { display:grid; grid-template-columns:minmax(125px,22%) 1fr 50px; align-items:center; margin:18px 0; gap:12px; }
+.facility-lab input { accent-color:#ffd18b; cursor:pointer; min-width:0; }
+.facility-lab b { text-align:center; font-variant-numeric:tabular-nums; }
+.lab-report { display:flex; flex-wrap:wrap; gap:10px; margin:16px 0; }
+.lab-report span { flex:1 1 170px; padding:14px; background:#1b334d; border-radius:8px; font-variant-numeric:tabular-nums; }
+.facility-lab fieldset { margin-bottom:18px; border:0; padding:0; }
+.facility-lab fieldset label { display:inline-flex; gap:10px; align-items:center; padding:10px 16px; margin:8px 8px 0 0; border:1px solid #5986af; border-radius:8px; cursor:pointer; }
+.facility-lab fieldset label:has(:checked) { border-color:#ffd18b; color:#ffd18b; }
+.facility-lab fieldset input { width:auto; }
+.lab-success { color:#8ee4bc; }

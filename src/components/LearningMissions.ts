@@ -1,8 +1,9 @@
+import type { FacilityId } from './FacilityPractice';
 import type { Guide } from '../data/fieldGuides';
 
 import type { Operation } from './LogiCampaign';
 
-export type MissionId = Guide | Operation;
+export type MissionId = Guide | FacilityId | Operation;
 type Pair = [string, string];
 type Mission = { question: Pair; options: Pair[]; correct: number; why: Pair };
 export const missions: Record<MissionId, Mission> = {
@@ -25,6 +26,21 @@ export const missions: Record<MissionId, Mission> = {
     question: ['The front needs shirts and the depot is empty. Where do you turn Bmats into shirts?', 'Le front demande des shirts et le dépôt est vide. Où transformer les Bmats en shirts ?'],
     options: [['Refinery','Raffinerie'],['Factory','Usine']],
     correct: 1, why: ['At the Refinery, salvage becomes Bmats. At the Factory, use those Bmats to make Soldier Supplies.', 'À la raffinerie, la ferraille devient des Bmats. À l’usine, utilise ces Bmats pour produire des Soldier Supplies.'],
+  },
+  msup: {
+    question: ['The public order is set to Construction Materials. You have 3 MW and Salvage. What should the operator select?', 'La commande publique est réglée sur Construction Materials. Tu as 3 MW et du Salvage. Quelle recette choisis-tu ?'],
+    options: [['Keep producing CM','Continuer les CM'],['Maintenance Supplies','Maintenance Supplies'],['Soldier Supplies','Soldier Supplies']],
+    correct: 1, why: ['Maintenance Supplies prevent decay. CM are for construction and shirts are for respawns.', 'Les Msupps protègent les structures de la dégradation. Les CM servent à construire, les shirts à réapparaître.'],
+  },
+  ammo: {
+    question: ['Which workshop can make the requested 120 mm shells?', 'Quel atelier peut produire les obus de 120 mm demandés ?'],
+    options: [['Rocket Battery Workshop','Rocket Battery Workshop'],['Small Arms Workshop','Small Arms Workshop'],['Large Shell Factory','Large Shell Factory']],
+    correct: 2, why: ['Check the upgrade before sending materials. The Large Shell Factory makes 120 mm shells. Rocket and small arms lines cannot.', 'Vérifie l’amélioration avant d’envoyer le camion. Le 120 mm se fabrique à la Large Shell Factory. Les lignes de roquettes et d’armes légères ne le proposent pas.'],
+  },
+  ikf: {
+    question: ['The IKF has 12 MW and no upgrade. How do you start an order for standard uniforms?', 'L’IKF dispose de 12 MW et n’a aucune amélioration. Comment préparer les uniformes standards ?'],
+    options: [['Use the base uniform recipe','Utiliser la recette de base'],['Install Small Arms Workshop','Installer le Small Arms Workshop'],['Move the order to the Materials Factory','Déplacer la commande à la Materials Factory']],
+    correct: 0, why: ['The base IKF already makes uniforms from CM. Small Arms Workshop adds other recipes.', 'L’IKF de base fabrique déjà les uniformes à partir de CM. Le Small Arms Workshop débloque d’autres recettes.'],
   },
   facilities: {
     question: ['The base refuses a disassembled crate. Where do you take it?', 'La base refuse une caisse démontée. Où l’apporter ?'],

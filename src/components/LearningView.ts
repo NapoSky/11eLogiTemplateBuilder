@@ -1,7 +1,7 @@
 import { mountPractice, path } from './FieldPractice';
 import { type MissionId, missions, mountMission } from './LearningMissions';
 import { mountOperation } from './LogiOperation';
-import { Campaign, type Operation, briefing, chapters as stages } from './LogiCampaign';
+import { Campaign, briefing, chapterTitle, chapters as stages } from './LogiCampaign';
 import { FirstRun } from './FirstRun';
 import english from '../data/learning.en.json';
 import { illustrate } from '../data/learningFigures';
@@ -37,12 +37,13 @@ export class LearningView {
   private campaign = new Campaign();
   private referenceFor?: MissionId;
   private reference(id: MissionId): Guide {
+    if (id === 'msup' || id === 'ammo' || id === 'ikf') return 'facilities';
     if (id === 'backline') return 'production';
     if (id === 'orders') return 'macro';
     if (id === 'reroute') return 'transport';
     return id;
   }
-  private drafts = new Map<Guide | Operation, number[]>();
+  private drafts = new Map<MissionId, number[]>();
   private choices = new Map<MissionId, number>();
   private done = new Set<Guide>();
   private query = '';
@@ -148,7 +149,7 @@ export class LearningView {
     const fr = this.fr;
     const [title, summary, , wiki] = guides[id];
     const currentChapter = this.campaign.current();
-    if (missionId && currentChapter && stages.indexOf(currentChapter) < stages.indexOf(missionId)) {
+    if (missionId && !this.campaign.completed(missionId) && currentChapter && stages.indexOf(currentChapter) < stages.indexOf(missionId)) {
       this.home(root);
       return;
     }
@@ -297,7 +298,7 @@ export class LearningView {
       if (passed) {
         this.campaign.clear(id);
       }
-      const label = next === 'backline' ? (fr ? 'Prends le back en main' : 'Run the backline') : (fr ? lessons[next].title : guides[next][0]);
+      const label = next === 'backline' ? (fr ? 'Prends le back en main' : 'Run the backline') : (next === 'msup' || next === 'ammo' || next === 'ikf' || next === 'facilities' ? chapterTitle(next,fr) : fr ? lessons[next].title : guides[next][0]);
       finish.innerHTML = passed ? `✓ ${fr ? 'Mission réussie' : 'Mission complete'} · <a href="${route('learning','mission-'+next)}">${label} →</a>`
         : practice.dataset.result === 'correct' ? (fr ? 'Il reste la décision à valider.' : 'Confirm your decision to finish.') +
           ` <button class="review-choice">${fr ? 'Revoir la question ↑' : 'Review question ↑'}</button>` : '';

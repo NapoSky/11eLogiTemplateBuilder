@@ -172,7 +172,7 @@ test('the refinery queue accepts repeated loads and supports undo', () => {
 });
 
 test('campaign unlocks after delivery, resumes across languages and leaves the library open', () => {
-  expect(root.querySelector('.campaign-track')!.children).toHaveLength(16);
+  expect(root.querySelector('.campaign-track')!.children).toHaveLength(19);
   expect(root.querySelectorAll('.campaign-track a')).toHaveLength(1);
   click('.run-cover a');
   click('.deliver');
@@ -211,7 +211,7 @@ test('each campaign stage has its own local artwork', () => {
     expect(art).toContain('/assets/learning/');
     covers.add(art);
   }
-  expect(covers.size).toBe(16);
+  expect(covers.size).toBe(stages.length);
 });
 
 test('garage order gives live guidance and rechecks edits before unlocking the next mission', () => {
@@ -531,4 +531,47 @@ test('production pairs each refinery output with its icon, input and use in both
       for (const cell of row.children) expect(cell.textContent?.trim()).toBeTruthy();
     }
   }
+});
+
+test.each([
+  ['msup', 2, [5], 'ammo'],
+  ['ammo', 3, [40,60], 'ikf'],
+  ['ikf', 1, [20,3], 'facilities'],
+] as const)('facility mission %s requires a decision and a valid plan', (id,choice,values,next) => {
+  playMission(id);
+  expect(root.querySelector('.field-help')!.getAttribute('href')).toBe('#/learning/facilities');
+  click('.check-plan');
+  expect(root.querySelector('.mission-error')!.textContent).toBeTruthy();
+  const sliders = () => [...root.querySelectorAll<HTMLInputElement>('.facility-lab input[type=range]')];
+  values.forEach((value,i) => {
+    const input = sliders()[i];
+    input.value = String(value);
+    input.dispatchEvent(new Event('input',{bubbles:true}));
+  });
+  if (id === 'msup') {
+    click('.check-plan');
+    expect(root.querySelector('.mission-error')!.textContent).toContain('Tunnel');
+    click('input[name=unload][value="1"]');
+    root.querySelector('input[name=unload]:checked')!.dispatchEvent(new Event('input',{bubbles:true}));
+  }
+  click('button[lang=fr]');
+  expect(sliders().map(input=>input.valueAsNumber)).toEqual(values);
+  click('.check-plan');
+  expect(root.querySelector('.lab-success')!.textContent).toBeTruthy();
+  expect(root.querySelector('.practice-finish a')).toBeNull();
+  click('.run-options button:nth-child('+choice+')');
+  expect(root.querySelector('.practice-finish a')!.getAttribute('href')).toBe('#/learning/mission-'+next);
+  click('.reset-plan');
+  expect(root.querySelector('.practice-finish a')).toBeNull();
+  expect(sliders().every(input=>input.valueAsNumber===0)).toBe(true);
+});
+
+test('returning graduates can replay completed chapters and resume at the new factory missions', () => {
+  const previous = chapters.filter(id=>!['msup','ammo','ikf'].includes(id));
+  localStorage.setItem('learning.campaign.v1', JSON.stringify(previous));
+  new LearningView().mount(root);
+  expect(root.querySelector('.run-cover a')!.getAttribute('href')).toBe('#/learning/mission-msup');
+  click('.campaign-track a[href="#/learning/mission-reroute"]');
+  expect(root.querySelector('.logi-op')).not.toBeNull();
+  expect(root.querySelector('.campaign-story')!.textContent).not.toContain('undefined');
 });
