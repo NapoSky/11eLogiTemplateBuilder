@@ -1079,7 +1079,7 @@ button.template-load-choice:hover { border-color: #80b4ff; background: #263d59; 
 .guide-page article :is(ul,ol):not(figure *) > li { margin-block:10px; }
 .guide-page li::marker { color:#91caff; }
 .guide-page hr { display:none; }
-.guide-page blockquote,.guide-page .guide-note { padding:14px 20px; background:#172a3d; border-left:3px solid #89c4ff; border-radius:0 10px 10px 0; }
+.guide-page blockquote { padding:14px 20px; background:#172a3d; border-left:3px solid #89c4ff; border-radius:0 10px 10px 0; }
 .guide-page blockquote p { margin:0; }
 .guide-page article figure { border-radius:12px; }
 .guide-page article .field-plate { width:42%; max-width:460px; float:right; margin:0 0 22px 32px; padding:0; overflow:hidden; }

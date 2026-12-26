@@ -57,7 +57,6 @@
   ],
   "facilities": [
     "<div>",
-    "<p class=\"guide-note\">Cette fiche est en cours de vérification. Confirme les recettes en jeu avant d’engager tes matériaux.</p>",
     "<h2>Que veux-tu produire ?</h2>",
     "<p>Pour une commande classique, commence par la fiche <a href=\"#production\">Production</a>. Pour produire sur le terrain, ton équipe peut construire un groupe de bâtiments appelé <em>compound</em>.</p>",
     "<p>Dans les deux exemples, la <strong>Materials Factory</strong> fournit les Maintenance Supplies (Msupps) pour entretenir le site. Choisis ensuite le deuxième bâtiment selon la commande.</p>",

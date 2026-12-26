@@ -56,7 +56,6 @@
     "<p>For access limits, the keypad and expiry, see <a href=\"#stocks\">Stock management</a>.</p>"
   ],
   "facilities": [
-    "<p class=\"guide-note\">Check the current in-game recipes before committing materials. This guide is still being reviewed.</p>",
     "<h2>What do you need to make?</h2>",
     "<p>For standard orders, start with <a href=\"#production\">Production</a>. To manufacture supplies in the field, your crew can build a group of facilities called a <em>compound</em>.</p>",
     "<p>In both examples, the <strong>Materials Factory</strong> supplies Maintenance Supplies (Msupps) for upkeep. Choose the second building based on the order.</p>",
