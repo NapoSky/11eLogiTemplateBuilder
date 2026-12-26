@@ -1059,3 +1059,51 @@ button.template-load-choice:hover { border-color: #80b4ff; background: #263d59; 
   .priority-trucks strong { margin:auto; }
   .priority-trucks img { width:36px; }
 }
+
+/* The field manual shares navigation with the campaign, but has its own reading layout. */
+.guide-page { max-width:1510px; }
+.guide-page .learn-banner {
+  background:linear-gradient(90deg,#101d2e 25%,#101d2ee6 43%,#101d2e10 85%), var(--scene) right 48% / 63% auto no-repeat, #101d2e;
+  padding:clamp(28px,4vw,60px); min-height:210px;
+  display:flex; flex-direction:column; justify-content:center; align-items:start;
+}
+.guide-page .learn-banner h1 { font-size:clamp(30px,3.2vw,48px); line-height:1.12; max-width:22ch; text-wrap:balance; }
+.guide-page .learn-banner p { font-size:18px; max-width:min(48%,44ch); margin-top:12px; line-height:1.55; }
+.guide-page .learn-reader { margin-top:38px; gap:clamp(20px,3vw,54px); }
+.guide-page article { font-size:17px; line-height:1.75; color:#d5dfec; }
+.guide-page article :is(h2,h4,strong) { color:#f4f8ff; }
+.guide-page article h2 { clear:both; font-size:clamp(23px,2vw,30px); letter-spacing:-.025em; margin:48px 0 22px; border-top:1px solid #30445a; padding-top:32px; text-wrap:balance; }
+.guide-page article h2:first-child { margin-top:0; border-top:0; padding-top:0; }
+.guide-page article h3 { margin:30px 0 12px; font-size:20px; line-height:1.4; }
+.guide-page article :is(p,blockquote) { max-width:75ch; margin:16px 0; }
+.guide-page article :is(ul,ol):not(figure *) > li { margin-block:10px; }
+.guide-page li::marker { color:#91caff; }
+.guide-page hr { display:none; }
+.guide-page blockquote,.guide-page .guide-note { padding:14px 20px; background:#172a3d; border-left:3px solid #89c4ff; border-radius:0 10px 10px 0; }
+.guide-page blockquote p { margin:0; }
+.guide-page article figure { border-radius:12px; }
+.guide-page article .field-plate { width:42%; max-width:460px; float:right; margin:0 0 22px 32px; padding:0; overflow:hidden; }
+.guide-page article .field-plate img { width:100%; height:auto; display:block; }
+.guide-page .field-plate figcaption { padding:14px 18px; line-height:1.5; }
+.guide-page article figure.learn-scene { display:grid; grid-template-columns:58% 1fr; align-items:center; gap:8px; }
+.guide-page .learn-scene figcaption { font-size:17px; padding:18px; line-height:1.6; }
+.guide-page article table { clear:both; margin:24px 0; line-height:1.55; font-size:15px; }
+.guide-page :is(th,td) { padding:12px 16px; vertical-align:top; }
+.guide-page th { background:#203650; color:#c0e0ff; }
+.guide-page tr:nth-child(even) { background:#152231; }
+.guide-page article .guide-entry { list-style:none; margin:22px 0 22px -24px; padding:20px 24px; background:#162335; border-radius:10px; max-width:82ch; }
+.guide-page .guide-entry > strong:first-child { display:block; font-size:19px; color:#a5d2ff; margin-bottom:8px; }
+.guide-page .paragraph-break { display:block; content:""; margin-bottom:14px; }
+.guide-page .learn-reader nav button { padding:9px 14px; line-height:1.45; }
+@media(max-width:1050px) {
+  .guide-page article .field-plate { width:100%; max-width:unset; float:none; margin:20px 0; }
+  .guide-page article :is(figure.learn-scene,figure.field-plate) { display:grid; grid-template-columns:55% 1fr; align-items:center; }
+}
+@media(max-width:700px) {
+  .guide-page .learn-banner { background:linear-gradient(0deg,#101d2e 44%,transparent 93%),var(--scene) center 30% / cover; padding:140px 20px 22px; }
+  .guide-page .learn-banner p { max-width:100%; font-size:16px; }
+  .guide-page article { font-size:16px; }
+  .guide-page article :is(figure.learn-scene,figure.field-plate) { display:block; }
+  .guide-page article .guide-entry { padding:16px; }
+  .guide-page .learn-reader { margin-top:20px; }
+}

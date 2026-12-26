@@ -104,7 +104,7 @@ export function mountMission(article: HTMLElement, id: Guide, fr: boolean, choic
     reasoning.append(...Array.from(section.children));
     section.append(reasoning);
   }
-  article.querySelector('figure[data-visual], [data-anchor]')!.after(section);
+  article.append(section);
   bindChoices(section.querySelector('.run-options')!, fr, mission.correct, mission.options.map(() => mission.why[lang]), i => { choices.set(id,i); onChange(); }, choices.get(id));
   return section;
 }

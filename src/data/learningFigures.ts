@@ -82,6 +82,11 @@ function visual(name: string, fr: boolean): string {
         row('truck',t('Move supplies','Livrer'),t('Rear logistics','Logistique arrière')),
         row('rifle',t('Take ground','Conquérir'),t('Front line','Front')),
         row('hammer',t('Secure a position','Consolider'),t('Builders','Construction')));
+    case 'tools':
+      return panel(t('Tools in the field','Outils sur le terrain'),
+        row('hammer',label('hammer'),t('Salvage and coal','Ferraille et charbon')),
+        row('sledge',label('sledge'),t('Also components and sulfur','Aussi composants et soufre')),
+        row('harvester','Harvester',t('Bulk gathering · needs fuel','Gros volumes · prévoir du carburant')));
     case 'farm':
       return panel(t('Choose a field by output','Quel champ pour quel besoin ?'),
         row('salvage','Salvage','Bmats · Emats · Diesel'),

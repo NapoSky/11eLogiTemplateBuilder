@@ -9,6 +9,10 @@ import { mountExercise } from './LearningExercise';
 import { guides, type Guide } from '../data/fieldGuides';
 import { route } from '../services/routes';
 
+const guideScenes: Partial<Record<Guide, string>> = {
+  transport: 'delivery', stocks: 'harbor', start: 'planning', production: 'refinery', facilities: 'power',
+};
+
 type Lesson = { title: string; summary: string; icon: string };
 const lessons: Record<Guide, Lesson> = {
   bases: { title: 'Débuter en logistique', summary: 'Du premier coup de marteau à la livraison au front.', icon: 'ItemIcons/HammerIcon' },
@@ -32,7 +36,6 @@ export class LearningView {
   private campaign = new Campaign();
   private referenceFor?: Guide;
   private drafts = new Map<Guide, number[]>();
-  private passed = new Set<Guide>();
   private choices = new Map<Guide, number>();
   private done = new Set<Guide>();
   private query = '';
@@ -47,8 +50,6 @@ export class LearningView {
     try {
       const saved = JSON.parse(localStorage.getItem(key) ?? '[]');
       if (Array.isArray(saved)) this.done = new Set(ids.filter(id => saved.includes(id)));
-      const passed = JSON.parse(localStorage.getItem('learning.practice.v1') ?? '[]');
-      if (Array.isArray(passed)) this.passed = new Set(path.filter(id => passed.includes(id)));
       this.fr = localStorage.getItem('learning.lang') === 'fr';
     } catch { /* Storage is optional. */ }
     const root = document.createElement('section');
@@ -119,7 +120,7 @@ export class LearningView {
         const [title, summary, scene] = guides[id];
         return `<a href="${route('learning', id)}" data-guide="${id}" style="--scene:url('/assets/backgrounds/template_${scene}.png')">
           <img alt="" src="/assets/icons/Textures/UI/${lessons[id].icon}.png"><strong>${fr ? lessons[id].title : title}</strong><span>${fr ? lessons[id].summary : summary}</span>
-          <small>${this.passed.has(id) ? '✓ ' : ''}Mission ${stages.indexOf(id)+1} · ${this.done.has(id) ? (fr ? '✓ Terminé' : '✓ Complete') : (fr ? 'Lire →' : 'Read →')}</small></a>`;
+          <small>${this.done.has(id) ? (fr ? '✓ Terminé' : '✓ Complete') : (fr ? 'Lire →' : 'Read →')}</small></a>`;
       }).join('')}</div>`;
       root.querySelector('.learn-results')!.innerHTML = term
         ? grid(matches.length ? (fr ? 'Résultats' : 'Results') : (fr ? 'Aucune fiche trouvée' : 'No guides found'), matches)
@@ -134,9 +135,7 @@ export class LearningView {
 
   private read(root: HTMLElement, id: Guide, campaignMode: boolean) {
     const fr = this.fr;
-    const index = path.indexOf(id);
-    const next = path[index+1];
-    const [title, summary, scene, wiki] = guides[id];
+    const [title, summary, , wiki] = guides[id];
     const currentChapter = this.campaign.current();
     if (campaignMode && currentChapter && stages.indexOf(currentChapter) < stages.indexOf(id)) {
       this.home(root);
@@ -146,15 +145,14 @@ export class LearningView {
     if (campaignMode) {
       root.innerHTML = `<div class="learn-wrap run-page">${back}${briefing(id,fr)}
         <a class="field-help" href="${route('learning',id)}">${fr ? 'Consulter la fiche' : 'Open field guide'} · ${fr ? lessons[id].title : title} ↗</a>
-        <div class="learn-reader campaign-reader"><article><div data-anchor></div></article></div></div>`;
+        <div class="learn-reader campaign-reader"><article></article></div></div>`;
     } else {
-      root.innerHTML = `<div class="learn-wrap">
+      root.innerHTML = `<div class="learn-wrap guide-page">
         <header><button data-guide="">← ${fr ? 'Formations' : 'All guides'}</button>
         <button class="learn-done"></button>${this.language()}</header>
-        <div class="learn-banner" style="--scene:url('/assets/backgrounds/template_${scene}.png')">
+        <div class="learn-banner" style="--scene:url('/assets/learning/${guideScenes[id] ?? id}.webp')">
           <h1 tabindex="-1">${fr ? lessons[id].title : title}</h1><p>${fr ? lessons[id].summary : summary}</p>
           ${this.referenceFor === id ? `<a class="field-help" href="${route('learning','mission-'+id)}">← ${fr ? 'Reprendre la mission' : 'Resume mission'}</a>` : ''}
-          <button class="practice-jump">${fr ? 'Accéder à la mission' : 'Go to mission'} ${stages.indexOf(id)+1} ↓</button>
         </div>
         <div class="learn-reader">
         <nav aria-label="${fr ? 'Sommaire' : 'Contents'}"><small>${fr ? 'SOMMAIRE' : 'CONTENTS'}</small></nav>
@@ -165,50 +163,8 @@ export class LearningView {
         </div>`;
     }
     const article = root.querySelector('article')!;
+    if (campaignMode) return this.play(article, id);
     illustrate(article, fr);
-    const practice = document.createElement('section');
-    practice.className = 'field-practice';
-    const finish = document.createElement('div');
-    finish.className = 'practice-finish';
-    const step = document.createElement('small');
-    step.className = 'step-tag';
-    const refresh = () => {
-      step.textContent = (practice.dataset.result === 'correct' ? '✓ ' : '') + (id === 'macro' ? (fr ? '01 / 02 · Affectation' : '01 / 02 · Assignments') : (fr ? '02 / 02 · Mise en pratique' : '02 / 02 · Field exercise'));
-      const passed = practice.dataset.result === 'correct' && this.choices.get(id) === missions[id].correct;
-      if (passed) {
-        if (campaignMode) this.campaign.clear(id);
-        this.passed.add(id);
-        try { localStorage.setItem('learning.practice.v1', JSON.stringify([...this.passed])); } catch { /* optional */ }
-      }
-      const destination = next && campaignMode ? 'mission-' + next : next;
-      const result = campaignMode && !next
-        ? (fr ? '« Merci, chef Pigeokune. » La recrue démarre. Tu as formé la relève !' : '“Thanks, Chief Case.” The rookie drives off. You trained your replacement!')
-        : (fr ? 'Mission réussie' : 'Mission complete');
-      finish.innerHTML = passed ? `✓ ${result} · <a href="${route('learning',destination)}">${next ? (fr ? lessons[next].title : guides[next][0]) : (fr ? 'Formations' : 'All guides')} →</a>`
-        : practice.dataset.result === 'correct' ? (fr ? 'Il reste la décision à valider.' : 'Confirm your decision to finish.') +
-          ` <button class="review-choice">${fr ? 'Revoir la question ↑' : 'Review question ↑'}</button>` : '';
-      const review = finish.querySelector<HTMLButtonElement>('.review-choice');
-      if (review) review.onclick = () => article.querySelector<HTMLButtonElement>('.run-options button')?.focus();
-    };
-    const mission = mountMission(article, id, fr, this.choices, refresh);
-    mission.tabIndex = -1;
-    finish.setAttribute('role','status');
-    if (id === 'macro') {
-      mission.querySelector('.step-tag')!.textContent = fr ? '02 / 02 · Justification' : '02 / 02 · Reasoning';
-      mission.prepend(step, practice);
-      mission.append(finish);
-    } else mission.append(step, practice, finish);
-    const draft = this.drafts.get(id) ?? [];
-    this.drafts.set(id,draft);
-    mountPractice(practice,id,fr,draft,refresh);
-    if (id === 'macro') {
-      practice.querySelector('.practice-controls')!.before(mission.querySelector('.priority-reason')!);
-    }
-    if (campaignMode) return;
-    root.querySelector<HTMLButtonElement>('.practice-jump')!.onclick = () => {
-      mission.focus();
-      mission.scrollIntoView({block:'start'});
-    };
     const exercise = article.querySelector<HTMLElement>('[data-exercise]');
     if (exercise) mountExercise(exercise, fr);
     const toggle = root.querySelector<HTMLButtonElement>('.learn-done')!;
@@ -250,5 +206,46 @@ export class LearningView {
       const bounds = nav.getBoundingClientRect();
       if (rect.bottom > bounds.bottom || rect.top < bounds.top) nav.scrollTop += rect.top - bounds.top - 32;
     };
+  }
+
+  private play(article: HTMLElement, id: Guide) {
+    const fr = this.fr;
+    const next = path[path.indexOf(id)+1];
+    const practice = document.createElement('section');
+    practice.className = 'field-practice';
+    const finish = document.createElement('div');
+    finish.className = 'practice-finish';
+    const step = document.createElement('small');
+    step.className = 'step-tag';
+    const refresh = () => {
+      step.textContent = (practice.dataset.result === 'correct' ? '✓ ' : '') + (id === 'macro' ? (fr ? '01 / 02 · Affectation' : '01 / 02 · Assignments') : (fr ? '02 / 02 · Mise en pratique' : '02 / 02 · Field exercise'));
+      const passed = practice.dataset.result === 'correct' && this.choices.get(id) === missions[id].correct;
+      if (passed) {
+        this.campaign.clear(id);
+      }
+      const destination = next ? 'mission-' + next : next;
+      const result = !next
+        ? (fr ? '« Merci, chef Pigeokune. » La recrue démarre. Tu as formé la relève !' : '“Thanks, Chief Case.” The rookie drives off. You trained your replacement!')
+        : (fr ? 'Mission réussie' : 'Mission complete');
+      finish.innerHTML = passed ? `✓ ${result} · <a href="${route('learning',destination)}">${next ? (fr ? lessons[next].title : guides[next][0]) : (fr ? 'Formations' : 'All guides')} →</a>`
+        : practice.dataset.result === 'correct' ? (fr ? 'Il reste la décision à valider.' : 'Confirm your decision to finish.') +
+          ` <button class="review-choice">${fr ? 'Revoir la question ↑' : 'Review question ↑'}</button>` : '';
+      const review = finish.querySelector<HTMLButtonElement>('.review-choice');
+      if (review) review.onclick = () => article.querySelector<HTMLButtonElement>('.run-options button')?.focus();
+    };
+    const mission = mountMission(article, id, fr, this.choices, refresh);
+    mission.tabIndex = -1;
+    finish.setAttribute('role','status');
+    if (id === 'macro') {
+      mission.querySelector('.step-tag')!.textContent = fr ? '02 / 02 · Justification' : '02 / 02 · Reasoning';
+      mission.prepend(step, practice);
+      mission.append(finish);
+    } else mission.append(step, practice, finish);
+    const draft = this.drafts.get(id) ?? [];
+    this.drafts.set(id,draft);
+    mountPractice(practice,id,fr,draft,refresh);
+    if (id === 'macro') {
+      practice.querySelector('.practice-controls')!.before(mission.querySelector('.priority-reason')!);
+    }
   }
 }

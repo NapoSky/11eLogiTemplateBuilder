@@ -1,3 +1,4 @@
+import { path } from '../components/FieldPractice';
 import { LearningView } from '../components/LearningView';
 
 const root = document.createElement('main');
@@ -64,18 +65,18 @@ test('both languages show full guides with matching sections and local illustrat
     const id = card.dataset.guide!;
     new LearningView().mount(root, id);
     click('button[lang="en"]');
-    expect(root.querySelector('.learn-steps')).toBeNull();
+    expect(root.querySelector('.guide-mission,.practice-jump,.run-options,.field-practice')).toBeNull();
     const structure = () => {
       const article = root.querySelector('article')!;
       expect(article.textContent!.length).toBeGreaterThan(500);
       expect(root.querySelector('details, [data-full]')).toBeNull();
       expect(article.querySelector('figure img')).not.toBeNull();
-      const scene = article.querySelector('.learn-scene img');
+      const scene = article.querySelector('.learn-scene img, .field-plate img[src$="/production.webp"]');
       if (['production', 'transport', 'start', 'facilities'].includes(id)) {
         expect(scene?.getAttribute('src')).toBe(`/assets/learning/${id}.webp`);
         expect(scene?.getAttribute('alt')).toBeTruthy();
       }
-      for (const img of article.querySelectorAll('img:not(.learn-scene img, .reserve-limits img)')) expect(img.getAttribute('src')).toMatch(/^\/assets\/icons\//);
+      for (const img of article.querySelectorAll('img:not(.learn-scene img, .reserve-limits img, .field-plate img)')) expect(img.getAttribute('src')).toMatch(/^\/assets\/icons\//);
       return ['h2', 'h3', 'li', 'td', 'th', 'table', 'a'].map(tag => article.querySelectorAll(tag).length);
     };
     const en = structure();
@@ -119,9 +120,14 @@ test('resource links open Builder tabs and keep the reserve guide in Learning', 
   expect(location.hash).toBe('#/learning/regles');
 });
 
+function playMission(id: string) {
+  localStorage.setItem('learning.campaign.v1', JSON.stringify(['first-run', ...path.slice(0,path.indexOf(id as typeof path[number]))]));
+  new LearningView().mount(root,'mission-'+id);
+}
+
 test('field missions allow retries and keep the choice across translations', () => {
   for (const id of ['farm','production','stocks','transport','start','regles']) {
-    new LearningView().mount(root,id);
+    playMission(id);
     expect(root.querySelector('.run-hint')).toBeTruthy();
     const results = [...root.querySelectorAll<HTMLButtonElement>('.run-options button')].map(button => {
       button.click();
@@ -136,7 +142,7 @@ test('field missions allow retries and keep the choice across translations', () 
 });
 
 test('the convoy needs both a sound decision and a valid manifest', () => {
-  click('[data-guide="primo"]');
+  playMission('primo');
   const inputs = root.querySelectorAll<HTMLInputElement>('.practice-bank input');
   const load = (counts: number[]) => counts.forEach((value,i) => {
     inputs[i].value = String(value);
@@ -149,13 +155,13 @@ test('the convoy needs both a sound decision and a valid manifest', () => {
   click('.check-plan');
   expect(root.querySelector('.practice-finish a')).toBeNull();
   click('.run-options button:nth-child(2)');
-  expect(root.querySelector('.practice-finish a')!.getAttribute('href')).toBe('#/learning/regles');
+  expect(root.querySelector('.practice-finish a')!.getAttribute('href')).toBe('#/learning/mission-regles');
   new LearningView().mount(root);
-  expect(root.querySelector('[data-guide=primo]')!.textContent).toContain('✓ Mission');
+  expect(root.querySelector('.run-cover a')!.getAttribute('href')).toBe('#/learning/mission-regles');
 });
 
 test('the refinery queue accepts repeated loads and supports undo', () => {
-  click('[data-guide=start]');
+  playMission('start');
   const add = (name: string) => [...root.querySelectorAll<HTMLButtonElement>('.practice-bank button')].find(b => b.textContent === name)!.click();
   add('Diesel');
   click('.undo-plan');
@@ -185,7 +191,7 @@ test('campaign unlocks after delivery, resumes across languages and leaves the l
 });
 
 test('mission two supports keyboard placement, removal and undo', () => {
-  click('[data-guide=bases]');
+  playMission('bases');
   click('.practice-bank button');
   expect(root.querySelector('[data-slot="0"]')!.textContent).toContain('Refine');
   click('[data-slot="0"]');
@@ -208,7 +214,7 @@ test('each campaign stage has its own local artwork', () => {
 });
 
 test('garage order gives live guidance and rechecks edits before unlocking the next mission', () => {
-  click('[data-guide=farm]');
+  playMission('farm');
   click('.run-options button:nth-child(2)');
   click('.add-lot');
   expect(root.querySelector('.refinery-report')!.textContent).toContain('200 components');
@@ -226,7 +232,7 @@ test('garage order gives live guidance and rechecks edits before unlocking the n
 });
 
 test('repair order accounts for stock and shows the live salvage conversion', () => {
-  click('[data-guide=production]');
+  playMission('production');
   click('.run-options button:nth-child(3)');
   click('.dispatch-board [data-index="0"]');
   expect(root.querySelector('.dispatch-report')!.textContent).toContain('380 / 300');
@@ -241,7 +247,7 @@ test('repair order accounts for stock and shows the live salvage conversion', ()
 });
 
 test('public crates cannot be assigned to a squad reserve', () => {
-  click('[data-guide=stocks]');
+  playMission('stocks');
   click('[data-index="0"][data-place="1"]');
   click('[data-index="1"][data-place="1"]');
   expect(root.querySelector<HTMLButtonElement>('.check-plan')!.disabled).toBe(true);
@@ -250,7 +256,7 @@ test('public crates cannot be assigned to a squad reserve', () => {
 });
 
 test('two full trucks must protect respawns and counter armour, in either order', () => {
-  click('[data-guide=macro]');
+  playMission('macro');
   const send = (driver: number, destination: number) => {
     click(`[data-drag="${driver}"]`);
     click(`[data-slot="${destination}"]`);
@@ -279,13 +285,13 @@ test('two full trucks must protect respawns and counter armour, in either order'
 });
 
 test('incorrect selections and live errors clear when corrected', () => {
-  click('[data-guide=stocks]');
+  playMission('stocks');
   click('[data-index="0"][data-place="1"]');
   expect(root.querySelector('.dispatch-report .mission-error')).toBeTruthy();
   expect(root.querySelector('[aria-invalid=true]')?.textContent).toContain('Squad reserve');
   click('[data-index="0"][data-place="0"]');
   expect(root.querySelector('.mission-error, [aria-invalid=true]')).toBeNull();
-  new LearningView().mount(root,'farm');
+  playMission('farm');
   for (let n=0;n<4;n++) click('.add-lot');
   expect(root.querySelector('.refinery-report .mission-error')).toBeTruthy();
   click('.remove-lot');
@@ -311,7 +317,7 @@ test('guide procedures keep steps together and separate stockpile roles and limi
 
 test('the first supply run separates refinery inputs from factory orders in both languages', () => {
   for (const [lang, refine, make] of [['fr','raffinerie','usine'], ['en','Refinery','Factory']]) {
-    new LearningView().mount(root,'bases');
+    playMission('bases');
     click('button[lang="'+lang+'"]');
     expect(root.querySelector('.practice-bank [data-drag="1"]')!.textContent).toContain(refine);
     expect(root.querySelector('.practice-bank [data-drag="2"]')!.textContent).toContain(make);
@@ -324,7 +330,7 @@ test('the first supply run separates refinery inputs from factory orders in both
 });
 
 test('bunker delivery requires a full mixed load and accepts different repair priorities', () => {
-  click('[data-guide=transport]');
+  playMission('transport');
   click('.run-options button:nth-child(2)');
   const inputs = root.querySelectorAll<HTMLInputElement>('.practice-bank input');
   const validate = (load: number[]) => {
