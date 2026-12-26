@@ -1126,12 +1126,9 @@ button.template-load-choice:hover { border-color: #80b4ff; background: #263d59; 
 .logi-op .op-intel p,.logi-op section { margin:0; background:#162638; padding:18px; border-radius:12px; }
 .logi-op .op-intel b,.logi-op section span,.logi-op section small { display:block; margin:6px 0; color:#acd5ff; }
 .logi-op section img { width:46px; vertical-align:middle; margin-right:12px; }
-.logi-op fieldset { border:0; padding:0; margin:24px 0; min-width:0; display:flex; flex-wrap:wrap; gap:12px; }
-.logi-op legend { font-weight:700; margin-bottom:12px; }
-.logi-op :is(fieldset, label) button,.logi-op .op-crate { background:#1b3047; color:#f1f6fc; padding:12px 16px; border:1px solid #587798; border-radius:9px; font:inherit; cursor:pointer; text-align:left; }
-.logi-op fieldset button { flex:1 1 210px; }
-.logi-op button:enabled:hover { border-color:#ffd18b; }
-.logi-op button[aria-pressed=true],.logi-op .op-submit { background:#ffd18b; color:#102337; font-weight:700; }
+.logi-op label button,.logi-op .op-crate { background:#1b3047; color:#f1f6fc; padding:12px 16px; border:1px solid #587798; border-radius:9px; font:inherit; cursor:pointer; text-align:left; }
+.logi-op label button:enabled:hover { border-color:#ffd18b; }
+.logi-op .op-submit { background:#ffd18b; color:#102337; font-weight:700; }
 .logi-op label { display:flex; gap:8px; align-items:center; justify-content:space-between; margin:18px 0; }
 .logi-op label button { padding:8px 14px; }
 .logi-op label button:disabled { opacity:.45; cursor:default; }
@@ -1145,3 +1142,5 @@ button.template-load-choice:hover { border-color: #80b4ff; background: #263d59; 
 @media(max-width:850px) {
   .logi-op .op-truck { grid-template-columns:repeat(5,1fr); }
 }
+
+.logi-op .op-question { margin:24px 0; }

@@ -1,3 +1,4 @@
+import { bindChoices } from './LearningMissions';
 import { bindDrag } from './PracticeDrag';
 import { image } from '../data/learningFigures';
 import { route } from '../services/routes';
@@ -15,8 +16,8 @@ export function mountOperation(host: HTMLElement, id: Operation, fr: boolean, dr
   const value = (i: number) => draft[i] ?? 0;
   const total = () => lines.reduce((n,_,i) => n + value(i),0);
   const choice = (i: number, title: string, options: string[]) =>
-    `<fieldset><legend>${title}</legend>${options.map((option,k) =>
-      `<button data-row="${i}" data-pick="${k+1}" aria-pressed="${value(i) === k+1}">${option}</button>`).join('')}</fieldset>`;
+    `<div class="op-question"><h3>${title}</h3><div class="run-options" data-question="${i}">${options.map((option,k) =>
+      `<button data-row="${i}" data-pick="${k+1}">${option}</button>`).join('')}</div><p role="status"></p></div>`;
 
   function board() {
     const brief = back
@@ -78,10 +79,25 @@ export function mountOperation(host: HTMLElement, id: Operation, fr: boolean, dr
      t('A reservation is not a delivery. Pass on the road alert and get confirmation from the ridge.', 'Une réservation ne vaut pas livraison. Transmets l’alerte et attends la confirmation de la crête.')],
   ] as const;
 
+  const rules: Record<number, [number,string]> = {
+    4: [2, t('Sam has Bmats at the factory and can start the shirts immediately.', 'Sam a déjà les Bmats à l’usine et peut lancer les shirts immédiatement.')],
+    5: [1, t('Mia can refine salvage and crate the Bmats at the refinery.', 'Mia peut raffiner la ferraille et mettre les Bmats en caisses à la raffinerie.')],
+    9: [1, t('Prepare for the unlock without betting the current supply on an estimated time.', 'Prépare le déblocage sans sacrifier le ravitaillement actuel pour une date incertaine.')],
+    10: [2, t('Five crates already have an owner. Distinguish free stock from physical stock before promising a delivery.', 'Cinq caisses sont déjà engagées. Distingue stock libre et stock physique avant de promettre une livraison.')],
+    6: [3, t('Close only jobs received at West. Sam is still driving.', 'Ne clôture que les dépôts confirmés à l’Ouest. Sam roule encore.')],
+  };
+  radio.forEach(([, ,answer,why],i) => { rules[i+1] = [answer,why]; });
+
   function render() {
     host.innerHTML = (id === 'reroute' ? radio.slice(0,value(7)+1).map(([title,options],i) =>
       i < value(7) ? `<p>✓ ${options[value(i+1)-1]}</p>` : choice(i+1,title,[...options])).join('') : board()) +
       `<div role="status" class="mission-error"></div><div class="practice-controls"><button class="op-submit check-plan">${id === 'reroute' ? t('Transmit','Transmettre') : back ? t('Validate checklist','Valider la todolist') : t('Seal truck','Valider le chargement')}</button><button class="op-reset">${t('Reset','Réinitialiser')}</button></div>`;
+    host.querySelectorAll<HTMLElement>('[data-question]').forEach(group => {
+      const row = Number(group.dataset.question);
+      const [answer,why] = rules[row];
+      bindChoices(group,fr,answer-1,Array.from(group.querySelectorAll('button'), () => why),
+        index => { draft[row] = index+1; }, value(row) ? value(row)-1 : undefined);
+    });
     if (id !== 'reroute') update();
   }
 
@@ -113,13 +129,13 @@ export function mountOperation(host: HTMLElement, id: Operation, fr: boolean, dr
       return '';
     }
     if (back) {
-      if (value(9)!==1) return t('Prepare for the unlock without betting the current supply on an estimated time.', 'Prépare le déblocage sans sacrifier le ravitaillement actuel pour une date incertaine.');
+      if (value(9)!==rules[9][0]) return rules[9][1];
       if (value(0)<5 || value(3)<1) return t('Simulate one more pickup of 2 shirts and 1 ammo crate. Does the reserve still hold?', 'Simule encore un retrait de 2 caisses de shirts et 1 de munitions. La réserve tient-elle encore ?');
       if (value(1)!==4 || value(2)!==0) return t('Check confirmed rifles in transit and the separate Bmats target.', 'Revérifie les fusils déjà en route et l’objectif de Bmats.');
       if (total()-value(1)>7) return t('Sam cannot finish all that. Choose where to put the extra buffer.', 'Sam ne finira pas à temps. Choisis où placer la marge supplémentaire.');
-      if (value(4)!==2 || value(5)!==1) return t('Assign each worker to the job at their site.', 'Affecte chaque équipier à la tâche réalisable sur son site.');
-      if (value(10)!==2) return t('Five crates already have an owner. Distinguish free stock from physical stock before promising a delivery.', 'Cinq caisses sont déjà engagées. Distingue stock libre et stock physique avant de promettre une livraison.');
-      if (value(6)!==3) return t('Close only jobs received at West. Sam is still driving.', 'Ne clôture que les dépôts confirmés à l’Ouest. Sam roule encore.');
+      for (const row of [4,5]) if (value(row)!==rules[row][0]) return rules[row][1];
+      if (value(10)!==rules[10][0]) return rules[10][1];
+      if (value(6)!==rules[6][0]) return rules[6][1];
     } else {
       if (lines.some((line,i) => value(i)<line[5])) return t('Cover every bridge minimum.', 'Couvre chaque minimum du pont.');
       if (value(0)>6 || value(1)>5) return t('Keep 2 shirts and 1 Bmats crate for the ridge.', 'Garde 2 caisses de shirts et 1 de Bmats pour la crête.');
@@ -137,11 +153,11 @@ export function mountOperation(host: HTMLElement, id: Operation, fr: boolean, dr
       host.querySelector<HTMLButtonElement>(`[data-row="${add ?? remove}"][data-step="${add !== undefined ? 1 : -1}"]`)?.click();
       return;
     }
-    const status = host.querySelector<HTMLElement>('[role=status]')!;
+    const status = host.querySelector<HTMLElement>('.mission-error')!;
     status.textContent = '';
+    if (pick) return;
     if (row !== undefined) {
-      draft[+row] = pick ? +pick : value(+row) + Number(step);
-      if (pick) button.parentElement!.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed',String(b===button)));
+      draft[+row] = value(+row) + Number(step);
       if (id !== 'reroute') update();
       return;
     }

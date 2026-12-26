@@ -433,3 +433,18 @@ test.each(['backline','orders','reroute'])('%s uses the campaign decision and ex
   click('button[lang="fr"]');
   expect(root.querySelector('.run-options button:first-child')?.getAttribute('aria-pressed')).toBe('true');
 });
+
+test('operation questions give independent immediate feedback and reset it', () => {
+  localStorage.setItem('learning.campaign.v1', JSON.stringify(['first-run', ...path]));
+  new LearningView().mount(root,'mission-backline');
+  click('[data-row="9"][data-pick="2"]');
+  click('[data-row="4"][data-pick="2"]');
+  expect(root.querySelector('.op-question[data-result="retry"] [role=status]')?.textContent).toContain('Try again');
+  expect(root.querySelector('.op-question[data-result="correct"] [role=status]')?.textContent).toContain('Sam');
+  click('button[lang="fr"]');
+  expect(root.querySelector('.op-question[data-result="retry"] [role=status]')?.textContent).toContain('Réessaie');
+  click('[data-row="9"][data-pick="1"]');
+  expect(root.querySelectorAll('.op-question[data-result="correct"]')).toHaveLength(2);
+  click('.op-reset');
+  expect(root.querySelector('.op-question[data-result]')).toBeNull();
+});
