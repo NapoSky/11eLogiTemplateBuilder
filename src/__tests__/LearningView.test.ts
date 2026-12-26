@@ -21,7 +21,7 @@ test('each guide is local and all cross-references resolve', () => {
     expect(article.querySelector('script,iframe,[src]:not(img),style')).toBeNull();
     for (const link of article.querySelectorAll('a')) {
       const href = link.getAttribute('href')!;
-      if (href.startsWith('#')) expect(ids).toContain(href.split('/').pop());
+      if (href.startsWith('#')) expect([...ids, 'template', 'production', 'stockpiles', 'facilities', 'tech']).toContain(href.split('/').pop());
       else expect(href).toMatch(/^https:\/\/(foxhole\.wiki\.gg|github\.com)\//);
     }
     click('[data-guide=""]');
@@ -109,4 +109,28 @@ test('first run gives localized feedback, keeps choices and links to the full gu
   expect(root.querySelectorAll('.run-options [aria-pressed=true]')).toHaveLength(2);
   click('footer a');
   expect(location.hash).toBe('#/learning/bases');
+});
+
+test('resource links open Builder tabs and keep the reserve guide in Learning', () => {
+  click('[data-guide="outils"]');
+  expect([...root.querySelectorAll('.builder-tool')].map(a => a.getAttribute('href')))
+    .toEqual(['#/template','#/stockpiles','#/production','#/facilities','#/tech']);
+  click('a[href="#/learning/regles"]');
+  expect(location.hash).toBe('#/learning/regles');
+});
+
+test('field missions allow retries and keep the choice across translations', () => {
+  for (const id of ['farm','production','stocks','transport','start','regles']) {
+    new LearningView().mount(root,id);
+    expect(root.querySelector('.run-hint')).toBeTruthy();
+    const results = [...root.querySelectorAll<HTMLButtonElement>('.run-options button')].map(button => {
+      button.click();
+      return root.querySelector<HTMLElement>('.guide-mission')!.dataset.result;
+    });
+    expect(results.filter(result => result === 'correct')).toHaveLength(1);
+    expect(results).toContain('retry');
+    click('button[lang="fr"]');
+    expect(root.querySelector('.run-hint')!.textContent).toContain('Clique');
+    expect(root.querySelector('.run-options button:last-child')!.getAttribute('aria-pressed')).toBe('true');
+  }
 });

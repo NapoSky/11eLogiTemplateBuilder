@@ -15,5 +15,5 @@ export const guides: Record<Guide, Course> = {
   transport: ['Transport', 'Match the load to the route and unloading equipment.', 'naval_logistics', 'Vehicles'],
   facilities: ['Facilities', 'Follow the materials chain from salvage to shells.', 'build_facilities', 'Facilities'],
   macro: ['Logistics planning', 'Turn an operation plan into production priorities.', 'artillery_fire_control', 'Community_Guides/Logistics'],
-  outils: ['Tools and references', 'Plan a run, check the stock and brief your squad.', 'aerial_operation', 'Materials'],
+  outils: ['Tools and references', 'From checklist to Discord briefing with the Builder.', 'aerial_operation', 'Materials'],
 };

@@ -1,3 +1,4 @@
+import { bindChoices } from './LearningMissions';
 import { route } from '../services/routes';
 
 export function firstRunIntro(fr: boolean) {
@@ -59,19 +60,10 @@ export class FirstRun {
       <footer><a href="${route('learning','bases')}">${t('Explore the full supply chain','Découvrir toute la chaîne logistique')} →</a>
       <a href="${route('learning','transport')}">${t('Transport guide','Guide du transport')} →</a></footer>`;
     host.querySelectorAll('.run-options').forEach((group, i) => {
-      const buttons = group.querySelectorAll('button');
-      const select = (index: number) => {
+      bindChoices(group, fr, i === 0 ? 1 : 0, answers[i], index => {
         if (i === 0) this.cargo = index;
         else this.road = index;
-        buttons.forEach((button, j) => button.setAttribute('aria-pressed', String(index === j)));
-        group.nextElementSibling!.textContent = answers[i][index];
-      };
-      buttons.forEach((button, index) => {
-        button.onclick = () => select(index);
-        button.setAttribute('aria-pressed', 'false');
-      });
-      const saved = i === 0 ? this.cargo : this.road;
-      if (saved !== undefined) select(saved);
+      }, i === 0 ? this.cargo : this.road);
     });
   }
 }

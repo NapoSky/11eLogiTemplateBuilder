@@ -907,3 +907,19 @@ button.template-load-choice:hover { border-color: #80b4ff; background: #263d59; 
   .run-options { flex-direction:column; gap:6px; }
   .run-truck { flex-wrap:wrap; }
 }
+
+.guide-mission { margin:22px 0; padding:clamp(14px,2vw,26px); background:#142335; border-left:4px solid #ffd18b; border-radius:8px; }
+.learning .guide-mission h3 { margin:0; font-size:19px; line-height:1.4; }
+.learning p.run-hint { color:#ffd18b; font-size:15px; margin:6px 0 12px; }
+.learning .run-options button { cursor:pointer; border-color:#5986af; background:#1b334d; color:#edf5ff; line-height:1.4; }
+.run-options button::before { content:''; flex:none; width:17px; height:17px; border:2px solid #aad5ff; border-radius:50%; }
+.learning .run-options button:is(:hover,:focus-visible) { background:#294c70; outline:2px solid #a8d7ff; outline-offset:2px; }
+.learning [data-result] { --answer:#ffd18b; }
+.learning [data-result=correct] { --answer:#8ee4bc; }
+.learning .run-options button[aria-pressed=true] { border-color:var(--answer); color:var(--answer); }
+.run-options button[aria-pressed=true]::before { background:var(--answer); border-color:var(--answer); box-shadow:inset 0 0 0 3px #142335; }
+.learning [data-result] [role=status] { color:var(--answer); border-color:currentColor; margin:14px 0 0; }
+.learn-reader a.builder-tool { display:grid; grid-template-columns:minmax(120px,20%) 1fr; gap:10px; padding:16px; margin:10px 0; background:#142335; color:inherit; border:1px solid var(--ui-line); border-radius:8px; text-decoration:none; }
+.builder-tool strong { color:#91caff; }
+.learn-reader a.builder-tool:hover { border-color:#91caff; }
+@media(max-width:600px) { .learn-reader a.builder-tool { grid-template-columns:1fr; } }

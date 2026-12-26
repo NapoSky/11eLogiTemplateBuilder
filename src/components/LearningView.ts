@@ -1,3 +1,4 @@
+import { missions, mountMission } from './LearningMissions';
 import { FirstRun, firstRunIntro } from './FirstRun';
 import english from '../data/learning.en.json';
 import { illustrate } from '../data/learningFigures';
@@ -19,13 +20,14 @@ const lessons: Record<Guide, Lesson> = {
   transport: { title: 'Transport et livraison', summary: 'Choix du véhicule, destinations et sécurité.', icon: 'VehicleIcons/FlatbedTruckVehicleIcon' },
   facilities: { title: 'Facilities', summary: 'Bâtiments, améliorations et recettes.', icon: 'ItemIcons/AmmoFactoryBaseIcon' },
   macro: { title: 'Vision macro', summary: 'Anticiper les besoins et préparer une opération.', icon: 'ItemIcons/SledgeHammerItemIcon' },
-  outils: { title: 'Outils et ressources', summary: 'Calculateurs, guides et ressources communautaires.', icon: 'ItemIcons/OilRefineryBaseIcon' },
+  outils: { title: 'Outils et ressources', summary: 'Du modèle au briefing Discord avec les outils du Builder.', icon: 'ItemIcons/OilRefineryBaseIcon' },
 };
 const ids = Object.keys(lessons) as Guide[];
 const normalize = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 const key = 'learning.completed.v1';
 
 export class LearningView {
+  private choices = new Map<Guide, number>();
   private done = new Set<Guide>();
   private query = '';
   private fr = false;
@@ -59,7 +61,7 @@ export class LearningView {
       root.querySelector('h1')?.focus();
     };
     root.onclick = event => {
-      const target = (event.target as Element).closest<HTMLElement>('[data-guide],a[href^="#"],button[lang]');
+      const target = (event.target as Element).closest<HTMLElement>('[data-guide],a[href^="#/learning/"],button[lang]');
       if (!target || event.ctrlKey || event.metaKey || event.shiftKey) return;
       event.preventDefault();
       if (target.lang) {
@@ -106,7 +108,7 @@ export class LearningView {
         const [title, summary, scene] = guides[id];
         return `<a href="${route('learning', id)}" data-guide="${id}" style="--scene:url('/assets/backgrounds/template_${scene}.png')">
           <img alt="" src="/assets/icons/Textures/UI/${lessons[id].icon}.png"><strong>${fr ? lessons[id].title : title}</strong><span>${fr ? lessons[id].summary : summary}</span>
-          <small>${this.done.has(id) ? (fr ? '✓ Terminé' : '✓ Complete') : (fr ? 'Lire →' : 'Read →')}</small></a>`;
+          <small>${missions[id] ? 'Mission · ' : ''}${this.done.has(id) ? (fr ? '✓ Terminé' : '✓ Complete') : (fr ? 'Lire →' : 'Read →')}</small></a>`;
       }).join('')}</div>`;
       root.querySelector('.learn-results')!.innerHTML = term
         ? grid(matches.length ? (fr ? 'Résultats' : 'Results') : (fr ? 'Aucune fiche trouvée' : 'No guides found'), matches)
@@ -130,13 +132,14 @@ export class LearningView {
       </div>
       <div class="learn-reader">
       <nav aria-label="${fr ? 'Sommaire' : 'Contents'}"><small>${fr ? 'SOMMAIRE' : 'CONTENTS'}</small></nav>
-      <article>${(fr ? chapters : english)[id].join('\n').replaceAll('href="#', 'href="#/learning/')}</article>
+      <article>${(fr ? chapters : english)[id].join('\n').replace(/href="#(?!\/)/g, 'href="#/learning/')}</article>
       </div>
       <footer><a href="https://foxhole.wiki.gg/wiki/${wiki}" target="_blank" rel="noopener noreferrer">Foxhole Wiki · EN ↗</a>
       </footer>
       </div>`;
     const article = root.querySelector('article')!;
     illustrate(article, fr);
+    mountMission(article, id, fr, this.choices);
     const exercise = article.querySelector<HTMLElement>('[data-exercise]');
     if (exercise) mountExercise(exercise, fr);
     const toggle = root.querySelector<HTMLButtonElement>('.learn-done')!;
