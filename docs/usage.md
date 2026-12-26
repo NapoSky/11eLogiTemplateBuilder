@@ -205,6 +205,8 @@ Shortcuts apply when you are not typing in an input field. On macOS, use **Cmd**
 
 ## Learning
 
-Open **Learning** to browse the 12 French logistics guides. Search matches titles and article text, including unaccented spellings. Use the contents list to jump to a section, or **← Formations** to return to the search results. **Marquer comme terminée** toggles completion on this browser. The tool shortcuts open the corresponding workspace without importing an example or changing a draft.
+Open **Learning** for 12 illustrated guides. English is the default. Select **FR** for French or **Guide complet · FR** for the original long-form French material. The choice and completion status are saved in this browser. The English guides are condensed field instructions. Search matches both languages and ignores accents.
 
-The articles are bundled in `src/data/learning.json` from the 11e logistics export. The former overview is now the library. Images hosted by the old wiki are omitted. Links to the Foxhole wiki and GitHub are optional references. Guides marked as under construction still need editorial review.
+Each workspace and guide has a shareable address, for example `/#/learning/start`. Browser Back and Forward follow the pages you visit. Tool shortcuts open the corresponding workspace without changing your drafts.
+
+The illustrated steps live in `src/data/fieldGuides.ts`. The French articles in `src/data/learning.json` come from the 11e logistics export. The original screenshots were absent from the archive. Illustrations use local assets and optional Foxhole wiki references point to English pages.

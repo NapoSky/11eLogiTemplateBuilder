@@ -123,7 +123,7 @@ export class Toolbar {
     this.container.className = `app-toolbar shrink-0 ${this.workspaceContainer ? 'global-toolbar' : ''}`;
     const navigation = `
       <nav class="app-nav" aria-label="Main navigation">
-        <a class="app-brand" href="#" aria-label="11e Template Builder"><img src="/logo.png" alt="" width="30" height="30"><span>11e <strong>Template Builder</strong></span></a>
+        <a class="app-brand" href="#/template" aria-label="11e Template Builder"><img src="/logo.png" alt="" width="30" height="30"><span>11e <strong>Template Builder</strong></span></a>
         <div data-mode-tabs class="app-mode-tabs">
           ${Object.entries(WORKSPACE_NAV).map(([mode, { icon, label }]) => `<button id="btn-mode-${mode}" aria-current="${store.viewMode === mode ? 'page' : 'false'}" class="${activeTab(store.viewMode === mode)}"><span aria-hidden="true">${icon}</span> ${label}</button>`).join('')}
         </div>
@@ -293,7 +293,7 @@ export class Toolbar {
     `;
 
     if (this.helpTopic === 'learning') {
-      return fr ? '<p>Recherchez un sujet ou ouvrez un guide. La progression reste dans ce navigateur.</p>' : '<p>Search the French logistics guides or pick a topic. Progress is saved in this browser.</p>';
+      return fr ? '<p>Recherchez un sujet ou ouvrez un guide. La progression reste dans ce navigateur.</p>' : '<p>Search the logistics guides or pick a topic. Progress is saved in this browser.</p>';
     }
     if (this.helpTopic === 'tech') {
       return `<div class="space-y-3 text-sm"><h3 class="font-semibold">🔧 Tech</h3>

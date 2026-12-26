@@ -9,6 +9,8 @@ beforeEach(() => {
 });
 
 test('each guide is local and all cross-references resolve', () => {
+  expect(root.querySelector('h1')!.textContent).toBe('Logistics training');
+  click('button[lang="fr"]');
   const ids = [...root.querySelectorAll<HTMLElement>('[data-guide]')].map(el => el.dataset.guide);
   expect(ids).toHaveLength(12);
   for (const id of ids) {
@@ -19,7 +21,7 @@ test('each guide is local and all cross-references resolve', () => {
     expect(article.querySelector('script,iframe,[src],style')).toBeNull();
     for (const link of article.querySelectorAll('a')) {
       const href = link.getAttribute('href')!;
-      if (href.startsWith('#')) expect(ids).toContain(href.slice(1));
+      if (href.startsWith('#')) expect(ids).toContain(href.split('/').pop());
       else expect(href).toMatch(/^https:\/\/(foxhole\.wiki\.gg|github\.com)\//);
     }
     click('[data-guide=""]');
@@ -27,6 +29,7 @@ test('each guide is local and all cross-references resolve', () => {
 });
 
 test('search ignores accents and completion survives remount', () => {
+  click('button[lang="fr"]');
   const input = root.querySelector('input')!;
   input.value = 'recolte';
   input.dispatchEvent(new Event('input'));
@@ -35,6 +38,31 @@ test('search ignores accents and completion survives remount', () => {
   new LearningView().mount(root);
   expect(root.querySelector('[data-guide="farm"]')!.textContent).toContain('Terminé');
   click('[data-guide="guerre"]');
-  click('a[href="#start"]');
+  click('a[href="#/learning/start"]');
   expect(root.querySelector('h1')!.textContent).toBe('Start de War');
+});
+
+test('language switch keeps the route and loadout', () => {
+  click('[data-guide="primo"]');
+  expect(location.hash).toBe('#/learning/primo');
+  expect(root.querySelectorAll('.learn-load li')).toHaveLength(15);
+  expect(root.querySelector('.learning')!.lang).toBe('en');
+  click('button[lang="fr"]');
+  expect(root.querySelector('h1')!.textContent).toBe('Primo-logi');
+  expect(root.innerHTML).not.toMatch(/foxhole\.wiki\.gg\/fr\//i);
+  click('button[lang="en"]');
+  expect(root.querySelector('h1')!.textContent).toBe('First delivery');
+});
+
+test('all guides link to English wiki paths and expose the French reference', () => {
+  for (const card of root.querySelectorAll<HTMLAnchorElement>('.learn-grid a')) {
+    const id = card.dataset.guide!;
+    new LearningView().mount(root, id);
+    click('button[lang="en"]');
+    expect(root.querySelectorAll('.learn-steps img')).toHaveLength(3);
+    click('button[lang="fr"]');
+    for (const link of root.querySelectorAll<HTMLAnchorElement>('a')) {
+      if (link.hostname === 'foxhole.wiki.gg') expect(link.pathname).toMatch(/^\/(wiki\/|$)/);
+    }
+  }
 });

@@ -1,8 +1,9 @@
 import chapters from '../data/learning.json';
 import { store } from '../store';
 import type { ViewMode } from '../types';
+import { guides, type Guide } from '../data/fieldGuides';
+import { route } from '../services/routes';
 
-type Guide = keyof typeof chapters;
 type Lesson = { title: string; summary: string; icon: string; tool?: [ViewMode, string] };
 const lessons: Record<Guide, Lesson> = {
   bases: { title: 'Débuter en logistique', summary: 'Du premier coup de marteau à la livraison au front.', icon: 'ItemIcons/HammerIcon' },
@@ -24,41 +25,62 @@ const key = 'learning.completed.v1';
 
 export class LearningView {
   private done = new Set<Guide>();
-  private current?: Guide;
   private query = '';
+  private fr = false;
   private index = new Map<Guide, string>();
 
-  mount(parent: HTMLElement) {
+  private language() {
+    return `<div class="learn-lang"><button lang="en" aria-pressed="${!this.fr}">EN</button><button lang="fr" aria-pressed="${this.fr}">FR</button></div>`;
+  }
+
+  mount(parent: HTMLElement, guide?: string) {
     try {
       const saved = JSON.parse(localStorage.getItem(key) ?? '[]');
       if (Array.isArray(saved)) this.done = new Set(ids.filter(id => saved.includes(id)));
+      this.fr = localStorage.getItem('learning.lang') === 'fr';
     } catch { /* Storage is optional. */ }
     const root = document.createElement('section');
-    root.lang = 'fr';
     root.className = 'learning';
     parent.replaceChildren(root);
-    const open = (id?: Guide) => {
-      this.current = id;
+    let current = ids.find(id => id === guide);
+    const render = () => {
+      root.lang = this.fr ? 'fr' : 'en';
       root.scrollTop = 0;
-      if (id) this.read(root, id);
+      if (current) this.read(root, current);
       else this.home(root);
       root.querySelector('h1')?.focus();
     };
     root.onclick = event => {
-      const target = (event.target as Element).closest<HTMLElement>('[data-guide],a[href^="#"]');
-      if (!target) return;
+      const target = (event.target as Element).closest<HTMLElement>('[data-guide],a[href^="#"],button[lang]');
+      if (!target || event.ctrlKey || event.metaKey || event.shiftKey) return;
       event.preventDefault();
-      const id = (target.dataset.guide ?? target.getAttribute('href')?.slice(1)) as Guide;
-      open(ids.includes(id) ? id : undefined);
+      if (target.lang) {
+        this.fr = target.lang === 'fr';
+        try { localStorage.setItem('learning.lang', target.lang); } catch { /* Session only */ }
+      } else {
+        const name = target.dataset.guide ?? target.getAttribute('href')?.split('/').pop();
+        current = ids.find(id => id === name);
+        const hash = route('learning', current);
+        if (hash !== location.hash) history.pushState(null, '', hash);
+      }
+      render();
+      if (target.hasAttribute('data-full')) {
+        const details = root.querySelector('details');
+        if (details) {
+          details.open = true;
+          details.scrollIntoView();
+        }
+      }
     };
-    open(this.current);
+    render();
   }
 
   private home(root: HTMLElement) {
+    const fr = this.fr;
     root.innerHTML = `<div class="learn-wrap">
-      <header><div><small>11e RC-FL / LEARNING</small><h1 tabindex="-1">Formations logistiques</h1></div>
-      <span>${this.done.size} / ${ids.length} fiches terminées</span></header>
-      <input type="search" aria-label="Rechercher dans les formations" placeholder="Rechercher une formation, une ressource, un véhicule…">
+      <header><div><small>11e RC-FL / LEARNING</small><h1 tabindex="-1">${fr ? 'Formations logistiques' : 'Logistics training'}</h1></div>
+      <span>${this.done.size} / ${ids.length} ${fr ? 'fiches terminées' : 'guides completed'}</span>${this.language()}</header>
+      <input type="search" aria-label="${fr ? 'Rechercher' : 'Search'}" placeholder="${fr ? 'Rechercher une formation, une ressource, un véhicule…' : 'Find a guide, resource or vehicle…'}">
       <div class="learn-results" aria-live="polite"></div></div>`;
     const search = root.querySelector('input')!;
     search.value = this.query;
@@ -69,35 +91,63 @@ export class LearningView {
         if (!this.index.has(id)) {
           const text = document.createElement('div');
           text.innerHTML = chapters[id].join(' ');
-          this.index.set(id, normalize(lessons[id].title + ' ' + lessons[id].summary + ' ' + text.textContent));
+          this.index.set(id, normalize([lessons[id].title, lessons[id].summary, text.textContent, ...guides[id].flat(2)].join(' ')));
         }
         return this.index.get(id)!.includes(term);
       }) : ids;
       const grid = (title: string, group: Guide[]) => `<h2>${title}</h2><div class="learn-grid">${group.map(id => {
-        const { title, summary, icon } = lessons[id];
-        return `<button data-guide="${id}"><img alt="" src="/assets/icons/Textures/UI/${icon}.png"><strong>${title}</strong><span>${summary}</span>
-          <small>${this.done.has(id) ? '✓ Terminé' : 'Lire →'}</small></button>`;
+        const [title, summary, scene] = guides[id];
+        return `<a href="${route('learning', id)}" data-guide="${id}" style="--scene:url('/assets/backgrounds/template_${scene}.png')">
+          <img alt="" src="/assets/icons/Textures/UI/${lessons[id].icon}.png"><strong>${fr ? lessons[id].title : title}</strong><span>${fr ? lessons[id].summary : summary}</span>
+          <small>${this.done.has(id) ? (fr ? '✓ Terminé' : '✓ Complete') : (fr ? 'Lire →' : 'Read →')}</small></a>`;
       }).join('')}</div>`;
       root.querySelector('.learn-results')!.innerHTML = term
-        ? grid(matches.length ? 'Résultats' : 'Aucune fiche trouvée', matches)
-        : grid('Accès rapide', ids.slice(0, 3)) + grid('Bibliothèque', ids.slice(3));
+        ? grid(matches.length ? (fr ? 'Résultats' : 'Results') : (fr ? 'Aucune fiche trouvée' : 'No guides found'), matches)
+        : grid(fr ? 'Accès rapide' : 'Quick start', ids.slice(0, 3)) + grid(fr ? 'Bibliothèque' : 'Library', ids.slice(3));
     };
     search.oninput = render;
     render();
   }
 
+  private diagram(id: Guide) {
+    const fr = this.fr;
+    const loads = id === 'start'
+      ? ['ExplosiveMaterialIcon', 'BasicMaterialsIcon', 'BasicMaterialsIcon', 'ExplosiveMaterialIcon', 'BasicMaterialsIcon', 'Diesel']
+      : id === 'primo'
+        ? [...Array(5).fill('ClothItemIcon'), 'RifleW', 'RifleAmmoItemIcon', 'BandagesItemIcon', 'StickyBombIcon', 'GrenadeItemIcon', ...Array(5).fill('BasicMaterialsIcon')]
+        : [];
+    if (!loads.length) return '';
+    const caption = id === 'start' ? (fr ? 'Raffinerie personnelle · 6 camions de salvage' : 'Personal refinery · 6 truckloads of salvage')
+      : (fr ? 'Camion unique · 15 caisses' : 'Single truck · 15 crates');
+    const names = id === 'start' ? ['Emats','Bmats','Bmats','Emats','Bmats','Diesel']
+      : [...Array(5).fill('Shirts'), fr ? 'Fusil' : 'Rifle', '7.62 mm', 'Bandages', 'AT', 'Frag', ...Array(5).fill('Bmats')];
+    return `<figure><figcaption>${caption}</figcaption><ol class="learn-load ${id}">${loads.map((icon, i) =>
+      `<li><img alt="" src="/assets/icons/${icon === 'Diesel' ? 'Slate/Images/ResourceFuelIcon' : 'Textures/UI/ItemIcons/' + icon}.png">${id === 'start' ? i + 1 + ' · ' : ''}${names[i]}</li>`).join('')}</ol></figure>`;
+  }
+
   private read(root: HTMLElement, id: Guide) {
-    const { title, tool } = lessons[id];
+    const fr = this.fr;
+    const { tool } = lessons[id];
+    const [title, summary, scene, wiki, steps] = guides[id];
     root.innerHTML = `<div class="learn-wrap">
-      <header><button data-guide="">← Formations</button>
-      ${tool ? `<button class="learn-tool">Ouvrir ${tool[1]} ↗</button>` : ''}
-      <button class="learn-done"></button></header>
-      <h1 tabindex="-1">${title}</h1>
-      <div class="learn-reader"><nav aria-label="Sommaire"></nav><article>${chapters[id].join('\n')}</article></div></div>`;
+      <header><button data-guide="">← ${fr ? 'Formations' : 'All guides'}</button>
+      ${tool ? `<button class="learn-tool">${fr ? 'Ouvrir' : 'Open'} ${tool[1]} ↗</button>` : ''}
+      <button class="learn-done"></button>${this.language()}</header>
+      <div class="learn-banner" style="--scene:url('/assets/backgrounds/template_${scene}.png')">
+        <h1 tabindex="-1">${fr ? lessons[id].title : title}</h1><p>${fr ? lessons[id].summary : summary}</p>
+      </div>
+      <div class="learn-steps">${steps.map(([icon,en,label,body,conseil],i) =>
+        `<section><img alt="" src="/assets/icons/Textures/UI/${icon.includes('/') ? icon : 'ItemIcons/' + icon}.png">
+        <small>0${i + 1}</small><h2>${fr ? label : en}</h2><p>${fr ? conseil : body}</p></section>`).join('')}</div>
+      ${this.diagram(id)}
+      <footer><a href="https://foxhole.wiki.gg/wiki/${wiki}" target="_blank" rel="noopener noreferrer">Foxhole Wiki · EN ↗</a>
+      ${fr ? '' : '<button lang="fr" data-full>Guide complet · FR</button>'}
+      ${id === 'guerre' ? '<a href="#/learning/start">War start →</a>' : ''}</footer>
+      ${fr ? `<details><summary>Guide complet du 11e</summary><div class="learn-reader"><nav aria-label="Sommaire"></nav><article>${chapters[id].join('\n').replaceAll('href="#', 'href="#/learning/')}</article></div></details>` : ''}</div>`;
     if (tool) root.querySelector<HTMLButtonElement>('.learn-tool')!.onclick = () => store.setViewMode(tool[0]);
     const toggle = root.querySelector<HTMLButtonElement>('.learn-done')!;
     const update = () => {
-      toggle.textContent = this.done.has(id) ? '✓ Fiche terminée' : 'Marquer comme terminée';
+      toggle.textContent = this.done.has(id) ? (fr ? '✓ Fiche terminée' : '✓ Completed') : (fr ? 'Marquer comme terminée' : 'Mark complete');
       toggle.setAttribute('aria-pressed', String(this.done.has(id)));
     };
     update();
@@ -106,14 +156,13 @@ export class LearningView {
       else this.done.add(id);
       update();
       try { localStorage.setItem(key, JSON.stringify([...this.done])); }
-      catch { toggle.textContent += ' (non enregistré)'; }
+      catch { toggle.textContent += fr ? ' (non enregistré)' : ' (unsaved)'; }
     };
-    const nav = root.querySelector('nav')!;
     root.querySelectorAll<HTMLElement>('article h2, article h3').forEach(heading => {
       const button = document.createElement('button');
       button.textContent = heading.textContent;
       button.onclick = () => heading.scrollIntoView({ block: 'start' });
-      nav.append(button);
+      root.querySelector('nav')!.append(button);
     });
   }
 }

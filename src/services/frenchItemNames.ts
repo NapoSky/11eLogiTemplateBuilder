@@ -136,7 +136,7 @@ const FR_TO_EN: Record<string, string> = {
   'Matériaux de Construction':               'Construction Materials',
   'Matériaux Rares':                         'Rare Materials',
   'Métal Rare':                              'Rare Metal',
-  // Raw resource names: https://foxhole.wiki.gg/fr/wiki/Ressources
+  // Raw resource names: https://foxhole.wiki.gg/wiki/Resources
   'Aluminium':                              'Aluminum',
   'Charbon':                                'Coal',
   'Composants':                             'Components',
