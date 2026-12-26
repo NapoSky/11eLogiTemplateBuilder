@@ -260,3 +260,17 @@ test('dispatch excludes missing drivers and shows the trip count', () => {
   click('.check-plan');
   expect(root.querySelector('.field-practice')!.getAttribute('data-result')).toBe('correct');
 });
+
+test('incorrect selections and live errors clear when corrected', () => {
+  click('[data-guide=stocks]');
+  click('[data-index="0"][data-place="1"]');
+  expect(root.querySelector('.dispatch-report .mission-error')).toBeTruthy();
+  expect(root.querySelector('[aria-invalid=true]')?.textContent).toContain('Squad reserve');
+  click('[data-index="0"][data-place="0"]');
+  expect(root.querySelector('.mission-error, [aria-invalid=true]')).toBeNull();
+  new LearningView().mount(root,'farm');
+  for (let n=0;n<4;n++) click('.add-lot');
+  expect(root.querySelector('.refinery-report .mission-error')).toBeTruthy();
+  click('.remove-lot');
+  expect(root.querySelector('.mission-error')).toBeNull();
+});

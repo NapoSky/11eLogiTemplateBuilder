@@ -88,6 +88,7 @@ export function mountPractice(host: HTMLElement, id: Guide, fr: boolean, draft: 
   const crates = Array<number>(capacity ?? 0).fill(-1);
   const total = () => draft.reduce((sum,n) => sum + (n || 0),0);
   const update = () => {
+    status.classList.remove('mission-error');
     status.textContent = '';
     delete host.dataset.result;
     host.querySelectorAll('.needs-fix').forEach(el => el.classList.remove('needs-fix'));
@@ -133,6 +134,7 @@ export function mountPractice(host: HTMLElement, id: Guide, fr: boolean, draft: 
   };
   const changeCargo = (item: number, delta: number) => {
     if (delta > 0 && total() >= capacity!) {
+      status.classList.add('mission-error');
       status.textContent = fr ? 'Camion plein. Retire une caisse.' : 'Truck full. Remove a crate.';
       return;
     }
@@ -180,6 +182,7 @@ export function mountPractice(host: HTMLElement, id: Guide, fr: boolean, draft: 
     update();
   };
   host.querySelector<HTMLButtonElement>('.check-plan')!.onclick = () => {
+    status.classList.remove('mission-error');
     const wrong = expected.findIndex((value,i) => value !== draft[i]);
     host.dataset.result = wrong < 0 ? 'correct' : 'retry';
     if (wrong >= 0) {

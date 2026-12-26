@@ -67,16 +67,19 @@ export class FirstRun {
     deliver.onclick = () => {
       if (this.cargo !== 1 || this.road !== 0) {
         const checkCargo = this.cargo !== 1;
+        report.classList.add('mission-error');
         report.textContent = checkCargo ? t('Check the bunker inventory. Which item allows respawns?', 'Vérifie les stocks du bunker. Quel objet permet de réapparaître ?') :
           t('Check the radio report and choose a safe route.', 'Relis le message radio et choisis un itinéraire sûr.');
         host.querySelectorAll('.run-options')[checkCargo ? 0 : 1].querySelector('button')?.focus();
         return;
       }
       complete();
+      report.classList.remove('mission-error');
       report.innerHTML = `✓ ${t('“Shirts received, Case. You’re on the roster.”','« Shirts reçues, Pigeokune. Bienvenue dans la squad. »')} <a href="#/learning/mission-bases">${t('Return to the depot','Retour au dépôt')} →</a>`;
     };
     host.querySelectorAll('.run-options').forEach((group, i) => {
       bindChoices(group, fr, i === 0 ? 1 : 0, answers[i], index => {
+        report.classList.remove('mission-error');
         report.textContent = '';
         if (i === 0) this.cargo = index;
         else this.road = index;

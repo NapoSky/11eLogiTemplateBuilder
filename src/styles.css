@@ -914,11 +914,12 @@ button.template-load-choice:hover { border-color: #80b4ff; background: #263d59; 
 .learning .run-options button { cursor:pointer; border-color:#5986af; background:#1b334d; color:#edf5ff; line-height:1.4; }
 .run-options button::before { content:''; flex:none; width:17px; height:17px; border:2px solid #aad5ff; border-radius:50%; }
 .learning .run-options button:is(:hover,:focus-visible) { background:#294c70; outline:2px solid #a8d7ff; outline-offset:2px; }
-.learning [data-result] { --answer:#ffd18b; }
+.learning { --mission-error:#ff858b; }
+.learning [data-result=retry] { --answer:var(--mission-error); }
 .learning [data-result=correct] { --answer:#8ee4bc; }
 .learning .run-options button[aria-pressed=true] { border-color:var(--answer); color:var(--answer); }
 .run-options button[aria-pressed=true]::before { background:var(--answer); border-color:var(--answer); box-shadow:inset 0 0 0 3px #142335; }
-.learning [data-result] [role=status] { color:var(--answer); border-color:currentColor; margin:14px 0 0; }
+.learning [data-result] > p[role=status] { color:var(--answer); border-color:currentColor; margin:14px 0 0; }
 .learn-reader a.builder-tool { display:grid; grid-template-columns:minmax(120px,20%) 1fr; gap:10px; padding:16px; margin:10px 0; background:#142335; color:inherit; border:1px solid var(--ui-line); border-radius:8px; text-decoration:none; }
 .builder-tool strong { color:#91caff; }
 .learn-reader a.builder-tool:hover { border-color:#91caff; }
@@ -1007,6 +1008,19 @@ button.template-load-choice:hover { border-color: #80b4ff; background: #263d59; 
 .practice-quantity output { white-space:nowrap; color:#ffd18b; }
 .practice-bank:has(.practice-quantity) { grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr)); }
 .order-count { margin-bottom:8px; color:#aad5ff; }
-.field-practice .needs-fix { outline:2px solid #ffd18b; outline-offset:2px; }
+.field-practice .needs-fix { outline:2px solid var(--mission-error); outline-offset:2px; }
 .adjust-salvage { display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; gap:8px; margin-top:10px; }
 .adjust-salvage input { min-width:0; }
+
+.learning [data-result=retry] > p[role=status]:not(:empty),
+.learning .mission-error:not(:empty) {
+  display:block; padding:10px 14px; color:var(--mission-error); background:#361b29;
+  border-left:3px solid currentColor; border-radius:4px;
+}
+.learning [data-result=retry] > .run-options button[aria-pressed=true],
+.learning .dispatch-board button[aria-invalid=true] {
+  color:var(--mission-error); border-color:currentColor; background:#361b29;
+}
+.dispatch-board button[aria-invalid=true]::before { content:'✕ '; }
+.learning .needs-fix + output,.learning .needs-fix b { color:var(--mission-error); }
+.learning progress:has(+ .mission-error) { accent-color:var(--mission-error); }

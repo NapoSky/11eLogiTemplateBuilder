@@ -38,7 +38,7 @@ export function mountRefinery(host: HTMLElement, fr: boolean, draft: number[], o
       : remaining < 0 ? t(`${-remaining} extra Rmats. Remove a lot.`, `${-remaining} Rmats de trop. Retire un lot.`)
       : t('Order ready. Start refining!', 'La commande est prête. Lance le raffinage !');
     report.innerHTML = `<strong>${lots} lot${lots > 1 || (!fr && !lots) ? 's' : ''} · ${produced * componentsPerRmat} ${t('components','composants')} → ${produced} / ${target} Rmats</strong>
-      <progress aria-label="Rmats" value="${Math.min(target,produced)}" max="${target}"></progress>${hint}`;
+      <progress aria-label="Rmats" value="${Math.min(target,produced)}" max="${target}"></progress><div class="${remaining < 0 ? 'mission-error' : ''}">${hint}</div>`;
     remove.disabled = lots === 0;
     add.disabled = produced > target;
     submit.disabled = remaining !== 0;

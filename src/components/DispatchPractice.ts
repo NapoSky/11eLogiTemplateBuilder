@@ -50,9 +50,13 @@ export function mountDispatch(host: HTMLElement, kind: Dispatch, fr: boolean, dr
   function update() {
     delete host.dataset.result;
     status.textContent = '';
+    let invalid = false;
     choices.forEach(button => {
       const selected = draft[Number(button.dataset.index)] === Number(button.dataset.place ?? 1);
       button.setAttribute('aria-pressed',String(selected));
+      const wrong = selected && (stock ? button.dataset.index !== button.dataset.place : button.dataset.index === '1');
+      button.setAttribute('aria-invalid', String(wrong));
+      invalid ||= wrong;
     });
     let hint = '';
     if (stock) {
@@ -81,17 +85,21 @@ export function mountDispatch(host: HTMLElement, kind: Dispatch, fr: boolean, dr
         `${amount} × 15 = ${added} ${unit}`}</div>
         <strong>${available} + ${added} = ${total} / ${target} ${unit}</strong>
         <progress aria-label="${unit}" max="${target}" value="${Math.min(target,total)}"></progress>`;
-      if (!draft[0]) hint = repair ? t('Select the depot stock before refining.', 'Sélectionne les Bmats du dépôt avant de lancer la production.') :
+      if (!repair && draft[1]) hint = t('The 5 unconfirmed crates are excluded. Deselect that shipment.', 'Les 5 caisses sans confirmation sont exclues du total. Désélectionne ce trajet.');
+      else if (!draft[0]) hint = repair ? t('Select the depot stock before refining.', 'Sélectionne les Bmats du dépôt avant de lancer la production.') :
         t('The driver carrying 10 crates has confirmed departure.', 'Le chauffeur qui transporte les 10 caisses a confirmé son départ.');
-      else if (!repair && draft[1]) hint = t('The 5 unconfirmed crates are excluded. Deselect that shipment.', 'Les 5 caisses sans confirmation sont exclues du total. Désélectionne ce trajet.');
       else if (total !== target) {
+        invalid = total > target || repair;
         const gap = Math.abs(target-total);
         hint = total > target ? t(`${gap} ${unit} over target.`, `${gap} ${unit} de trop.`) : t(`Missing ${gap} ${unit}.`, `Il manque ${gap} ${unit}.`);
         if (repair) hint += ' ' + (total > target ? t('Move the slider left.', 'Déplace le curseur vers la gauche.') : t('Move the slider right.', 'Déplace le curseur vers la droite.'));
       }
     }
     confirm.disabled = !!hint;
-    report.append(hint || t('Ready to confirm.', 'Tout est prêt. Tu peux valider.'));
+    const message = document.createElement('div');
+    if (invalid) message.className = 'mission-error';
+    message.textContent = hint || t('Ready to confirm.', 'Tout est prêt. Tu peux valider.');
+    report.append(message);
     onChange();
   }
   choices.forEach(button => button.onclick = () => {
