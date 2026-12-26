@@ -983,3 +983,30 @@ button.template-load-choice:hover { border-color: #80b4ff; background: #263d59; 
 .refinery-controls button:disabled,.field-practice .check-plan:disabled { opacity:.5; cursor:not-allowed; }
 .refinery-report { margin:16px 0; }
 .refinery-report progress { display:block; width:100%; height:16px; accent-color:#8ee4bc; margin:6px 0; }
+
+.guide-mission .step-tag { display:block; margin-bottom:8px; color:#ffd18b; text-transform:uppercase; }
+.guide-mission .step-tag ~ .step-tag { padding-top:20px; margin-top:24px; border-top:1px solid #38526d; }
+.guide-mission .field-practice { border:0; margin:0; padding:0; }
+.learning .practice-finish a,.review-choice { display:inline-block; padding:9px 14px; margin:6px; border-radius:8px; background:#ffd18b; color:#102337; text-decoration:none; font-weight:700; }
+.learning .review-choice:hover { color:#102337; background:#ffe5ba; }
+.dispatch-board { display:flex; flex-wrap:wrap; gap:12px; margin:14px 0; }
+.dispatch-board > :is(button,fieldset) { flex:1 1 230px; min-width:0; }
+.dispatch-board button { border-radius:8px; padding:12px; background:#1b334d; border:1px solid #5986af; min-height:46px; }
+.dispatch-board :is(button,legend,.production-dial) { text-align:left; }
+.dispatch-board img { display:inline-block; width:38px; margin-right:12px; vertical-align:middle; }
+.dispatch-board fieldset { border-radius:10px; padding:12px; border:1px solid #38526d; }
+.dispatch-board fieldset button { display:block; width:100%; margin-top:8px; }
+.learning .dispatch-board button[aria-pressed=true] { border-color:#8ee4bc; background:#193d40; color:#8ee4bc; }
+.dispatch-board button[aria-pressed]::before { content:'○ '; }
+.dispatch-board button[aria-pressed=true]::before { content:'✓ '; }
+.dispatch-board :is(.production-dial,.trip-count,.dispatch-report) { width:100%; background:#0b1726; padding:14px; border-radius:8px; }
+.learning .production-dial input { display:block; padding:0; height:40px; accent-color:#ffd18b; cursor:pointer; }
+.trip-count { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+.dispatch-report strong,.dispatch-report progress { display:block; margin:6px 0; width:100%; accent-color:#8ee4bc; }
+.learning .field-practice button:disabled { opacity:.55; cursor:default; }
+.practice-quantity output { white-space:nowrap; color:#ffd18b; }
+.practice-bank:has(.practice-quantity) { grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr)); }
+.order-count { margin-bottom:8px; color:#aad5ff; }
+.field-practice .needs-fix { outline:2px solid #ffd18b; outline-offset:2px; }
+.adjust-salvage { display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; gap:8px; margin-top:10px; }
+.adjust-salvage input { min-width:0; }

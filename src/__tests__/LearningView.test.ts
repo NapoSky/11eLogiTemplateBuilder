@@ -224,3 +224,39 @@ test('garage order gives live guidance and rechecks edits before unlocking the n
   click('.remove-lot');
   expect(root.textContent).toContain('600 composants');
 });
+
+test('repair order accounts for stock and shows the live salvage conversion', () => {
+  click('[data-guide=production]');
+  click('.run-options button:nth-child(3)');
+  click('.dispatch-board [data-index="0"]');
+  expect(root.querySelector('.dispatch-report')!.textContent).toContain('380 / 300');
+  const slider = root.querySelector<HTMLInputElement>('.production-dial input')!;
+  slider.value = '440';
+  slider.dispatchEvent(new Event('input'));
+  expect(root.querySelector('.dispatch-report')!.textContent).toContain('80 + 220 = 300');
+  click('.check-plan');
+  expect(root.querySelector('.practice-finish a')).toBeTruthy();
+  click('.dispatch-board [data-index="0"]');
+  expect(root.querySelector('.practice-finish a')).toBeNull();
+});
+
+test('public crates cannot be assigned to a squad reserve', () => {
+  click('[data-guide=stocks]');
+  click('[data-index="0"][data-place="1"]');
+  click('[data-index="1"][data-place="1"]');
+  expect(root.querySelector<HTMLButtonElement>('.check-plan')!.disabled).toBe(true);
+  click('[data-index="0"][data-place="0"]');
+  expect(root.querySelector<HTMLButtonElement>('.check-plan')!.disabled).toBe(false);
+});
+
+test('dispatch excludes missing drivers and shows the trip count', () => {
+  click('[data-guide=macro]');
+  click('[data-index="0"]');
+  click('[data-index="1"]');
+  for (let i=0;i<3;i++) click('[data-delta="1"]');
+  expect(root.querySelector<HTMLButtonElement>('.check-plan')!.disabled).toBe(true);
+  click('[data-index="1"]');
+  expect(root.querySelector('.dispatch-report')!.textContent).toContain('55 + 45 = 100');
+  click('.check-plan');
+  expect(root.querySelector('.field-practice')!.getAttribute('data-result')).toBe('correct');
+});

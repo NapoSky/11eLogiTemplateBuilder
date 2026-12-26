@@ -30,6 +30,7 @@ const key = 'learning.completed.v1';
 
 export class LearningView {
   private campaign = new Campaign();
+  private referenceFor?: Guide;
   private drafts = new Map<Guide, number[]>();
   private passed = new Set<Guide>();
   private choices = new Map<Guide, number>();
@@ -77,6 +78,7 @@ export class LearningView {
         try { localStorage.setItem('learning.lang', target.lang); } catch { /* Session only */ }
       } else {
         const name = target.dataset.guide ?? target.getAttribute('href')?.split('/').pop();
+        this.referenceFor = campaignMode && current === name && current !== 'first-run' ? current : undefined;
         campaignMode = name?.startsWith('mission-') ?? false;
         current = resolve(campaignMode ? name?.slice(8) : name);
         const hash = route('learning', campaignMode ? name : current);
@@ -151,6 +153,7 @@ export class LearningView {
         <button class="learn-done"></button>${this.language()}</header>
         <div class="learn-banner" style="--scene:url('/assets/backgrounds/template_${scene}.png')">
           <h1 tabindex="-1">${fr ? lessons[id].title : title}</h1><p>${fr ? lessons[id].summary : summary}</p>
+          ${this.referenceFor === id ? `<a class="field-help" href="${route('learning','mission-'+id)}">← ${fr ? 'Reprendre la mission' : 'Resume mission'}</a>` : ''}
           <button class="practice-jump">${fr ? 'Accéder à la mission' : 'Go to mission'} ${stages.indexOf(id)+1} ↓</button>
         </div>
         <div class="learn-reader">
@@ -167,7 +170,10 @@ export class LearningView {
     practice.className = 'field-practice';
     const finish = document.createElement('div');
     finish.className = 'practice-finish';
+    const step = document.createElement('small');
+    step.className = 'step-tag';
     const refresh = () => {
+      step.textContent = (practice.dataset.result === 'correct' ? '✓ ' : '') + '02 / 02 · ' + (fr ? 'Mise en pratique' : 'Field exercise');
       const passed = practice.dataset.result === 'correct' && this.choices.get(id) === missions[id].correct;
       if (passed) {
         if (campaignMode) this.campaign.clear(id);
@@ -179,11 +185,15 @@ export class LearningView {
         ? (fr ? '« Merci, chef Pigeokune. » La recrue démarre. Tu as formé la relève !' : '“Thanks, Chief Case.” The rookie drives off. You trained your replacement!')
         : (fr ? 'Mission réussie' : 'Mission complete');
       finish.innerHTML = passed ? `✓ ${result} · <a href="${route('learning',destination)}">${next ? (fr ? lessons[next].title : guides[next][0]) : (fr ? 'Formations' : 'All guides')} →</a>`
-        : practice.dataset.result === 'correct' ? (fr ? 'Réponds aussi à la question ci-dessus.' : 'Also answer the question above.') : '';
+        : practice.dataset.result === 'correct' ? (fr ? 'Il reste la décision à valider.' : 'Confirm your decision to finish.') +
+          ` <button class="review-choice">${fr ? 'Revoir la question ↑' : 'Review question ↑'}</button>` : '';
+      const review = finish.querySelector<HTMLButtonElement>('.review-choice');
+      if (review) review.onclick = () => article.querySelector<HTMLButtonElement>('.run-options button')?.focus();
     };
     const mission = mountMission(article, id, fr, this.choices, refresh);
     mission.tabIndex = -1;
-    mission.append(practice, finish);
+    finish.setAttribute('role','status');
+    mission.append(step, practice, finish);
     const draft = this.drafts.get(id) ?? [];
     this.drafts.set(id,draft);
     mountPractice(practice,id,fr,draft,refresh);

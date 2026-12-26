@@ -55,9 +55,21 @@ export class FirstRun {
       <footer><a href="${route('learning','bases')}">${t('Explore the full supply chain','Découvrir toute la chaîne logistique')} →</a>
       <a href="${route('learning','transport')}">${t('Transport guide','Guide du transport')} →</a></footer>`;
     const report = host.querySelector<HTMLElement>('.practice-finish')!;
-    host.querySelector<HTMLButtonElement>('.deliver')!.onclick = () => {
+    const deliver = host.querySelector<HTMLButtonElement>('.deliver')!;
+    const readiness = document.createElement('p');
+    deliver.before(readiness);
+    const update = () => {
+      const cargo = this.cargo === 1;
+      const road = this.road === 0;
+      readiness.textContent = (cargo ? '✓ ' : '○ ') + t('Cargo','Chargement') + '  ·  ' + (road ? '✓ ' : '○ ') + t('Route','Itinéraire');
+    };
+    update();
+    deliver.onclick = () => {
       if (this.cargo !== 1 || this.road !== 0) {
-        report.textContent = t('Check the load and the road before unloading.', 'Vérifie le chargement et la route avant de décharger.');
+        const checkCargo = this.cargo !== 1;
+        report.textContent = checkCargo ? t('Check the bunker inventory. Which item allows respawns?', 'Vérifie les stocks du bunker. Quel objet permet de réapparaître ?') :
+          t('Check the radio report and choose a safe route.', 'Relis le message radio et choisis un itinéraire sûr.');
+        host.querySelectorAll('.run-options')[checkCargo ? 0 : 1].querySelector('button')?.focus();
         return;
       }
       complete();
@@ -68,6 +80,7 @@ export class FirstRun {
         report.textContent = '';
         if (i === 0) this.cargo = index;
         else this.road = index;
+        update();
       }, i === 0 ? this.cargo : this.road);
     });
   }

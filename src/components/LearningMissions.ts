@@ -39,9 +39,9 @@ export const missions: Record<Guide, Mission> = {
     correct: 1, why: ['Take components to the refinery for Rmats. Salvage yields basic materials and sulfur yields heavy explosives.', 'À la raffinerie, tu transformes les composants en Rmats. La ferraille sert notamment à produire des Bmats et le soufre à fabriquer des explosifs lourds.'],
   },
   production: {
-    question: ['You need 300 Bmats for repairs. How much salvage do you send to the refinery?', 'Il te faut 300 Bmats pour les réparations. Combien de ferraille envoies-tu à la raffinerie ?'],
-    options: [['150','150'],['300','300'],['600','600']],
-    correct: 2, why: ['Each Bmat costs two salvage. Three batches of 200 salvage give you 300 Bmats.', 'Un Bmat coûte deux unités de ferraille. Trois lots de 200 donnent donc 300 Bmats.'],
+    question: ['The mechanics need 300 basic materials (Bmats). Which resource goes into the refinery?', 'Les mécanos demandent 300 matériaux de base (Bmats). Quelle ressource dois-tu raffiner ?'],
+    options: [['Components','Composants'],['Sulfur','Soufre'],['Salvage','Ferraille']],
+    correct: 2, why: ['Components make Rmats. For Bmats, the refinery takes two salvage per unit.', 'Les composants servent à produire des Rmats. Pour un Bmat, la raffinerie consomme deux unités de ferraille.'],
   },
   stocks: {
     question: ['You took a crate from public stock by mistake. Where can you put it back?', 'Tu as retiré une caisse du stock public par erreur. Où peux-tu la remettre ?'],
@@ -54,7 +54,7 @@ export const missions: Record<Guide, Mission> = {
     correct: 1, why: ['All 12 crates fit in the 15-slot truck. You can deliver directly without lifting a container.', 'Les 12 caisses tiennent dans les 15 emplacements du camion. Tu peux livrer directement sans soulever de conteneur.'],
   },
   start: {
-    question: ['Your squad follows the 11e opening plan. What do you refine with the first load?', 'Ton escouade suit le plan de départ du 11e. Que raffines-tu avec le premier chargement ?'],
+    question: ['Emats for Mammon grenades take longer to refine than Bmats. What do you start first to get grenades out early?', 'Les Emats pour les grenades Mammon prennent plus de temps à raffiner que les Bmats. Que lances-tu en premier pour les avoir au plus tôt ?'],
     options: [['Bmats','Bmats'],['Diesel','Diesel'],['Emats','Emats']],
     correct: 2, why: ['Emats take longer. Start them early for the first Mammon grenades while later loads provide Bmats.', 'Les Emats prennent plus de temps. Lance-les tôt pour les premières grenades Mammon pendant que les chargements suivants fournissent les Bmats.'],
   },
@@ -95,7 +95,7 @@ export function mountMission(article: HTMLElement, id: Guide, fr: boolean, choic
   const lang = fr ? 1 : 0;
   const section = document.createElement('section');
   section.className = 'guide-mission';
-  section.innerHTML = `<h3>Mission · ${mission.question[lang]}</h3>
+  section.innerHTML = `<small class="step-tag">01 / 02 · ${fr ? 'Décision' : 'Decision'}</small><h3>${mission.question[lang]}</h3>
     <div class="run-options">${mission.options.map(option => `<button>${option[lang]}</button>`).join('')}</div>
     <p role="status"></p>`;
   article.querySelector('figure[data-visual], [data-anchor]')!.after(section);
