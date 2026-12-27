@@ -5,7 +5,7 @@ import type { Operation } from './LogiCampaign';
 
 export type MissionId = Guide | FacilityId | Operation;
 type Pair = [string, string];
-type Mission = { question: Pair; options: Pair[]; correct: number; why: Pair };
+type Mission = { question: Pair; options: Pair[]; correct: number; why: Pair; retry?: Pair };
 export const missions: Record<MissionId, Mission> = {
   backline: {
     question: ['The import lists 90 crates of shirts. A later count finds 70 after a pickup. Another 20 are on the way. What should drive your production plan?', 'À 14 h 30, tu as importé le stock du dépôt Ouest dans le Builder. Il indiquait 90 caisses de shirts. Depuis, un convoi en a pris 20 pour le front. Il en reste 70 sur place et un autre convoi en rapporte 20 au dépôt. Comment calcules-tu le nombre de caisses à produire ?'],
@@ -83,9 +83,14 @@ export const missions: Record<MissionId, Mission> = {
     correct: 0, why: ['Once pulled from public stock, a crate cannot go into a private reserve.', 'Une caisse sortie du public ne peut plus rejoindre une réserve privée.'],
   },
   transport: {
-    question: ['You need to deliver 15 crates directly to a bunker with no crane. Which vehicle do you take?', 'Tu dois livrer 15 caisses directement au bunker. Il n’y a pas de grue sur place. Quel véhicule prends-tu ?'],
+    question: ['You need to deliver 15 crates directly to a bunker. Which vehicle do you take?', 'Tu dois livrer 15 caisses directement au bunker. Quel véhicule prends-tu ?'],
     options: [['Flatbed with a container','Flatbed avec conteneur'],['Dunne Transport','Dunne Transport']],
-    correct: 1, why: ['The Dunne carries all 15 crates. You can submit them directly to the bunker without a crane.', 'Le Dunne transporte les 15 caisses. Tu peux les déposer directement au bunker sans grue.'],
+    correct: 1,
+    why: ['The Dunne carries all 15 crates and can submit them directly to the bunker.', 'Le Dunne transporte les 15 caisses et permet de les déposer directement au bunker.'],
+    retry: [
+      'A Flatbed with a container cannot supply a bunker directly, even with a crane. Unload the container at a Storage Depot or Seaport, then take the crates to the bunker in a truck.',
+      'Un Flatbed avec conteneur ne peut pas ravitailler directement un bunker, même avec une grue. Décharge le conteneur dans un Storage Depot ou un Seaport, puis livre les caisses en camion.',
+    ],
   },
   start: {
     question: ['Emats for Mammon grenades take longer to refine than Bmats. What do you start first to get grenades out early?', 'Les Emats pour les grenades Mammon prennent plus de temps à raffiner que les Bmats. Que lances-tu en premier pour les avoir au plus tôt ?'],
@@ -139,6 +144,9 @@ export function mountMission(article: HTMLElement, id: MissionId, fr: boolean, c
     section.append(reasoning);
   }
   article.append(section);
-  bindChoices(section.querySelector('.run-options')!, fr, mission.correct, mission.options.map(() => mission.why[lang]), i => { choices.set(id,i); onChange(); }, choices.get(id));
+  const feedback = mission.options.map((_, index) =>
+    (index === mission.correct ? mission.why : mission.retry ?? mission.why)[lang],
+  );
+  bindChoices(section.querySelector('.run-options')!, fr, mission.correct, feedback, i => { choices.set(id,i); onChange(); }, choices.get(id));
   return section;
 }
