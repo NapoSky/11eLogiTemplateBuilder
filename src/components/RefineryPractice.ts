@@ -34,8 +34,8 @@ export function mountRefinery(host: HTMLElement, fr: boolean, draft: number[], o
     status.textContent = '';
     const produced = lots * perLot;
     const remaining = target - produced;
-    const hint = remaining > 0 ? t(`Still needed: ${remaining} Rmats.`, `Il manque encore ${remaining} Rmats.`)
-      : remaining < 0 ? t(`${-remaining} extra Rmats. Remove a lot.`, `${-remaining} Rmats de trop. Retire un lot.`)
+    const hint = remaining > 0 ? t('The planned output is below the order. Check what one lot yields.', 'La production prévue ne couvre pas la commande. Vérifie ce que donne un lot.')
+      : remaining < 0 ? t('The planned output exceeds the order. Reduce the number of lots.', 'La production prévue dépasse la commande. Réduis le nombre de lots.')
       : t('Order ready. Start refining!', 'La commande est prête. Lance le raffinage !');
     report.innerHTML = `<strong>${lots} lot${lots > 1 || (!fr && !lots) ? 's' : ''} · ${produced * componentsPerRmat} ${t('components','composants')} → ${produced} / ${target} Rmats</strong>
       <progress aria-label="Rmats" value="${Math.min(target,produced)}" max="${target}"></progress><div class="${remaining < 0 ? 'mission-error' : ''}">${hint}</div>`;

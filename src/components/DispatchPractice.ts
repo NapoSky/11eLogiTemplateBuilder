@@ -55,7 +55,7 @@ export function mountDispatch(host: HTMLElement, kind: Dispatch, fr: boolean, dr
       const count = (place: number) => (draft[0] === place ? 6 : 0) + (draft[1] === place ? 12 : 0);
       report.innerHTML = `<strong>${destinations[0]} · ${count(0)} &nbsp; / &nbsp; ${destinations[1]} · ${count(1)}</strong>`;
       if (draft[0] === 1) hint = t('The depot refuses the first shipment. Public crates cannot be reserved.', 'Le dépôt refuse le premier lot. Les caisses sorties du public ne sont plus réservables.');
-      else if (draft[1] === 0) hint = t('Keep the second shipment for the squad.', 'Le deuxième lot peut encore être réservé. Garde-le pour la squad.');
+      else if (draft[1] === 0) hint = t('The second shipment can still be reserved. What happens to the squad’s share if you submit it to public stock?', 'Le deuxième lot peut encore être réservé. Que devient la part de la squad si tu la déposes dans le stock public ?');
       else if (draft[0] !== 0 || draft[1] !== 1) hint = t('Select one destination for each shipment.', 'Choisis une destination pour chacun des deux lots.');
     } else {
       const amount = draft[2];
@@ -74,9 +74,9 @@ export function mountDispatch(host: HTMLElement, kind: Dispatch, fr: boolean, dr
       if (!draft[0]) hint = t('Select the depot stock before refining.', 'Sélectionne les Bmats du dépôt avant de lancer la production.');
       else if (total !== target) {
         invalid = true;
-        const gap = Math.abs(target-total);
-        hint = total > target ? t(`${gap} ${unit} over target.`, `${gap} ${unit} de trop.`) : t(`Missing ${gap} ${unit}.`, `Il manque ${gap} ${unit}.`);
-        hint += ' ' + (total > target ? t('Move the slider left.', 'Déplace le curseur vers la gauche.') : t('Move the slider right.', 'Déplace le curseur vers la droite.'));
+        hint = total > target
+          ? t('This would produce more Bmats than requested. Reduce the amount of Salvage.', 'Tu produirais plus de Bmats que demandé. Réduis la quantité de ferraille.')
+          : t('The order is still short on Bmats. Check what’s already at the depot before adding more Salvage.', 'Il manque encore des Bmats pour la commande. Tiens compte du stock au dépôt avant d’ajouter de la ferraille.');
       }
     }
     confirm.disabled = !!hint;
