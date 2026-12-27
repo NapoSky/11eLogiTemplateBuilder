@@ -449,12 +449,17 @@ test.each(['backline','orders','reroute'])('%s uses the campaign decision and ex
 test('operation questions give independent immediate feedback and reset it', () => {
   localStorage.setItem('learning.campaign.v1', JSON.stringify(['first-run', ...path]));
   new LearningView().mount(root,'mission-backline');
+  const techFeedback = () => root.querySelector('[data-question="9"] + [role=status]')?.textContent;
+  click('[data-row="9"][data-pick="3"]');
+  expect(techFeedback()).toContain('shortage report');
   click('[data-row="9"][data-pick="2"]');
+  expect(techFeedback()).toContain('mill still needs its 7.62 mm');
   click('[data-row="4"][data-pick="2"]');
-  expect(root.querySelector('.op-question[data-result="retry"] [role=status]')?.textContent).toContain('Try again');
   expect(root.querySelector('.op-question[data-result="correct"] [role=status]')?.textContent).toContain('Sam');
   click('button[lang="fr"]');
-  expect(root.querySelector('.op-question[data-result="retry"] [role=status]')?.textContent).toContain('Réessaie');
+  expect(techFeedback()).toContain('Le moulin a toujours besoin de 7,62 mm');
+  click('[data-row="9"][data-pick="3"]');
+  expect(techFeedback()).toContain('relevé de pénurie');
   click('[data-row="9"][data-pick="1"]');
   expect(root.querySelectorAll('.op-question[data-result="correct"]')).toHaveLength(2);
   click('.op-reset');

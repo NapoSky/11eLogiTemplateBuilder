@@ -23,7 +23,6 @@ export function mountOperation(host: HTMLElement, id: Operation, fr: boolean, dr
   const value = (i: number) => draft[i] ?? 0;
   const shipments = [20,0,0,10];
   const balance = (i: number) => lines[i][3] + lines[i][4] - shipments[i];
-  const need = (i: number) => lines[i][2] - balance(i);
   const extra = (i: number) => back && value(11) === i+1 ? batch : 0;
   const total = () => lines.reduce((n,_,i) => n + value(i),0);
   const choice = (i: number, title: string, options: string[]) =>
@@ -112,25 +111,59 @@ export function mountOperation(host: HTMLElement, id: Operation, fr: boolean, dr
      t('A reservation is not a delivery. Pass on the road alert and get confirmation from the ridge.', 'Une réservation ne vaut pas livraison. Transmets l’alerte et attends la confirmation de la crête.')],
   ] as const;
 
-  const rules: Record<number, [number,string]> = {
-    4: [2, t('Sam has Bmats at the factory and can start the shirts immediately.', 'Sam a déjà les Bmats à l’usine et peut lancer les shirts immédiatement.')],
-    5: [1, t('Mia can refine salvage and crate the Bmats at the refinery.', 'Mia peut raffiner la ferraille et mettre les Bmats en caisses à la raffinerie.')],
-    9: [1, t('Prepare for the unlock without betting the current supply on an estimated time.', 'Prépare le déblocage sans sacrifier le ravitaillement actuel pour une date incertaine.')],
-    10: [2, t('Fifty crates already have an owner. Distinguish free stock from physical stock before promising a delivery.', 'Cinquante caisses sont déjà engagées. Distingue stock libre et stock physique avant de promettre une livraison.')],
-    6: [3, t('Close only jobs received at West. Sam is still driving.', 'Ne clôture que les dépôts confirmés à l’Ouest. Sam roule encore.')],
+  const rules: Record<number, { answer: number; messages: readonly string[] }> = {
+    4: { answer: 2, messages: [
+      t('Check who does what in the briefing. Sending Mia would delay refining. Sam already has Bmats at the factory.',
+        'Relis le briefing pour vérifier qui fait quoi. Si tu envoies Mia, tu retardes le raffinage. Sam a déjà les Bmats à l’usine.'),
+      t('Sam has Bmats at the factory and can start the shirts immediately.', 'Sam a déjà les Bmats à l’usine et peut lancer les shirts immédiatement.'),
+    ] },
+    5: { answer: 1, messages: [
+      t('Mia can refine salvage and crate the Bmats at the refinery.', 'Mia peut raffiner la ferraille et mettre les Bmats en caisses à la raffinerie.'),
+      t('Check who does what in the briefing. Moving Sam would interrupt factory orders. Mia already has salvage at the refinery.',
+        'Relis le briefing pour vérifier qui fait quoi. Si Sam quitte l’usine, les commandes prennent du retard. Mia a déjà la ferraille à la raffinerie.'),
+    ] },
+    9: { answer: 1, messages: [
+      t('You can check the demand and set aside materials while the 7.62 mm order keeps running.',
+        'Tu peux confirmer le besoin et mettre des matériaux de côté pendant que la commande de 7,62 mm tourne.'),
+      t('The mill still needs its 7.62 mm. Keep that order and set materials aside for 40 mm until the unlock is confirmed.',
+        'Le moulin a toujours besoin de 7,62 mm. Maintiens la commande et mets des matériaux de côté pour le 40 mm en attendant le déblocage.'),
+      t('If you wait for a shortage report, the tanks may be ready before you have a supply plan. Check demand and stock now.',
+        'Si tu attends un relevé de pénurie, le peloton risque d’avoir ses chars avant qu’un ravitaillement soit prévu. Vérifie le besoin et le stock dès maintenant.'),
+    ] },
+    10: { answer: 2, messages: [
+      t('Fifty crates already have an owner. Sending 60 takes 30 from the other platoon. Ask the lead before reallocating.',
+        'Cinquante caisses sont déjà promises à un autre peloton. En envoyer 60 revient à lui en prendre 30. Demande l’arbitrage du lead avant de les réaffecter.'),
+      t('Only 30 crates are free. Tell the lead what can leave now and check the production time for the rest.',
+        'Il n’y a que 30 caisses libres. Indique au lead ce qui peut partir et vérifie le délai de production du reste.'),
+      t('Thirty crates are free and can leave now. Check how long it takes to produce the remaining 30 so the platoon doesn’t wait for the full order.',
+        'Trente caisses sont libres et peuvent partir maintenant. Vérifie le délai pour les 30 restantes afin que le peloton n’attende pas toute la commande.'),
+    ] },
+    6: { answer: 3, messages: [
+      t('Sam is still driving. If you close his task, the next driver may count crates that haven’t reached West. Close Mia’s delivery only.',
+        'Sam est encore en route. Si tu coches sa livraison, la relève risque de compter des caisses qui ne sont pas au dépôt Ouest. Clôture seulement la livraison de Mia.'),
+      t('West received Mia’s Bmats. Mark them delivered so the next driver can count on them. Keep Sam’s run open.',
+        'Le dépôt Ouest a reçu les Bmats de Mia. Coche sa livraison pour que la relève puisse compter dessus et laisse celle de Sam ouverte.'),
+      t('Mia’s Bmats are at West. Keep Sam’s delivery open until the depot confirms receipt.',
+        'Les Bmats de Mia sont au dépôt Ouest. Laisse la livraison de Sam ouverte jusqu’à confirmation de réception.'),
+    ] },
+    1: { answer: radio[0][2], messages: [
+      radio[0][3],
+      t('The bridge runs out of shirts at 18:41. Send the local driver there to cover the gap until your arrival at 18:46.',
+        'Le pont sera à court de shirts à 18 h 41. Envoie le chauffeur local au pont pour tenir jusqu’à ton arrivée à 18 h 46.'),
+      t('Waiting for an escort delays the delivery while the bridge is almost out of shirts. Confirm the local delivery and leave by the southern road.',
+        'Attendre une escorte retarde la livraison alors que le pont est presque à court de shirts. Confirme la livraison locale et pars par le sud.'),
+    ] },
+    2: { answer: radio[1][2], messages: [
+      t('The bridge has confirmed receipt. The ridge crates are still at West. Leave the ridge request open until the driver reports delivery.',
+        'Le pont a confirmé la réception. Les caisses de la crête sont toujours au dépôt Ouest. Laisse cette demande ouverte jusqu’à la confirmation du chauffeur.'),
+      t('The direct road is still unsafe. Warn the ridge driver and pass on the detour before they leave West.',
+        'La route directe est toujours dangereuse. Préviens le chauffeur de la crête et transmets-lui le détour avant son départ du dépôt Ouest.'),
+      radio[1][3],
+    ] },
   };
-  radio.forEach(([, ,answer,why],i) => { rules[i+1] = [answer,why]; });
 
   function feedback(row: number, pick: number) {
-    const [answer,why] = rules[row];
-    if (pick === answer) return why;
-    if (row === 4) return t(
-      'Check who does what in the briefing. Mia works at the refinery. Sending her to the factory would delay refining while Sam already has Bmats there.',
-      'Relis le briefing pour vérifier qui fait quoi. Si tu envoies Mia à l’usine, tu retardes le raffinage alors que Sam a déjà les Bmats sur place.');
-    if (row === 5) return t(
-      'Check who does what in the briefing. Moving Sam would interrupt factory orders. Mia already has salvage at the refinery.',
-      'Relis le briefing pour vérifier qui fait quoi. Si Sam quitte l’usine, qui lance les commandes ? Mia a déjà la ferraille à la raffinerie.');
-    return why;
+    return rules[row].messages[pick-1];
   }
 
   function render() {
@@ -145,7 +178,7 @@ export function mountOperation(host: HTMLElement, id: Operation, fr: boolean, dr
       `<div role="status" class="mission-error"></div><div class="practice-controls"><button class="op-submit check-plan">${id === 'reroute' ? t('Transmit','Transmettre') : back ? t('Complete mission','Valider la mission') : t('Seal truck','Valider le chargement')}</button><button class="op-reset">${t('Reset','Réinitialiser')}</button></div>`;
     host.querySelectorAll<HTMLElement>('[data-question]').forEach(group => {
       const row = Number(group.dataset.question);
-      const [answer] = rules[row];
+      const { answer } = rules[row];
       bindChoices(group,fr,answer-1,Array.from(group.querySelectorAll('button'), (_,i) => feedback(row,i+1)),
         index => { draft[row] = index+1; }, value(row) ? value(row)-1 : undefined);
     });
@@ -188,14 +221,21 @@ export function mountOperation(host: HTMLElement, id: Operation, fr: boolean, dr
     const errors: string[] = [];
     const mismatches: string[] = [];
     host.querySelectorAll<HTMLElement>('.op-lines section').forEach((card,i) => {
-      const name = lines[i][1];
-      const mismatch = value(i) !== need(i);
-      card.classList.toggle('needs-fix', mismatch);
-      if (mismatch) mismatches.push(name);
+      const [,name,target] = lines[i];
+      const projected = balance(i) + value(i);
+      card.classList.toggle('needs-fix', projected !== target);
+      if (projected < target) mismatches.push(t(
+        `${name} · ${projected}/${target} after the scheduled pickup. Increase production.`,
+        `${name} · ${projected}/${target} après les départs prévus. Augmente la production.`,
+      ));
+      if (projected > target) mismatches.push(t(
+        `${name} · ${projected}/${target}. Reduce the depot order and assign the extra batch below.`,
+        `${name} · ${projected}/${target}. Réduis la commande du dépôt et affecte le lot supplémentaire ci-dessous.`,
+      ));
     });
-    if (mismatches.length) errors.push(mismatches.join(', ') + t(' · Check incoming crates and scheduled pickup against the depot minimum.', ' · Vérifie le stock minimum en tenant compte des caisses en route et des départs prévus.'));
-    if (!value(11)) errors.push(t('Choose the last batch for the mill.', 'Choisis le dernier lot pour le moulin.'));
-    else if (!extra(3)) errors.push(t('The mill will run out of ammo before the second truck.', 'Le moulin sera à court de munitions avant le deuxième camion.'));
+    errors.push(...mismatches);
+    if (!value(11)) errors.push(t('Choose the last batch for the mill based on what will run out before the second truck.', 'Choisis le dernier lot pour le moulin selon ce qui risque de manquer avant le deuxième camion.'));
+    else if (!extra(3)) errors.push(t('The mill will run out of ammo in 15 minutes. Send 7.62 mm on the first truck to avoid waiting for the second.', 'Le moulin sera à court de munitions dans 15 minutes. Mets le 7,62 mm dans le premier camion pour éviter la rupture.'));
     verdict.dataset.result = errors.length ? 'retry' : 'correct';
     verdict.textContent = errors.length ? t('✗ Revise production. ', '✗ Production à corriger. ') + errors.join(' ')
       : t('✓ Production confirmed. Assign the work below, then complete the mission.', '✓ Production validée. Réponds aux questions ci-dessous, puis clique sur « Valider la mission ».');
@@ -206,7 +246,7 @@ export function mountOperation(host: HTMLElement, id: Operation, fr: boolean, dr
     if (id === 'reroute') {
       const i = value(7);
       if (!value(i+1)) return t('Select a message.', 'Choisis un message.');
-      if (value(i+1) !== radio[i][2]) return radio[i][3];
+      if (value(i+1) !== radio[i][2]) return feedback(i+1,value(i+1));
       draft[7] = i+1;
       return '';
     }
@@ -217,7 +257,7 @@ export function mountOperation(host: HTMLElement, id: Operation, fr: boolean, dr
         return error;
       }
       for (const row of [4,5,9,10,6]) {
-        if (value(row) === rules[row][0]) continue;
+        if (value(row) === rules[row].answer) continue;
         const group = host.querySelector<HTMLElement>(`[data-question="${row}"]`)!;
         const message = value(row) ? feedback(row,value(row)) : t('Choose an answer here.', 'Choisis une réponse à cette question.');
         if (!value(row)) {
@@ -229,9 +269,23 @@ export function mountOperation(host: HTMLElement, id: Operation, fr: boolean, dr
         return message;
       }
     } else {
-      if (lines.some((line,i) => value(i)<line[5])) return t('Cover every bridge minimum.', 'Il manque des caisses pour le pont. Vérifie la quantité demandée pour chaque article.');
-      if (value(0)>6 || value(1)>5) return t('Keep 2 shirts and 1 Bmats crate for the ridge.', 'Garde 2 caisses de shirts et 1 de Bmats pour la crête.');
-      if (total()!==15) return t('Fill all 15 slots before leaving.', 'Complète les 15 emplacements avant de partir.');
+      const shortages = lines.flatMap(([,name,,,,min], i) => value(i) < min ? [`${name} (${value(i)}/${min})`] : []);
+      if (shortages.length) return t(
+        `Below the bridge minimum. Add the missing crates for ${shortages.join(', ')}.`,
+        `Le pont attend plus de caisses. Complète les articles sous le minimum demandé · ${shortages.join(', ')}.`,
+      );
+      const ridgeShortages = lines.slice(0,2).flatMap(([,name,stock], i) => {
+        const reserved = i === 0 ? 2 : 1;
+        return stock-value(i) < reserved ? [`${name} (${stock-value(i)}/${reserved})`] : [];
+      });
+      if (ridgeShortages.length) return t(
+        `The ridge is short. Unload the crates promised to its driver · ${ridgeShortages.join(', ')} left at West.`,
+        `Il manque des caisses pour la crête. Retire celles promises à son chauffeur · ${ridgeShortages.join(', ')} au dépôt Ouest.`,
+      );
+      if (total()!==15) return t(
+        `The truck is at ${total()}/15. Fill the remaining slots with crates the ridge doesn’t need.`,
+        `Le camion est à ${total()}/15. Remplis les places restantes avec les caisses libres pour le pont.`,
+      );
     }
     return '';
   }

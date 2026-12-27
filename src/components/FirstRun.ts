@@ -18,7 +18,7 @@ export class FirstRun {
       ],
       [
         t('Take the detour. Check the map and ask for a fresh report before setting out.', 'Prends le détour. Vérifie la carte et demande une confirmation récente avant de partir.'),
-        t('Enemy scouts were just spotted there. A short drive can cost you the whole load. Try again.', 'Des éclaireurs ennemis viennent d’y être signalés. Tu risques de perdre toute la cargaison. Réessaie.'),
+        t('Enemy scouts were just spotted there. A short drive can cost you the whole load.', 'Des éclaireurs ennemis viennent d’y être signalés. Tu risques de perdre toute la cargaison.'),
       ],
     ];
     const stock = [

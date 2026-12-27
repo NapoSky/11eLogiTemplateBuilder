@@ -24,7 +24,10 @@ function exercise(id: FacilityId, fr: boolean): Exercise {
       recipe: '150 Salvage → 20 Msupps · 40 s · 3 MW',
       controls: [[t('Cycles to run','Cycles à lancer'),1,6]],
       report: n => [t('Available','Disponibles')+' · '+(100+20*n)+' / 200 Msupps', 'Salvage · '+150*n+' / 900', t('Time','Durée')+' · '+40*n+' / 240 s'],
-      check: n => n<5 ? t('Include the 100 ready to collect. Each cycle adds 20 Msupps.','Compte les 100 Msupps déjà disponibles. Chaque cycle en ajoute 20.')
+      check: n => n<5 ? t(
+        `With the stock on hand, ${100+20*n} Msupps will be ready. Add cycles to reach the 200 the driver needs.`,
+        `Avec le stock sur place, tu auras ${100+20*n} Msupps. Ajoute des cycles pour atteindre les 200 demandés par le chauffeur.`,
+      )
         : n>5 ? t('The extra cycle uses Salvage needed by the next shift. Stop at 200.','Le cycle en trop consomme le Salvage de la relève. Arrête-toi à 200.') : '',
       success: t('The tunnel gets 200 Msupps with 40 seconds to spare.','Le tunnel reçoit 200 Msupps avec 40 secondes de marge.'),
     };
@@ -35,7 +38,13 @@ function exercise(id: FacilityId, fr: boolean): Exercise {
       recipe: t('One cycle · 2 CM + 2 HEmats · 25 s','Un cycle · 2 CM + 2 HEmats · 25 s'),
       controls: [[t('CM to bring','CM à apporter'),10,100],[t('HEmats to bring','HEmats à apporter'),10,100]],
       report: (c,h) => [t('Load','Chargement')+' · '+(c+h)+' / 100', 'CM · '+(80+c)+' / 120', 'HEmats · '+(60+h)+' / 120', 'Cycles · '+Math.min((80+c)/2,(60+h)/2)+' / 60'],
-      check: (c,h) => c+h!==100 ? t('The transfer order covers exactly 100 units. Check the combined load.','Le transfert porte sur 100 unités au total. Vérifie la somme des deux quantités.')
+      check: (c,h) => c+h<100 ? t(
+        `The truck holds ${c+h}/100 units. Add materials and aim for 120 of each input at the factory after unloading.`,
+        `Le camion est à ${c+h}/100 unités. Complète le chargement pour atteindre 120 unités de chaque matériau à la facility après livraison.`,
+      ) : c+h>100 ? t(
+        `The truck holds ${c+h}/100 units. Remove the excess while keeping enough of both inputs for 60 cycles.`,
+        `Le camion est à ${c+h}/100 unités. Retire le surplus en gardant de quoi couvrir les deux matériaux pour 60 cycles.`,
+      )
         : h<60 ? t('HEmats will run out first. Swap some CM for HEmats.','Les HEmats manqueront en premier. Remplace une partie des CM par des HEmats.')
         : c<40 ? t('CM will run out first. Swap some HEmats for CM.','Les CM manqueront en premier. Remplace une partie des HEmats par des CM.') : '',
       success: t('Both inputs cover 60 cycles, or 25 minutes of fire support production.','Les deux stocks couvrent 60 cycles, soit 25 minutes de production.'),
@@ -47,8 +56,17 @@ function exercise(id: FacilityId, fr: boolean): Exercise {
       recipe: t('110 CM → 10 crates of 15 uniforms · 2 min 15 s','110 CM → 10 caisses de 15 uniformes · 2 min 15 s'),
       controls: [[t('Crates to remove','Caisses à retirer'),5,50],[t('Batches','Lots à lancer'),1,4]],
       report: (r,n) => ['CM · '+110*n+' / 330', t('After production','Après production')+' · '+(990-r+10*n)+' / 1 000', t('New uniforms','Uniformes produits')+' · '+150*n],
-      check: (r,n) => n!==3 ? t('The order is for three batches. One more would exceed available CM.','L’infanterie attend trois lots. Un quatrième dépasserait le stock de CM.')
-        : r<20 ? t('The output will overflow. Each batch needs ten free crate slots.','La sortie va saturer. Il faut dix places libres par lot.')
+      check: (r,n) => n<3 ? t(
+        `You scheduled ${n}/3 batches. Use the remaining CM to cover the full infantry order.`,
+        `Tu as prévu ${n}/3 lots. Utilise les CM restants pour couvrir toute la commande de l’infanterie.`,
+      ) : n>3 ? t(
+        'Four batches would use 440 CM, but the IKF has 330. Keep the three requested batches.',
+        'Quatre lots consommeraient 440 CM et l’IKF en a 330. Garde les trois lots demandés.',
+      )
+        : r<20 ? t(
+          `The three batches need 30 slots, and only ${10+r} are free. Remove more uniforms before starting.`,
+          `Les trois lots demandent 30 places et tu n’en as que ${10+r} de libres. Retire des caisses d’uniformes avant de lancer la commande.`,
+        )
         : r>20 ? t('You freed more space than necessary. Ten slots were already free.','Tu as retiré trop de caisses. Dix places étaient déjà libres.') : '',
       success: t('450 new uniforms. Arrange the next pickup before restarting the line.','450 uniformes produits. Prévois un nouveau retrait avant de relancer la ligne.'),
     };
