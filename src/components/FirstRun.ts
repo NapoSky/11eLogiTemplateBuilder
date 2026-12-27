@@ -14,7 +14,7 @@ export class FirstRun {
       [
         t('124 rifles are already there. What lets a soldier respawn?', 'Il y a déjà 124 fusils. De quoi dépend la réapparition d’un soldat ?'),
         t('Exactly. Each respawn uses one Soldier Supply. Load crates of these “shirts” from the public stockpile into the truck.', 'Exact. Chaque réapparition consomme une Soldier Supply. Charge des caisses de ces « shirts » depuis le stock public dans le camion.'),
-        t('The base still has 380 clips. Without Soldier Supplies, nobody can respawn to use them.', 'Il reste 380 chargeurs. Sans Soldier Supplies, personne ne pourra réapparaître pour les utiliser.'),
+        t('The base still has 380 clips. Does ammo help anyone respawn?', 'Il reste 380 chargeurs. Est-ce que les munitions permettent de réapparaître ?'),
       ],
       [
         t('Take the detour. Check the map and ask for a fresh report before setting out.', 'Prends le détour. Vérifie la carte et demande une confirmation récente avant de partir.'),

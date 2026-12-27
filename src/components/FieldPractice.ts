@@ -14,10 +14,10 @@ export const tasks: Record<FacilityId, { kind: 'facility' }> & Record<Exclude<Gu
     brief: ['Start at the salvage field. The refinery supplies the factory, which makes the Soldier Supplies (shirts) needed for respawns.', 'Pars du champ de ferraille. La raffinerie fournit les matériaux à l’usine, qui fabrique les « shirts » nécessaires aux réapparitions.'],
     parts: [['salvage','Gather salvage','Récolter la ferraille'],['bmat','Refine salvage into Bmats at the Refinery','Raffiner la ferraille en Bmats à la raffinerie'],['shirts','Use Bmats to make shirts at the Factory','Fabriquer les shirts à l’usine avec les Bmats'],['truck','Deliver to the base','Livrer la base']],
     sequenceFeedback: [
-      ['Start at the Salvage field. You need raw material before you can use the Refinery.', 'Commence au champ de ferraille pour avoir de quoi alimenter la raffinerie.'],
-      ['Take the Salvage to the Refinery. The Factory needs Bmats to make shirts.', 'Amène la ferraille à la raffinerie. L’usine a besoin de Bmats pour fabriquer les shirts.'],
-      ['The Bmats are ready. Turn them into shirts at the Factory before heading to the bunker.', 'Les Bmats sont prêts. Transforme-les en shirts à l’usine avant de partir au bunker.'],
-      ['The shirts are ready. Take them to the bunker so the infantry can respawn.', 'Les shirts sont prêts. Livre-les au bunker pour que l’infanterie puisse réapparaître.'],
+      ['What raw input are you starting with?', 'Quelle ressource brute doit entrer dans la chaîne de production ?'],
+      ['You have raw Salvage. Which stage turns it into a material the Factory can use?', 'Tu as de la ferraille brute. Quelle étape la transforme en matériau utilisable à l’usine ?'],
+      ['The Bmats are ready. What does the bunker need to let soldiers respawn?', 'Les Bmats sont prêts. De quoi a besoin le bunker pour que les soldats puissent réapparaître ?'],
+      ['Your crates are ready. Where do they have to end up for the infantry to use them?', 'Les caisses sont prêtes. Où doivent-elles arriver pour que l’infanterie puisse les utiliser ?'],
     ],
     outcome: ['The base can now use your supplies for respawns.', 'La base peut maintenant utiliser ta livraison pour les réapparitions.'],
   },
@@ -41,10 +41,10 @@ export const tasks: Record<FacilityId, { kind: 'facility' }> & Record<Exclude<Gu
     brief: ['Move the shipment from the workshop to the bunker. The depot converts disassembled crates into standard ones.', 'Achemine les caisses de l’atelier au bunker. Au dépôt, les caisses démontées deviennent des caisses standard.'],
     parts: [['crate','Collect disassembled crates','Retirer les caisses démontées'],['depot','Submit at a depot or seaport','Soumettre au dépôt ou au port'],['truck','Withdraw standard crates','Retirer les caisses standard'],['radio','Supply the base','Ravitailler la base']],
     sequenceFeedback: [
-      ['Collect the workshop’s disassembled crates before making the depot stop.', 'Récupère les caisses démontées à l’atelier avant de passer au dépôt.'],
-      ['The bunker refuses disassembled crates. Submit them at a Storage Depot or Seaport.', 'Le bunker refuse les caisses démontées. Dépose-les dans un Storage Depot ou un Seaport.'],
-      ['The depot now has standard crates. Withdraw them before heading to the bunker.', 'Les caisses sont maintenant au format standard. Retire-les du dépôt avant de partir au bunker.'],
-      ['The crates are now accepted by the bunker. Finish the run by submitting them there.', 'Le bunker accepte maintenant les caisses. Termine la rotation en les déposant sur place.'],
+      ['The cargo is still at the workshop. What must happen before the truck can leave?', 'La cargaison est encore à l’atelier. Que faut-il faire avant que le camion parte ?'],
+      ['The bunker refuses these crates. Where can their packaging change?', 'Le bunker refuse ces caisses. Où peux-tu changer leur conditionnement ?'],
+      ['The depot has accepted the crates. What is still missing from your truck?', 'Le dépôt a accepté les caisses. Qu’est-ce qu’il manque encore dans ton camion ?'],
+      ['Packing is sorted. Which destination was waiting for this cargo?', 'Le conditionnement est réglé. Quelle destination attendait cette cargaison ?'],
     ],
     outcome: ['The depot converts the shipment into crates the base accepts.', 'Le passage au dépôt rend les caisses utilisables par la base.'],
   },
@@ -53,11 +53,11 @@ export const tasks: Record<FacilityId, { kind: 'facility' }> & Record<Exclude<Gu
     brief: ['You are the only driver. Collect the builders’ order before the front-line order. Deliver in the same order, then report back.', 'Tu es le seul chauffeur. Retire la commande des builders puis celle du front. Livre dans le même ordre puis confirme par radio.'],
     parts: [['bmat','Load building materials','Charger les matériaux'],['rifle','Load weapons','Charger les armes'],['shovel','Unload at the building site','Livrer le chantier'],['truck','Unload at the front','Livrer le front'],['radio','Report both deliveries','Confirmer les deux livraisons']],
     sequenceFeedback: [
-      ['The builders are your first stop. Load their construction materials before the weapons.', 'Le chantier passe en premier. Charge ses matériaux avant les armes.'],
-      ['The builders’ materials are aboard. Collect the weapons for the second stop before you leave.', 'Les matériaux sont chargés. Prends les armes destinées au deuxième arrêt avant de partir.'],
-      ['The builders are waiting to start. Unload the construction materials at their site first.', 'Les builders attendent pour démarrer. Décharge les matériaux au chantier en premier.'],
-      ['The builders are supplied. Take the weapons to the front before you report back.', 'Les builders sont ravitaillés. Livre les armes au front avant de faire ton compte rendu.'],
-      ['Both stops are supplied. Confirm both deliveries on the radio so the squad can close the requests.', 'Les deux livraisons sont faites. Confirme-les à la radio pour que la squad puisse clôturer les demandes.'],
+      ['Look at who needs to receive their order first.', 'Regarde qui doit recevoir sa commande en premier.'],
+      ['One order is aboard. Check what the other squad requested before leaving the depot.', 'Une commande est à bord. Vérifie ce que l’autre escouade a demandé avant de quitter le dépôt.'],
+      ['Two orders are aboard. Recall the priority agreed with the two squads.', 'Les deux commandes sont à bord. Souviens-toi de la priorité convenue avec les deux escouades.'],
+      ['The first stop is done. Which request is still open?', 'Le premier arrêt est fait. Quelle demande est encore ouverte ?'],
+      ['Both loads are off the truck. What is the lead still waiting to hear?', 'Les deux chargements sont déposés. Qu’est-ce que le lead attend encore de savoir ?'],
     ],
     outcome: ['Builders can start work while the truck continues to the front.', 'Les builders peuvent commencer pendant que le camion poursuit sa route.'],
   },
@@ -65,12 +65,12 @@ export const tasks: Record<FacilityId, { kind: 'facility' }> & Record<Exclude<Gu
     brief: ['Follow the squad order. Emats first, then two loads of Bmats. Repeat the first two loads and finish with diesel.', 'Ordre du chef de squad. Commence par les Emats, puis deux chargements de Bmats. Répète les deux premiers chargements et termine par le diesel.'],
     parts: [['emat','Emats','Emats'],['bmat','Bmats','Bmats'],['bmat','Bmats','Bmats'],['emat','Emats','Emats'],['bmat','Bmats','Bmats'],['diesel','Diesel','Diesel']],
     sequenceFeedback: [
-      ['Start with Emats. They take longer to refine and the first Mammons depend on them.', 'Commence par les Emats. Ils prennent plus longtemps à raffiner et servent aux premiers Mammons.'],
-      ['The first Emats are refining. Start the first of two Bmat loads for construction.', 'Les premiers Emats sont en cours de raffinage. Lance le premier des deux lots de Bmats pour la construction.'],
-      ['The construction order needs a second Bmat load before the next batch of explosives.', 'Le chantier attend un deuxième chargement de Bmats avant le prochain lot d’explosifs.'],
-      ['The first two Bmat loads are covered. Return to Emats for the next grenade order.', 'Les deux premiers lots de Bmats sont prévus. Reviens aux Emats pour la prochaine commande de grenades.'],
-      ['Complete the construction stock with the last Bmat load before refining fuel.', 'Complète le stock de construction avec le dernier chargement de Bmats avant de raffiner le carburant.'],
-      ['The materials are covered. Use the last rotation for Diesel so the trucks can keep running.', 'Les matériaux sont prévus. Garde la dernière rotation pour le Diesel des camions.'],
+      ['Compare refining times. Delaying the slow input can hold up the first grenades.', 'Compare les temps de raffinage. Retarder le matériau le plus lent peut bloquer les premières grenades.'],
+      ['The first refinery order is in. Check which resource the builders need next.', 'La première commande est lancée. Regarde quelle ressource les builders attendent ensuite.'],
+      ['The first construction load is covered. How many did the squad ask for before the next explosive batch?', 'Le premier chargement de construction est prévu. Combien la squad en a-t-elle demandé avant le prochain lot d’explosifs ?'],
+      ['You’ve covered the first three loads. Check where the briefing asks you to repeat the sequence.', 'Les trois premiers chargements sont prévus. Regarde à quel moment le briefing demande de reprendre la séquence.'],
+      ['Compare this slot with the corresponding slot in the first sequence.', 'Compare cette place avec la place correspondante dans la première séquence.'],
+      ['The production orders are covered. What do the drivers need before they can keep running?', 'Les commandes de production sont couvertes. De quoi les chauffeurs ont-ils encore besoin pour poursuivre les rotations ?'],
     ],
     outcome: ['Two loads for explosives, three for building materials and one for fuel keep the opening rotations moving.', 'Deux chargements pour les explosifs, trois pour les matériaux et un pour le carburant assurent les premières rotations.'],
   },
@@ -83,11 +83,11 @@ export const tasks: Record<FacilityId, { kind: 'facility' }> & Record<Exclude<Gu
     brief: ['Hand over a new reserve to the next shift. Start with the naming rules and finish with the first timer update.', 'Transmets une nouvelle réserve à la relève. Commence par le nom et termine par la première mise à jour du délai.'],
     parts: [['radio','Check existing names','Vérifier les noms existants'],['depot','Create the reserve','Créer la réserve'],['crate','Register the code with the bot','Enregistrer le code auprès du bot'],['truck','Refresh in game','Rafraîchir en jeu'],['radio','React to the bot message','Réagir au message du bot']],
     sequenceFeedback: [
-      ['Check the existing names before creating the reserve so the next driver can find the right one.', 'Vérifie les noms déjà utilisés avant de créer la réserve pour que la relève retrouve la bonne.'],
-      ['You’ve checked the names. Create the reserve in game to obtain its code.', 'Les noms sont vérifiés. Crée la réserve en jeu pour obtenir son code.'],
-      ['The reserve exists. Register its code with the bot so the next shift can find it.', 'La réserve existe. Enregistre son code auprès du bot pour que la relève puisse la retrouver.'],
-      ['The code is registered. Refresh the reserve in game to extend its actual timer.', 'Le code est enregistré. Rafraîchis la réserve en jeu pour prolonger son délai réel.'],
-      ['The timer has been extended in game. React to the bot message to pass on the new expiry.', 'Le délai est prolongé en jeu. Réagis au message du bot pour transmettre la nouvelle échéance.'],
+      ['What should you verify before adding a name other drivers will use?', 'Que dois-tu vérifier avant d’ajouter un nom que les autres chauffeurs devront retrouver ?'],
+      ['You’ve checked the names. What needs to exist before you can share a code?', 'Les noms sont vérifiés. Que faut-il avoir avant de pouvoir transmettre un code ?'],
+      ['The reserve exists. How will the next shift find its code later?', 'La réserve existe. Comment la relève pourra-t-elle retrouver son code plus tard ?'],
+      ['Sharing the code gives access. What still needs to happen to extend the reserve’s actual timer?', 'Partager le code donne accès. Que reste-t-il à faire pour prolonger le délai réel de la réserve ?'],
+      ['The timer has changed in game. What can you do so the next driver sees the new expiry?', 'Le délai a changé en jeu. Comment faire pour que la relève voie la nouvelle échéance ?'],
     ],
     outcome: ['The next driver can find the reserve and trust its timer.', 'Le prochain chauffeur peut retrouver la réserve et se fier au délai.'],
   },
@@ -95,10 +95,10 @@ export const tasks: Record<FacilityId, { kind: 'facility' }> & Record<Exclude<Gu
     brief: ['Start from a blank checklist. Compare it with the depot, calculate the shortfall in production and share the briefing last.', 'Pars d’une liste vierge. Compare-la au dépôt, prépare la production manquante puis partage le briefing.'],
     parts: [['crate','Template','Template'],['depot','Stockpiles','Stockpiles'],['bmat','Production','Production'],['radio','Discord','Discord']],
     sequenceFeedback: [
-      ['Start in Template to define the target. You need that list before comparing with the depot.', 'Commence dans Template pour définir le stock cible. Il te faut cette liste avant de comparer avec le dépôt.'],
-      ['The target is ready. Compare it with the depot CSV in Stockpiles to identify what’s missing.', 'La liste cible est prête. Compare-la au CSV du dépôt dans Stockpiles pour identifier les manques.'],
-      ['Use the shortfall from Stockpiles to build the order in Production. Existing stock is already covered.', 'Reprends les manques relevés dans Stockpiles pour préparer la commande dans Production. Le stock déjà disponible est pris en compte.'],
-      ['The production plan is ready. Share it on Discord so each driver knows what remains to be done.', 'La production est chiffrée. Partage le plan sur Discord pour dire aux chauffeurs ce qu’il reste à faire.'],
+      ['Before looking at stock, where can you define the target list?', 'Avant de regarder les stocks, où peux-tu définir ta liste cible ?'],
+      ['The target is ready. Which tool compares it with the depot CSV?', 'La liste cible est prête. Quel outil permet de la comparer au CSV du dépôt ?'],
+      ['The shortfall is known. Where can you turn it into an order?', 'Tu connais les quantités manquantes. Où peux-tu les transformer en commande ?'],
+      ['The plan is ready. What’s still missing for the rest of the squad?', 'Le plan est prêt. Qu’est-ce qu’il manque encore au reste de la squad ?'],
     ],
     outcome: ['Drivers see the actual shortfall instead of the full target.', 'Les chauffeurs voient le manque réel au lieu de l’objectif total.'],
   },
@@ -258,20 +258,18 @@ export function mountPractice(host: HTMLElement, id: Guide | FacilityId, fr: boo
     else if (wrong < 0) status.textContent = '✓ ' + task.outcome[lang];
     else if (!numeric) {
       const prefix = fr ? `Étape ${wrong+1}.` : `Step ${wrong+1}.`;
-      status.textContent = `${prefix} ${task.sequenceFeedback?.[wrong]?.[lang] ?? label(expected[wrong])}`;
+      status.textContent = `${prefix} ${task.sequenceFeedback?.[wrong]?.[lang] ?? (fr ? 'Relis le briefing et vérifie cet ordre.' : 'Check this step against the briefing.')}`;
     }
     else {
       const n = draft[wrong] ?? 0;
       const name = label(wrong);
       const target = expected[wrong];
-      const minimum = flexible(wrong);
       if (!Number.isInteger(n) || n < 0) {
         status.textContent = fr ? `${name} · saisis un nombre entier de caisses.` : `${name} · enter a whole number of crates.`;
       } else {
-        const qualifier = minimum ? (fr ? 'au moins ' : 'at least ') : '';
-        const change = n < target ? (fr ? 'Ajoute des caisses.' : 'Add crates.') : (fr ? 'Retire le surplus.' : 'Remove the excess.');
-        status.textContent = fr ? `${name} · ${n} dans le camion, ${qualifier}${target} demandé. ${change}`
-          : `${name} · ${n} loaded, ${qualifier}${target} requested. ${change}`;
+        const change = n < target ? (fr ? 'Sous la quantité demandée dans le briefing.' : 'Below the quantity in the briefing.')
+          : (fr ? 'Tu dépasses la quantité demandée dans le briefing.' : 'Above the quantity in the briefing.');
+        status.textContent = fr ? `${name} · ${n} dans le camion. ${change}` : `${name} · ${n} loaded. ${change}`;
       }
     }
     onChange();

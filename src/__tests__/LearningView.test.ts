@@ -142,6 +142,20 @@ test('field missions allow retries and keep the choice across translations', () 
   }
 });
 
+test('shell workshop hints describe the wrong choice before revealing the correct upgrade on success', () => {
+  playMission('ammo');
+  for (const [lang, hint] of [['en','produces rockets'],['fr','produit des roquettes']]) {
+    click(`button[lang="${lang}"]`);
+    click('.run-options button:first-child');
+    const report = root.querySelector('.guide-mission > p[role=status]')!;
+    expect(report.textContent).toContain(hint);
+    expect(report.textContent).not.toContain('Large Shell Factory');
+    click('.run-options button:nth-child(3)');
+    expect(report.textContent).toContain('Large Shell Factory');
+  }
+});
+
+
 test('the convoy needs both a sound decision and a valid manifest', () => {
   playMission('primo');
   const inputs = root.querySelectorAll<HTMLInputElement>('.practice-bank input');
@@ -221,12 +235,14 @@ test('garage order gives live guidance and rechecks edits before unlocking the n
   expect(root.querySelector('.refinery-report')!.textContent).toContain('200 components');
   click('button[lang="fr"]');
   click('.add-lot');
-  expect(root.textContent).toContain('Il manque encore 10 Rmats');
+  expect(root.querySelector('.refinery-report')!.textContent).toContain('20 / 30 Rmats');
+  expect(root.textContent).toContain('Vérifie ce que donne un lot.');
   click('.add-lot');
   click('.check-plan');
   expect(root.querySelector('.practice-finish a')).toBeTruthy();
   click('.add-lot');
-  expect(root.textContent).toContain('10 Rmats de trop');
+  expect(root.querySelector('.refinery-report .mission-error')!.textContent).toContain('Réduis le nombre de lots.');
+  expect(root.querySelector('.refinery-report .mission-error')!.textContent).not.toContain('10 Rmats');
   expect(root.querySelector('.practice-finish a')).toBeNull();
   click('.remove-lot');
   expect(root.textContent).toContain('600 composants');
@@ -460,6 +476,7 @@ test('operation questions give independent immediate feedback and reset it', () 
   expect(techFeedback()).toContain('Le moulin a toujours besoin de 7,62 mm');
   click('[data-row="9"][data-pick="3"]');
   expect(techFeedback()).toContain('relevé de pénurie');
+  expect(techFeedback()).not.toContain('mets des matériaux de côté');
   click('[data-row="9"][data-pick="1"]');
   expect(root.querySelectorAll('.op-question[data-result="correct"]')).toHaveLength(2);
   click('.op-reset');
@@ -564,7 +581,9 @@ test.each([
   });
   if (id === 'msup') {
     click('.check-plan');
-    expect(root.querySelector('.mission-error')!.textContent).toContain('Tunnel');
+    const destinationHint = root.querySelector('.mission-error')!.textContent;
+    expect(destinationHint).toContain('upkeep');
+    expect(destinationHint).not.toContain('Maintenance Tunnel');
     click('input[name=unload][value="1"]');
     root.querySelector('input[name=unload]:checked')!.dispatchEvent(new Event('input',{bubbles:true}));
   }

@@ -110,9 +110,15 @@ export function mountFacility(host: HTMLElement, id: FacilityId, fr: boolean, dr
   };
   host.querySelector<HTMLButtonElement>('.check-plan')!.onclick = () => {
     let error = task.check(draft[0],draft[1]);
-    if (!error && id==='msup' && draft[1]!==1) error = fr
-      ? 'Livre directement au Maintenance Tunnel pour que les structures consomment les Msupps.'
-      : 'Unload at the Maintenance Tunnel so structures can use the Msupps.';
+    if (!error && id === 'msup' && draft[1] !== 1) {
+      if (draft[1] === 0) error = fr
+        ? 'Le dépôt peut stocker les Msupps. Où doivent-ils arriver pour protéger les structures du site ?'
+        : 'The Storage Depot can hold Msupps. Where do they have to arrive before they protect the site’s structures?';
+      else if (draft[1] === 2) error = fr
+        ? 'Ici, l’usine sert à la production. Quel point de livraison alimente l’entretien des structures ?'
+        : 'The Factory handles production. Which delivery point supplies upkeep for the structures?';
+      else error = fr ? 'Choisis le point de livraison qui alimente l’entretien du site.' : 'Choose the delivery point that supplies upkeep for the site.';
+    }
     host.dataset.result = error ? 'retry' : 'correct';
     status.className = error ? 'mission-error' : 'lab-success';
     status.textContent = error || task.success;
