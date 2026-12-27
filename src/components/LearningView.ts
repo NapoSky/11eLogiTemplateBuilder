@@ -2,7 +2,7 @@ import { mountUpkeepPlan } from './UpkeepPlan';
 import { mountPractice, path } from './FieldPractice';
 import { type MissionId, missions, mountMission } from './LearningMissions';
 import { mountOperation } from './LogiOperation';
-import { Campaign, briefing, chapterTitle, chapters as stages } from './LogiCampaign';
+import { Campaign, briefing, chapterTitle, epilogue, chapters as stages } from './LogiCampaign';
 import { FirstRun } from './FirstRun';
 import english from '../data/learning.en.json';
 import { illustrate } from '../data/learningFigures';
@@ -67,7 +67,10 @@ export class LearningView {
     const root = document.createElement('section');
     root.className = 'learning';
     parent.replaceChildren(root);
-    const resolve = (name?: string) => stages.find(id => id === name && (campaignMode || id === 'first-run' || ids.some(g => g === id)));
+    const resolve = (name?: string) => {
+      if (!campaignMode && name === 'epilogue') return 'epilogue' as const;
+      return stages.find(id => id === name && (campaignMode || id === 'first-run' || ids.some(g => g === id)));
+    };
     let campaignMode = guide?.startsWith('mission-') ?? false;
     let current = resolve(campaignMode ? guide?.slice(8) : guide);
     const mission = new FirstRun();
@@ -79,6 +82,12 @@ export class LearningView {
       if (current === 'first-run') {
         root.innerHTML = `<div class="learn-wrap run-page"><header><button data-guide="">← ${this.fr ? 'Formations' : 'All guides'}</button>${this.language()}</header><article></article></div>`;
         mission.mount(root.querySelector('article')!, this.fr, () => this.campaign.clear('first-run'));
+      } else if (current === 'epilogue') {
+        if (this.campaign.current()) this.home(root);
+        else root.innerHTML = `<div class="learn-wrap run-page epilogue-page">
+          <header><button data-guide="">← ${this.fr ? 'Formations' : 'All guides'}</button>${this.language()}</header>
+          ${epilogue(this.fr)}
+        </div>`;
       } else if (current) this.read(root, this.reference(current), campaignMode ? current : undefined);
       else this.home(root);
       root.querySelector('h1')?.focus({ preventScroll: true });
@@ -92,7 +101,7 @@ export class LearningView {
         try { localStorage.setItem('learning.lang', target.lang); } catch { /* Session only */ }
       } else {
         const name = target.dataset.guide ?? target.getAttribute('href')?.split('/').pop();
-        this.referenceFor = campaignMode && current && current !== 'first-run' && this.reference(current) === name ? current : undefined;
+        this.referenceFor = campaignMode && current && current !== 'first-run' && current !== 'epilogue' && this.reference(current) === name ? current : undefined;
         campaignMode = name?.startsWith('mission-') ?? false;
         current = resolve(campaignMode ? name?.slice(8) : name);
         const hash = route('learning', campaignMode ? name : current);
@@ -303,7 +312,7 @@ export class LearningView {
       if (passed) {
         this.campaign.clear(id);
       }
-      const label = next === 'backline' ? (fr ? 'Prends le back en main' : 'Run the backline') : (next === 'msup' || next === 'ammo' || next === 'ikf' || next === 'facilities' ? chapterTitle(next,fr) : fr ? lessons[next].title : guides[next][0]);
+      const label = chapterTitle(next,fr);
       finish.innerHTML = passed ? `✓ ${fr ? 'Mission réussie' : 'Mission complete'} · <a href="${route('learning','mission-'+next)}">${label} →</a>`
         : practice.dataset.result === 'correct' ? (fr ? 'Il reste la décision à valider.' : 'Confirm your decision to finish.') +
           ` <button class="review-choice">${fr ? 'Revoir la question ↑' : 'Review question ↑'}</button>` : '';

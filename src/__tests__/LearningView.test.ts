@@ -351,11 +351,13 @@ test('bunker delivery requires a full mixed load and accepts different repair pr
   for (let i=0;i<=3;i++) expect(validate([5+i,7-i,2,1])).toBe(true);
 });
 
-test('squad portrait unlocks only after the full campaign and persists in French', () => {
+test('the epilogue unlocks only after the full campaign and persists in French', () => {
   const stages = chapters;
   localStorage.setItem('learning.campaign.v1', JSON.stringify(stages.slice(0,-1)));
   new LearningView().mount(root);
   expect(root.querySelector('.promoted')).toBeNull();
+  new LearningView().mount(root, 'epilogue');
+  expect(root.querySelector('.campaign-epilogue')).toBeNull();
   localStorage.setItem('learning.campaign.v1', JSON.stringify(stages));
   new LearningView().mount(root);
   expect(root.querySelector('.promoted h2')?.textContent).toBe('Justin Case');
@@ -364,6 +366,11 @@ test('squad portrait unlocks only after the full campaign and persists in French
   expect(root.querySelector('.promoted h2')?.textContent).toBe('Jean Pigeokune');
   expect(root.querySelector('.promoted a[download]')?.getAttribute('href')).toBe('/assets/learning/squad-lead.webp');
   expect(root.querySelectorAll('.campaign-track a')).toHaveLength(stages.length);
+  click('.promoted a[href="#/learning/epilogue"]');
+  expect(root.querySelector('.campaign-epilogue h1')?.textContent).toBe('Une squad à toi');
+  expect(root.querySelector('.epilogue-notebook li')?.textContent).toContain('Vérifier le stock');
+  click('button[lang="en"]');
+  expect(root.querySelector('.campaign-epilogue h1')?.textContent).toBe('A squad of your own');
 });
 
 test('existing graduates reconcile the import, forecast usage and handle the op lead handoff', () => {
@@ -399,10 +406,12 @@ test('existing graduates reconcile the import, forecast usage and handle the op 
   click('.run-options button:nth-child(2)');
   click('button[lang="fr"]');
   pick(1,1); submit();
-  expect(root.querySelector('.squad-photo')).toBeNull();
+  expect(root.querySelector('a[href="#/learning/epilogue"]')).toBeNull();
   pick(2,3); submit();
-  expect(root.querySelector('.squad-photo')).toBeTruthy();
   expect(JSON.parse(localStorage.getItem('learning.campaign.v1')!)).toEqual(chapters);
+  click('.practice-finish a[href="#/learning/epilogue"]');
+  expect(location.hash).toBe('#/learning/epilogue');
+  expect(root.querySelector('.campaign-epilogue h1')?.textContent).toBe('Une squad à toi');
 });
 
 test('backline accepts an ammo buffer but rejects double booking reserved 40 mm', () => {
