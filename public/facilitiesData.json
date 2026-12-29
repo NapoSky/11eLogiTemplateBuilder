@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "capturedOn": "2026-12-08",
+  "capturedOn": "2026-12-29",
   "items": [
     {
       "id": "item:10159:NavalUniformW:Gentleman's Peacoat",
@@ -1409,7 +1409,7 @@
       "unit": "units",
       "recipes": [
         {
-          "id": "[\"Ammunition Factory\",\"Rocket Battery Workshop\",1,[{\"name\":\"Construction Materials\",\"amount\":10,\"kind\":\"item\"},{\"name\":\"Heavy Explosive Powder\",\"amount\":25,\"kind\":\"item\"}],{\"amount\":1,\"crated\":false,\"crateCapacity\":1},4,[]]",
+          "id": "[\"Ammunition Factory\",\"Rocket Battery Workshop\",1,[{\"name\":\"Construction Materials\",\"amount\":10,\"kind\":\"item\"},{\"name\":\"Heavy Explosive Powder\",\"amount\":25,\"kind\":\"item\"}],{\"amount\":1,\"crated\":false,\"crateCapacity\":20},4,[]]",
           "source": "Ammunition Factory",
           "category": "Rocket Battery Workshop",
           "amount": 1,
@@ -10111,43 +10111,7 @@
         "warden"
       ],
       "unit": "units",
-      "recipes": [
-        {
-          "id": "[\"Large Assembly Station\",\"Aircraft Assembly\",1,[{\"name\":\"Processed Construction Materials\",\"amount\":40,\"kind\":\"item\"},{\"name\":\"Assembly Materials II\",\"amount\":200,\"kind\":\"item\"},{\"name\":\"Assembly Materials III\",\"amount\":50,\"kind\":\"item\"},{\"name\":\"Rare Alloys\",\"amount\":2,\"kind\":\"item\"},{\"name\":\"Warden Aircraft Engine (Small)\",\"amount\":1,\"kind\":\"part\"},{\"name\":\"Warden Aircraft Mechanical Parts (Small)\",\"amount\":5,\"kind\":\"part\"}],{\"amount\":1,\"crated\":false},8,[]]",
-          "source": "Large Assembly Station",
-          "category": "Aircraft Assembly",
-          "amount": 1,
-          "crated": false,
-          "inputs": [
-            {
-              "itemId": "item:2107:FacilityMaterials2:Processed Construction Materials",
-              "amount": 40
-            },
-            {
-              "itemId": "item:4459:FacilityMaterials5:Assembly Materials II",
-              "amount": 200
-            },
-            {
-              "itemId": "item:3147:FacilityMaterials6:Assembly Materials III",
-              "amount": 50
-            },
-            {
-              "itemId": "item:5846:FacilityMaterials9:Rare Alloys",
-              "amount": 2
-            },
-            {
-              "itemId": "item:11813:AircraftPartSmallEngineW:Warden Aircraft Engine (Small)",
-              "amount": 1
-            },
-            {
-              "itemId": "item:11811:AircraftPartSmallMechanicalW:Warden Aircraft Mechanical Parts (Small)",
-              "amount": 5
-            }
-          ],
-          "byproducts": [],
-          "power": 8
-        }
-      ],
+      "recipes": [],
       "icon": "Textures/UI/VehicleIcons/AircraftWaterWIcon.png"
     },
     {
