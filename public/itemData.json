@@ -82,7 +82,7 @@
       "colonial",
       "warden"
     ],
-    "unitsPerCrate": 1,
+    "unitsPerCrate": 20,
     "uncratedStockUnit": "units",
     "aliases": [
       "921 Ogre Rocket"
@@ -107,7 +107,7 @@
         "output": {
           "amount": 1,
           "crated": false,
-          "crateCapacity": 1
+          "crateCapacity": 20
         },
         "power": 4
       }
@@ -11750,50 +11750,6 @@
     "uncratedStockUnit": "units",
     "aliases": [
       "Tulka I1.9 White Raven"
-    ],
-    "production": [
-      {
-        "source": "Large Assembly Station",
-        "rank": 1,
-        "inputs": [
-          {
-            "name": "Processed Construction Materials",
-            "amount": 40,
-            "kind": "item"
-          },
-          {
-            "name": "Assembly Materials II",
-            "amount": 200,
-            "kind": "item"
-          },
-          {
-            "name": "Assembly Materials III",
-            "amount": 50,
-            "kind": "item"
-          },
-          {
-            "name": "Rare Alloys",
-            "amount": 2,
-            "kind": "item"
-          },
-          {
-            "name": "Warden Aircraft Engine (Small)",
-            "amount": 1,
-            "kind": "part"
-          },
-          {
-            "name": "Warden Aircraft Mechanical Parts (Small)",
-            "amount": 5,
-            "kind": "part"
-          }
-        ],
-        "category": "Aircraft Assembly",
-        "output": {
-          "amount": 1,
-          "crated": false
-        },
-        "power": 8
-      }
     ]
   },
   {
