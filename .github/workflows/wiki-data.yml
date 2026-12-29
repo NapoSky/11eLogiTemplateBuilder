@@ -70,6 +70,7 @@ jobs:
           branch: chore/wiki-data-update
           title: 'chore(data): update Foxhole wiki snapshot'
           commit-message: 'chore(data): update Foxhole wiki snapshot'
+          sign-commits: true
           add-paths: |
             scripts/data/wiki.snapshot.json
             public/mpfData.json
@@ -84,10 +85,15 @@ jobs:
           PROPOSED_SHA: ${{ steps.pr.outputs.pull-request-head-sha }}
         with:
           script: |
-            if (!/^[a-f0-9]{40}$/.test(process.env.PROPOSED_SHA || '')) throw new Error('Missing proposed wiki commit');
+            const sha = process.env.PROPOSED_SHA;
+            if (!/^[a-f0-9]{40}$/.test(sha || '')) throw new Error('Missing proposed wiki commit');
+            const { data } = await github.rest.repos.getCommit({ ...context.repo, ref: sha });
+            if (!data.commit.verification?.verified) {
+              throw new Error(`Wiki commit ${sha} has no verified signature: ${data.commit.verification?.reason || 'unknown reason'}`);
+            }
             await github.rest.repos.createCommitStatus({
               ...context.repo,
-              sha: process.env.PROPOSED_SHA,
+              sha,
               context: 'wiki-data/validated',
               state: 'success',
               description: 'Wiki snapshot, generated datasets, tests and build validated',
