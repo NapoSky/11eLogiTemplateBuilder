@@ -11750,6 +11750,50 @@
     "uncratedStockUnit": "units",
     "aliases": [
       "Tulka I1.9 White Raven"
+    ],
+    "production": [
+      {
+        "source": "Large Assembly Station",
+        "rank": 1,
+        "inputs": [
+          {
+            "name": "Processed Construction Materials",
+            "amount": 40,
+            "kind": "item"
+          },
+          {
+            "name": "Assembly Materials II",
+            "amount": 200,
+            "kind": "item"
+          },
+          {
+            "name": "Assembly Materials III",
+            "amount": 50,
+            "kind": "item"
+          },
+          {
+            "name": "Rare Alloys",
+            "amount": 2,
+            "kind": "item"
+          },
+          {
+            "name": "Warden Aircraft Engine (Small)",
+            "amount": 1,
+            "kind": "part"
+          },
+          {
+            "name": "Warden Aircraft Mechanical Parts (Small)",
+            "amount": 5,
+            "kind": "part"
+          }
+        ],
+        "category": "Aircraft Assembly",
+        "output": {
+          "amount": 1,
+          "crated": false
+        },
+        "power": 8
+      }
     ]
   },
   {
