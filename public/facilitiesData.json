@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "capturedOn": "2026-12-29",
+  "capturedOn": "2026-12-31",
   "items": [
     {
       "id": "item:10159:NavalUniformW:Gentleman's Peacoat",
@@ -1956,8 +1956,8 @@
       "icon": "Textures/UI/ItemIcons/GrenadeAdapterIcon.png"
     },
     {
-      "id": "item:1783:WoundedCarriedPlayer:Wounded Player",
-      "name": "Wounded Player",
+      "id": "item:1783:WoundedCarriedPlayer:Wounded Soldier",
+      "name": "Wounded Soldier",
       "kind": "item",
       "factions": [
         "colonial",
@@ -10111,7 +10111,43 @@
         "warden"
       ],
       "unit": "units",
-      "recipes": [],
+      "recipes": [
+        {
+          "id": "[\"Large Assembly Station\",\"Aircraft Assembly\",1,[{\"name\":\"Processed Construction Materials\",\"amount\":40,\"kind\":\"item\"},{\"name\":\"Assembly Materials II\",\"amount\":200,\"kind\":\"item\"},{\"name\":\"Assembly Materials III\",\"amount\":50,\"kind\":\"item\"},{\"name\":\"Rare Alloys\",\"amount\":2,\"kind\":\"item\"},{\"name\":\"Warden Aircraft Engine (Small)\",\"amount\":1,\"kind\":\"part\"},{\"name\":\"Warden Aircraft Mechanical Parts (Small)\",\"amount\":5,\"kind\":\"part\"}],{\"amount\":1,\"crated\":false},8,[]]",
+          "source": "Large Assembly Station",
+          "category": "Aircraft Assembly",
+          "amount": 1,
+          "crated": false,
+          "inputs": [
+            {
+              "itemId": "item:2107:FacilityMaterials2:Processed Construction Materials",
+              "amount": 40
+            },
+            {
+              "itemId": "item:4459:FacilityMaterials5:Assembly Materials II",
+              "amount": 200
+            },
+            {
+              "itemId": "item:3147:FacilityMaterials6:Assembly Materials III",
+              "amount": 50
+            },
+            {
+              "itemId": "item:5846:FacilityMaterials9:Rare Alloys",
+              "amount": 2
+            },
+            {
+              "itemId": "item:11813:AircraftPartSmallEngineW:Warden Aircraft Engine (Small)",
+              "amount": 1
+            },
+            {
+              "itemId": "item:11811:AircraftPartSmallMechanicalW:Warden Aircraft Mechanical Parts (Small)",
+              "amount": 5
+            }
+          ],
+          "byproducts": [],
+          "power": 8
+        }
+      ],
       "icon": "Textures/UI/VehicleIcons/AircraftWaterWIcon.png"
     },
     {
